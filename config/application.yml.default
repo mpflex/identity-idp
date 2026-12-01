@@ -611,6 +611,11 @@ usps_upload_sftp_host: ''
 usps_upload_sftp_password: ''
 usps_upload_sftp_timeout: 5
 usps_upload_sftp_username: ''
+va_lighthouse_confirmation_api_key: ''
+va_lighthouse_confirmation_base_url: ''
+va_lighthouse_confirmation_enabled: false
+va_lighthouse_confirmation_mock_enabled: true
+va_lighthouse_confirmation_request_timeout: 5.0
 valid_authn_contexts: '["http://idmanagement.gov/ns/assurance/loa/1", "http://idmanagement.gov/ns/assurance/loa/3", "http://idmanagement.gov/ns/assurance/ial/1", "http://idmanagement.gov/ns/assurance/ial/2", "http://idmanagement.gov/ns/assurance/ial/0", "http://idmanagement.gov/ns/assurance/ial/2?strict=true", "http://idmanagement.gov/ns/assurance/ial/2?bio=preferred", "http://idmanagement.gov/ns/assurance/ial/2?bio=required", "urn:gov:gsa:ac:classes:sp:PasswordProtectedTransport:duo", "http://idmanagement.gov/ns/assurance/aal/2", "http://idmanagement.gov/ns/assurance/aal/3", "http://idmanagement.gov/ns/assurance/aal/3?hspd12=true","http://idmanagement.gov/ns/assurance/aal/2?phishing_resistant=true","http://idmanagement.gov/ns/assurance/aal/2?hspd12=true", "urn:acr.login.gov:auth-only", "urn:acr.login.gov:verified","urn:acr.login.gov:verified-facial-match-preferred","urn:acr.login.gov:verified-facial-match-required"]'
 vendor_status_idv_scheduled_maintenance_finish: ''
 vendor_status_idv_scheduled_maintenance_start: ''
@@ -688,6 +693,7 @@ development:
   usps_upload_sftp_host: localhost
   usps_upload_sftp_password: test
   usps_upload_sftp_username: brady
+  va_lighthouse_confirmation_base_url: 'https://sandbox-api.va.gov/services/veteran-confirmation/v1'
 
 # These values serve as defaults for all production-like environments, which
 # includes *.identitysandbox.gov and *.login.gov.
@@ -809,6 +815,8 @@ test:
   usps_upload_sftp_host: example.com
   usps_upload_sftp_password: pass
   usps_upload_sftp_username: user
+  va_lighthouse_confirmation_api_key: 'test-api-key'
+  va_lighthouse_confirmation_base_url: 'https://va.example.test/services/veteran-confirmation/v1'
   verify_gpo_key_attempt_window_in_minutes: 3
   verify_gpo_key_max_attempts: 2
   verify_personal_key_attempt_window_in_minutes: 3
