@@ -730,6 +730,7 @@ production:
   ui_test_bucket_params_enabled: false
   use_kms: true
   usps_auth_token_refresh_job_enabled: true
+  va_lighthouse_confirmation_mock_enabled: false
 
 test:
   aamva_private_key: 123abc

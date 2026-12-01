@@ -67,6 +67,10 @@ RSpec.describe VeteranStatus::LighthouseConfirmationClient do
     client.confirm(**person)
   end
 
+  it_behaves_like 'a veteran status confirmation client' do
+    before { stub_status }
+  end
+
   describe '#confirm request' do
     it 'posts the exact JSON body with a JSON content type' do
       stub_status
