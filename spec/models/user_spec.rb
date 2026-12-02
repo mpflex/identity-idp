@@ -20,6 +20,13 @@ RSpec.describe User do
         .inverse_of(:user)
         .dependent(:destroy)
     }
+    it { is_expected.to have_one(:veteran_status_result).dependent(:destroy).inverse_of(:user) }
+    it {
+      is_expected.to have_many(:veteran_status_consents)
+        .class_name('UserConsentVeteranStatus')
+        .inverse_of(:user)
+        .dependent(:destroy)
+    }
   end
 
   it 'does not send an email when #create is called' do
@@ -1983,6 +1990,20 @@ RSpec.describe User do
       create(:user_consent_sts, user:)
 
       expect { user.destroy! }.to change { UserConsentSts.count }.by(-1)
+    end
+  end
+
+  describe 'veteran status records' do
+    let(:user) { create(:user) }
+
+    it 'are destroyed along with the user' do
+      create(:veteran_status_result, user:)
+      create(:user_consent_veteran_status, user:)
+      create(:user_consent_veteran_status, :share, user:)
+
+      expect { user.destroy! }
+        .to change { VeteranStatusResult.count }.by(-1)
+        .and change { UserConsentVeteranStatus.count }.by(-2)
     end
   end
 

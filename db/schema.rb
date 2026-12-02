@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_09_150100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_174918) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "pg_catalog.plpgsql"
@@ -726,6 +726,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_09_150100) do
     t.index ["user_id"], name: "index_user_consent_sts_on_user_id"
   end
 
+  create_table "user_consent_veteran_status", comment: "Records of user consent to retrieve and share veteran status", force: :cascade do |t|
+    t.bigint "user_id", null: false, comment: "sensitive=false"
+    t.string "consent_type", null: false, comment: "Either retrieve or share sensitive=false"
+    t.string "target_app", comment: "Issuer of the SP the user consented to share with; null for retrieve sensitive=false"
+    t.boolean "is_revoked", default: false, null: false, comment: "Whether the user revoked consent. False means consent is currently active. sensitive=false"
+    t.datetime "created_at", null: false, comment: "sensitive=false"
+    t.datetime "updated_at", null: false, comment: "sensitive=false"
+    t.index ["user_id", "target_app"], name: "index_user_consent_veteran_status_on_active_share_target", unique: true, where: "(((consent_type)::text = 'share'::text) AND (NOT is_revoked))"
+    t.index ["user_id"], name: "index_user_consent_veteran_status_on_active_retrieve", unique: true, where: "(((consent_type)::text = 'retrieve'::text) AND (NOT is_revoked))"
+    t.index ["user_id"], name: "index_user_consent_veteran_status_on_user_id"
+    t.check_constraint "consent_type::text = 'retrieve'::text AND target_app IS NULL OR consent_type::text = 'share'::text AND target_app IS NOT NULL", name: "user_consent_veteran_status_target_app_by_type"
+  end
+
   create_table "user_proofing_events", id: :serial, force: :cascade do |t|
     t.string "encrypted_events", comment: "sensitive=true"
     t.bigint "profile_id", null: false, comment: "sensitive=false"
@@ -793,6 +806,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_09_150100) do
     t.text "entry_multi_region", comment: "sensitive=false"
   end
 
+  create_table "veteran_status_results", comment: "Latest veteran status check result per user", force: :cascade do |t|
+    t.bigint "user_id", null: false, comment: "sensitive=false"
+    t.text "encrypted_result", null: false, comment: "Encrypted JSON of veteran status and reason sensitive=true"
+    t.string "source", null: false, comment: "Source of the veteran status check sensitive=false"
+    t.datetime "checked_at", null: false, comment: "When the veteran status check ran sensitive=false"
+    t.datetime "created_at", null: false, comment: "sensitive=false"
+    t.datetime "updated_at", null: false, comment: "sensitive=false"
+    t.index ["user_id"], name: "index_veteran_status_results_on_user_id", unique: true
+  end
+
   create_table "webauthn_configurations", force: :cascade do |t|
     t.bigint "user_id", null: false, comment: "sensitive=false"
     t.string "name", limit: 180, null: false, comment: "sensitive=true"
@@ -829,4 +852,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_09_150100) do
   add_foreign_key "partner_accounts", "agencies"
   add_foreign_key "partner_accounts", "partner_account_statuses"
   add_foreign_key "user_consent_sts", "users"
+  add_foreign_key "user_consent_veteran_status", "users"
+  add_foreign_key "veteran_status_results", "users"
 end

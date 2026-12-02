@@ -1,0 +1,78 @@
+require 'rails_helper'
+
+RSpec.describe VeteranStatus::RevokeRetrieval do
+  subject(:revoke) { described_class.new(user:) }
+
+  let(:user) { create(:user) }
+  let(:other_user) { create(:user) }
+
+  describe '#call' do
+    let!(:result) { create(:veteran_status_result, user:) }
+    let!(:retrieve) { create(:user_consent_veteran_status, user:) }
+    let!(:share_a) { create(:user_consent_veteran_status, :share, user:) }
+    let!(:share_b) { create(:user_consent_veteran_status, :share, user:) }
+    let!(:other_share) { create(:user_consent_veteran_status, :share, user: other_user) }
+    let!(:other_result) { create(:veteran_status_result, user: other_user) }
+
+    it 'revokes all active consents and destroys the result' do
+      expect(revoke.call).to eq(true)
+
+      expect([retrieve, share_a, share_b].map { |c| c.reload.is_revoked }).to all(eq(true))
+      expect(UserConsentVeteranStatus.active.where(user:)).to be_empty
+      expect(VeteranStatusResult.where(user_id: user.id)).to be_empty
+    end
+
+    it 'takes a row lock on the user' do
+      expect(User).to receive(:lock).and_call_original
+
+      revoke.call
+    end
+
+    it 'keeps the revoked consent rows' do
+      expect { revoke.call }.not_to change { UserConsentVeteranStatus.count }
+    end
+
+    it "leaves another user's records alone" do
+      revoke.call
+
+      expect(other_share.reload.is_revoked).to eq(false)
+      expect(other_result.reload).to be_present
+    end
+
+    it 'clears the cached association on the user without a reload' do
+      expect(user.veteran_status_result).to eq(result)
+      expect(user.veteran_status_consents.to_a).to be_present
+
+      revoke.call
+
+      expect(user.veteran_status_result).to be_nil
+      expect(user.veteran_status_consents.map(&:is_revoked)).to all(eq(true))
+    end
+
+    it 'is idempotent' do
+      revoke.call
+
+      expect(described_class.new(user:).call).to eq(true)
+      expect(UserConsentVeteranStatus.where(user:).count).to eq(3)
+      expect(UserConsentVeteranStatus.active.where(user:)).to be_empty
+      expect(VeteranStatusResult.where(user_id: user.id)).to be_empty
+    end
+
+    it 'is atomic when destroying the result fails' do
+      allow(VeteranStatusResult).to receive(:find_by).with(user_id: user.id).and_return(result)
+      allow(result).to receive(:destroy!).and_raise(ActiveRecord::RecordNotDestroyed)
+
+      expect { revoke.call }.to raise_error(ActiveRecord::RecordNotDestroyed)
+
+      expect([retrieve, share_a, share_b].map { |c| c.reload.is_revoked }).to all(eq(false))
+      expect(VeteranStatusResult.exists?(result.id)).to eq(true)
+    end
+  end
+
+  context 'when there is nothing to revoke' do
+    it 'returns true and changes nothing' do
+      expect { expect(revoke.call).to eq(true) }
+        .not_to change { [UserConsentVeteranStatus.count, VeteranStatusResult.count] }
+    end
+  end
+end

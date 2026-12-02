@@ -60,6 +60,14 @@ class User < ApplicationRecord
            class_name: 'UserConsentSts',
            inverse_of: :user,
            dependent: :destroy
+  # VeteranStatusResult.record! is the only write path. Assigning this association, or
+  # calling create_veteran_status_result / build_veteran_status_result, replaces and
+  # destroys the existing row.
+  has_one :veteran_status_result, dependent: :destroy, inverse_of: :user
+  has_many :veteran_status_consents,
+           class_name: 'UserConsentVeteranStatus',
+           inverse_of: :user,
+           dependent: :destroy
 
   has_one :pending_in_person_enrollment,
           -> { where(status: :pending).order(created_at: :desc) },
