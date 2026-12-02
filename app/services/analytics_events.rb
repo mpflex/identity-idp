@@ -9684,6 +9684,40 @@ module AnalyticsEvents
     )
   end
 
+  # @param [Boolean] success Whether VA returned a result and it was stored
+  # @param [Boolean] stored Whether this check's result is the stored veteran status result
+  # @param [Hash, nil] error_details Gate or internal failure, e.g.
+  #   { base: { consent_required: true } }
+  # @param [String, nil] outcome va_result when VA returned a result, error for an error
+  #   result, nil when a gate failed. Never reveals the veteran status.
+  # @param [String, nil] error_reason Normalized reason, only for an error result
+  # @param [String, nil] source Source of the check
+  # @param [Array<String>, nil] missing_fields Names of required request fields that were blank or
+  #   invalid
+  # A user's veteran status was checked with the VA Lighthouse Veteran Confirmation API
+  def veteran_status_checked(
+    success:,
+    stored:,
+    error_details: nil,
+    outcome: nil,
+    error_reason: nil,
+    source: nil,
+    missing_fields: nil,
+    **extra
+  )
+    track_event(
+      :veteran_status_checked,
+      success:,
+      stored:,
+      error_details:,
+      outcome:,
+      error_reason:,
+      source:,
+      missing_fields:,
+      **extra,
+    )
+  end
+
   # @param [Boolean] success Whether the submission was successful
   # @param [Integer] configuration_id Database ID for the configuration
   # @param [Boolean] platform_authenticator Whether the configuration was a platform authenticator
