@@ -9718,6 +9718,12 @@ module AnalyticsEvents
     )
   end
 
+  # @param [Boolean] refreshed Whether an existing active consent was renewed
+  # A user consented to Login.gov retrieving their veteran status from the VA
+  def veteran_status_retrieve_consent_granted(refreshed:, **extra)
+    track_event(:veteran_status_retrieve_consent_granted, refreshed:, **extra)
+  end
+
   # @param [Boolean] success Whether the submission was successful
   # @param [Integer] configuration_id Database ID for the configuration
   # @param [Boolean] platform_authenticator Whether the configuration was a platform authenticator

@@ -269,6 +269,10 @@ class RateLimiter
         max_attempts: IdentityConfig.store.verify_gpo_key_max_attempts,
         attempt_window: IdentityConfig.store.verify_gpo_key_attempt_window_in_minutes,
       },
+      veteran_status_check: {
+        max_attempts: IdentityConfig.store.veteran_status_check_max_attempts,
+        attempt_window: IdentityConfig.store.veteran_status_check_attempt_window_in_minutes,
+      },
       proof_ssn: {
         max_attempts: IdentityConfig.store.proof_ssn_max_attempts,
         attempt_window: IdentityConfig.store.proof_ssn_max_attempt_window_in_minutes,

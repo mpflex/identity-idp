@@ -135,6 +135,10 @@ account.verified_information.dob: Date of birth
 account.verified_information.full_name: Full name
 account.verified_information.phone_number: Phone number
 account.verified_information.ssn: Social Security number
+account.veteran_status.flash.checked: We checked your veteran status with the VA.
+account.veteran_status.flash.consent_required: To confirm your veteran status, select the box to allow us to ask the VA.
+account.veteran_status.flash.error: We couldn’t check your veteran status right now. Please try again later.
+account.veteran_status.flash.rate_limited: You’ve tried to check your veteran status too many times. Please try again later.
 account.welcome: Welcome
 anonymous_mailer.password_reset_missing_user.create_new_account: create a new account
 anonymous_mailer.password_reset_missing_user.info_no_account: You tried to reset your %{app_name} password but we don’t have an account linked to this email address.

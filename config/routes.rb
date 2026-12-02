@@ -308,6 +308,7 @@ Rails.application.routes.draw do
     post '/account/reactivate/verify_personal_key' => 'users/verify_personal_key#create',
          as: :create_verify_personal_key
     get '/account/two_factor_authentication' => 'accounts/two_factor_authentication#show'
+    post '/account/veteran_status' => 'accounts/veteran_status#create', as: :account_veteran_status
 
     get '/errors/service_provider_inactive' => 'users/service_provider_inactive#index',
         as: :sp_inactive_error

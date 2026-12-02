@@ -135,6 +135,10 @@ account.verified_information.dob: Date de naissance
 account.verified_information.full_name: Nom complet
 account.verified_information.phone_number: Numéro de téléphone
 account.verified_information.ssn: Numéro de sécurité sociale
+account.veteran_status.flash.checked: Nous avons vérifié votre statut d’ancien combattant auprès du VA.
+account.veteran_status.flash.consent_required: Pour confirmer votre statut d’ancien combattant, sélectionnez la case pour nous autoriser à interroger le VA.
+account.veteran_status.flash.error: Nous n’avons pas pu vérifier votre statut d’ancien combattant pour le moment. Veuillez réessayer plus tard.
+account.veteran_status.flash.rate_limited: Vous avez essayé de vérifier votre statut d’ancien combattant trop de fois. Veuillez réessayer plus tard.
 account.welcome: Bienvenue
 anonymous_mailer.password_reset_missing_user.create_new_account: créer un nouveau compte
 anonymous_mailer.password_reset_missing_user.info_no_account: Vous avez essayé de réinitialiser le mot de passe de votre compte %{app_name}, mais nous ne possédons pas de compte associé à cette adresse courriel.

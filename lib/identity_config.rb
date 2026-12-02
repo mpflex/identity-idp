@@ -662,6 +662,8 @@ module IdentityConfig
     config.add(:verify_personal_key_attempt_window_in_minutes, type: :integer)
     config.add(:verify_personal_key_max_attempts, type: :integer)
     config.add(:version_headers_enabled, type: :boolean)
+    config.add(:veteran_status_check_attempt_window_in_minutes, type: :integer)
+    config.add(:veteran_status_check_max_attempts, type: :integer)
     config.add(:veteran_status_consent_expiration_in_days, type: :integer)
     config.add(:veteran_status_result_validity_in_days, type: :integer)
     config.add(:voice_otp_pause_time)

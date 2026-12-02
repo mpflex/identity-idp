@@ -135,6 +135,10 @@ account.verified_information.dob: 生日
 account.verified_information.full_name: 姓名
 account.verified_information.phone_number: 电话号码
 account.verified_information.ssn: 社会保障号码
+account.veteran_status.flash.checked: 我们已向 VA 核实了你的退伍军人身份。
+account.veteran_status.flash.consent_required: 要确认你的退伍军人身份，请选择方框，允许我们向 VA 查询。
+account.veteran_status.flash.error: 我们目前无法核实你的退伍军人身份。请稍后再试。
+account.veteran_status.flash.rate_limited: 你尝试核实退伍军人身份的次数太多。请稍后再试。
 account.welcome: 欢迎。
 anonymous_mailer.password_reset_missing_user.create_new_account: 设立新帐户
 anonymous_mailer.password_reset_missing_user.info_no_account: 你试图重设 %{app_name} 密码，但我们没有与此电邮地址相连接的账户。
