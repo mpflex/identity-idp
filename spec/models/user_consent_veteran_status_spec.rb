@@ -151,6 +151,24 @@ RSpec.describe UserConsentVeteranStatus do
       expect(described_class.unexpired).to contain_exactly(retrieve, share, revoked)
     end
 
+    it '.unexpired excludes a consent exactly at the boundary and includes one second newer' do
+      freeze_time do
+        at_boundary = create(
+          :user_consent_veteran_status, :share,
+          user:, target_app: 'fake-boundary',
+          created_at: described_class.consent_expiration.ago
+        )
+        inside = create(
+          :user_consent_veteran_status, :share,
+          user:, target_app: 'fake-inside',
+          created_at: described_class.consent_expiration.ago + 1.second
+        )
+
+        expect(described_class.unexpired).not_to include(at_boundary)
+        expect(described_class.unexpired).to include(inside)
+      end
+    end
+
     it '.retrieve returns retrieve consents' do
       expect(described_class.retrieve).to contain_exactly(retrieve)
     end
@@ -190,13 +208,19 @@ RSpec.describe UserConsentVeteranStatus do
     end
 
     it 'is true just inside the expiration window' do
-      consent = create(:user_consent_veteran_status, user:, created_at: 365.days.ago + 1.second)
+      consent = create(
+        :user_consent_veteran_status,
+        user:, created_at: described_class.consent_expiration.ago + 1.second,
+      )
 
       expect(consent.unexpired?).to eq(true)
     end
 
     it 'is false exactly at the expiration boundary' do
-      consent = create(:user_consent_veteran_status, user:, created_at: 365.days.ago)
+      consent = create(
+        :user_consent_veteran_status,
+        user:, created_at: described_class.consent_expiration.ago,
+      )
 
       expect(consent.unexpired?).to eq(false)
     end
@@ -208,7 +232,49 @@ RSpec.describe UserConsentVeteranStatus do
     end
   end
 
+  describe '.retrieve_granted?' do
+    it 'is true with an active, unexpired retrieve consent' do
+      create(:user_consent_veteran_status, user:)
+
+      expect(described_class.retrieve_granted?(user)).to eq(true)
+    end
+
+    it 'is false with a revoked retrieve consent' do
+      create(:user_consent_veteran_status, user:, is_revoked: true)
+
+      expect(described_class.retrieve_granted?(user)).to eq(false)
+    end
+
+    it 'is false with an expired retrieve consent' do
+      create(
+        :user_consent_veteran_status,
+        user:,
+        created_at: (described_class.consent_expiration + 1.day).ago,
+      )
+
+      expect(described_class.retrieve_granted?(user)).to eq(false)
+    end
+
+    it 'is false with only a share consent' do
+      create(:user_consent_veteran_status, :share, user:, target_app:)
+
+      expect(described_class.retrieve_granted?(user)).to eq(false)
+    end
+
+    it "is false with only another user's retrieve consent" do
+      create(:user_consent_veteran_status, user: create(:user))
+
+      expect(described_class.retrieve_granted?(user)).to eq(false)
+    end
+  end
+
   describe '.grant_retrieve!' do
+    it 'takes a row lock on the user' do
+      expect(User).to receive(:lock).with('FOR NO KEY UPDATE').and_call_original
+
+      described_class.grant_retrieve!(user:)
+    end
+
     it 'creates an active retrieve consent when none exists' do
       consent = nil
       expect { consent = described_class.grant_retrieve!(user:) }

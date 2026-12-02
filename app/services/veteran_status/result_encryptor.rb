@@ -34,10 +34,14 @@ module VeteranStatus
     # @return [String] the unpadded plaintext
     # @raise [Encryption::EncryptionError] if no key decrypts and verifies the payload
     def decrypt(ciphertext)
+      @stale = false
       decoded = decode(ciphertext)
       all_keys.each do |key|
         plaintext = try_decrypt_with_key(decoded, key)
-        return unpad(plaintext) unless plaintext.nil?
+        next if plaintext.nil?
+
+        @stale = key != current_key
+        return unpad(plaintext)
       end
       raise Encryption::EncryptionError, 'unable to decrypt veteran status result with any key'
     end
@@ -70,7 +74,6 @@ module VeteranStatus
     # AesEncryptorV2 returns nil when the fingerprint fails and the cipher raises on a wrong
     # key. Both mean "try the next key".
     def try_decrypt_with_key(decoded, key)
-      @stale = key != current_key
       encryptor.decrypt(decoded, key)
     rescue Encryption::EncryptionError
       nil

@@ -155,6 +155,9 @@ RSpec.describe VeteranStatusResult do
       end
 
       expect(lengths.uniq.size).to eq(1)
+      # 256-byte padded plaintext => AesEncryptorV2 output (IV, tag and fingerprint
+      # included) of 380 bytes => strict Base64 of ceil(380 / 3) * 4 = 508 bytes.
+      expect(lengths).to all(eq(508))
       expect(results.size).to eq(6)
     end
 
@@ -176,6 +179,51 @@ RSpec.describe VeteranStatusResult do
       record.encrypted_result = Base64.strict_encode64(raw)
 
       expect { record.result }.to raise_error(Encryption::EncryptionError)
+    end
+
+    context 'with a valid ciphertext of an invalid payload' do
+      let(:record) { create(:veteran_status_result, user:) }
+
+      [
+        'not json',
+        '[]',
+        '"x"',
+        '1',
+      ].each do |plaintext|
+        it "raises EncryptionError without leaking the plaintext for #{plaintext}" do
+          record.update_column(
+            :encrypted_result,
+            VeteranStatus::ResultEncryptor.new.encrypt(plaintext),
+          )
+          record.reload
+
+          expect { record.result }.to raise_error(Encryption::EncryptionError) { |error|
+            expect(error.message).to eq('veteran status result payload invalid')
+            expect(error.message).not_to include(plaintext)
+            expect(error.cause).to be_nil
+          }
+        end
+      end
+
+      {
+        'status is not a string' => -> { { user_id: user.id, status: 1 } },
+        'reason is not a string' => -> { { user_id: user.id, status: 'not_confirmed', reason: 1 } },
+      }.each do |description, payload|
+        it "raises EncryptionError when #{description}" do
+          plaintext = instance_exec(&payload).to_json
+          record.update_column(
+            :encrypted_result,
+            VeteranStatus::ResultEncryptor.new.encrypt(plaintext),
+          )
+          record.reload
+
+          expect { record.result }.to raise_error(Encryption::EncryptionError) { |error|
+            expect(error.message).to eq('veteran status result payload invalid')
+            expect(error.message).not_to include(plaintext)
+            expect(error.cause).to be_nil
+          }
+        end
+      end
     end
 
     it 'does not expose the ciphertext or decrypted values in #inspect' do
@@ -287,7 +335,7 @@ RSpec.describe VeteranStatusResult do
     end
 
     it 'takes a row lock on the user' do
-      expect(User).to receive(:lock).and_call_original
+      expect(User).to receive(:lock).with('FOR NO KEY UPDATE').and_call_original
 
       described_class.record!(user:, result: confirmed_result)
     end

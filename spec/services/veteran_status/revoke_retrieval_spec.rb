@@ -23,7 +23,7 @@ RSpec.describe VeteranStatus::RevokeRetrieval do
     end
 
     it 'takes a row lock on the user' do
-      expect(User).to receive(:lock).and_call_original
+      expect(User).to receive(:lock).with('FOR NO KEY UPDATE').and_call_original
 
       revoke.call
     end

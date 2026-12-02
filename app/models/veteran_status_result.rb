@@ -11,6 +11,8 @@ class VeteranStatusResult < ApplicationRecord
     VeteranStatus::ConfirmationResult::UNRECOGNIZED_REASON,
   ].freeze
   RESULT_KEYS = %i[status reason].freeze
+  INVALID_PAYLOAD_MESSAGE = 'veteran status result payload invalid'
+  private_constant :INVALID_PAYLOAD_MESSAGE
 
   belongs_to :user, inverse_of: :veteran_status_result
 
@@ -30,8 +32,8 @@ class VeteranStatusResult < ApplicationRecord
   # retrieve consent. Error results are not stored, and a result is never replaced by one
   # checked at the same time or earlier, so in those cases any prior result is left untouched.
   #
-  # Takes a row lock on the user so that recording serializes with
-  # VeteranStatus::RevokeRetrieval.
+  # Takes VeteranStatus::UserLock so that recording serializes with
+  # VeteranStatus::RevokeRetrieval and UserConsentVeteranStatus.grant_retrieve!.
   #
   # @param [User] user
   # @param [VeteranStatus::ConfirmationResult] result
@@ -43,9 +45,8 @@ class VeteranStatusResult < ApplicationRecord
     record = begin
       attempts += 1
       transaction(requires_new: true) do
-        # Lock a fresh copy so the caller's user object is not reloaded.
-        User.lock.find(user.id)
-        record_locked(user:, result:) if retrieve_consent?(user)
+        VeteranStatus::UserLock.acquire!(user)
+        record_locked(user:, result:) if UserConsentVeteranStatus.retrieve_granted?(user)
       end
     rescue ActiveRecord::RecordNotUnique
       retry if attempts < 2
@@ -55,11 +56,6 @@ class VeteranStatusResult < ApplicationRecord
     user.association(:veteran_status_result).target = record if record
     record
   end
-
-  def self.retrieve_consent?(user)
-    UserConsentVeteranStatus.active.unexpired.retrieve.exists?(user_id: user.id)
-  end
-  private_class_method :retrieve_consent?
 
   def self.record_locked(user:, result:)
     record = find_or_initialize_by(user_id: user.id)
@@ -87,12 +83,12 @@ class VeteranStatusResult < ApplicationRecord
   end
 
   # @return [Hash] the decrypted status (symbol) and reason
-  # @raise [Encryption::EncryptionError] if the payload does not decrypt or belongs to
-  #   another user
+  # @raise [Encryption::EncryptionError] if the payload does not decrypt, is malformed, or
+  #   belongs to another user. The message never includes the plaintext.
   def result
     return {} if encrypted_result.blank?
 
-    decrypted = JSON.parse(encryptor.decrypt(encrypted_result), symbolize_names: true)
+    decrypted = parse_payload(encryptor.decrypt(encrypted_result))
     if decrypted[:user_id].blank? || decrypted[:user_id] != user_id
       raise Encryption::EncryptionError, 'veteran status result user mismatch'
     end
@@ -128,6 +124,26 @@ class VeteranStatusResult < ApplicationRecord
   end
 
   private
+
+  def parse_payload(plaintext)
+    # cause: nil drops the parser error, whose message can include the plaintext.
+    parsed = begin
+      JSON.parse(plaintext, symbolize_names: true)
+    rescue JSON::ParserError, TypeError
+      raise Encryption::EncryptionError, INVALID_PAYLOAD_MESSAGE, cause: nil
+    end
+
+    unless parsed.is_a?(Hash) && optional_string?(parsed[:status]) &&
+           optional_string?(parsed[:reason])
+      raise Encryption::EncryptionError, INVALID_PAYLOAD_MESSAGE
+    end
+
+    parsed
+  end
+
+  def optional_string?(value)
+    value.nil? || value.is_a?(String)
+  end
 
   def status_is_storable
     return if STORABLE_STATUSES.include?(status)

@@ -17,7 +17,7 @@ class UserConsentVeteranStatus < ApplicationRecord
   validates :target_app, absence: true, if: :retrieve?
 
   scope :active, -> { where(is_revoked: false) }
-  scope :unexpired, -> { where(created_at: consent_expiration.ago..) }
+  scope :unexpired, -> { where(arel_table[:created_at].gt(consent_expiration.ago)) }
   scope :retrieve, -> { where(consent_type: RETRIEVE) }
   scope :share, -> { where(consent_type: SHARE) }
 
@@ -25,8 +25,15 @@ class UserConsentVeteranStatus < ApplicationRecord
     IdentityConfig.store.veteran_status_consent_expiration_in_days.days
   end
 
+  # @param [User] user
+  # @return [Boolean] whether the user has active, unexpired retrieve consent
+  def self.retrieve_granted?(user)
+    active.unexpired.retrieve.exists?(user_id: user.id)
+  end
+
   # Grants retrieve consent, refreshing the timestamp of an existing active consent so a
-  # previously expired consent becomes valid again.
+  # previously expired consent becomes valid again. Takes VeteranStatus::UserLock so it
+  # serializes with VeteranStatusResult.record! and VeteranStatus::RevokeRetrieval.
   #
   # @param [User] user
   # @return [UserConsentVeteranStatus]
@@ -35,6 +42,7 @@ class UserConsentVeteranStatus < ApplicationRecord
     begin
       attempts += 1
       transaction(requires_new: true) do
+        VeteranStatus::UserLock.acquire!(user)
         consent = active.retrieve.find_by(user:)
         if consent
           consent.update!(created_at: Time.zone.now)

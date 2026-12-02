@@ -24,6 +24,12 @@ RSpec.describe VeteranStatus::ResultEncryptor do
       expect(short.bytesize).to eq(long.bytesize)
     end
 
+    it 'produces a fixed 508-byte ciphertext' do
+      # 256-byte padded plaintext => AesEncryptorV2 output (IV, tag and fingerprint
+      # included) of 380 bytes => strict Base64 of ceil(380 / 3) * 4 = 508 bytes.
+      expect(encryptor.encrypt('{}').bytesize).to eq(508)
+    end
+
     it 'raises ArgumentError when the plaintext exceeds the padded length' do
       expect { encryptor.encrypt('x' * (described_class::PADDED_LENGTH + 1)) }
         .to raise_error(ArgumentError)
@@ -60,6 +66,34 @@ RSpec.describe VeteranStatus::ResultEncryptor do
 
       expect { described_class.new.decrypt(ciphertext) }
         .to raise_error(Encryption::EncryptionError)
+    end
+
+    it 'resets stale? to false when no key works' do
+      ciphertext = encryptor.encrypt(plaintext)
+      allow(IdentityConfig.store).to receive(:attribute_encryption_key)
+        .and_return('a-brand-new-32-byte-rotated-key!')
+      allow(IdentityConfig.store).to receive(:attribute_encryption_key_queue)
+        .and_return([{ 'key' => 'some-other-old-32-byte-key-value' }])
+
+      rotated = described_class.new
+      expect { rotated.decrypt(ciphertext) }.to raise_error(Encryption::EncryptionError)
+      expect(rotated.stale?).to eq(false)
+    end
+
+    it 'resets stale? to false when the ciphertext does not decode' do
+      ciphertext = encryptor.encrypt(plaintext)
+      old_key = IdentityConfig.store.attribute_encryption_key
+      allow(IdentityConfig.store).to receive(:attribute_encryption_key)
+        .and_return('a-brand-new-32-byte-rotated-key!')
+      allow(IdentityConfig.store).to receive(:attribute_encryption_key_queue)
+        .and_return([{ 'key' => old_key }])
+
+      rotated = described_class.new
+      rotated.decrypt(ciphertext)
+      expect(rotated.stale?).to eq(true)
+
+      expect { rotated.decrypt('not base64!') }.to raise_error(Encryption::EncryptionError)
+      expect(rotated.stale?).to eq(false)
     end
 
     it 'raises EncryptionError when the fingerprint does not verify' do

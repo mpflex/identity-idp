@@ -14,9 +14,9 @@ module VeteranStatus
     # @return [true]
     def call
       ActiveRecord::Base.transaction do
-        # Serializes with VeteranStatusResult.record!, which takes the same lock. A fresh
-        # copy is locked so the caller's user object is not reloaded.
-        User.lock.find(user.id)
+        # Serializes with VeteranStatusResult.record! and
+        # UserConsentVeteranStatus.grant_retrieve!, which take the same lock.
+        UserLock.acquire!(user)
         consents = UserConsentVeteranStatus.active.where(user_id: user.id)
         consents.retrieve.find_each(&:revoke!)
         consents.share.find_each(&:revoke!)
