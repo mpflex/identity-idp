@@ -135,10 +135,37 @@ account.verified_information.dob: Date de naissance
 account.verified_information.full_name: Nom complet
 account.verified_information.phone_number: Numéro de téléphone
 account.verified_information.ssn: Numéro de sécurité sociale
+account.veteran_status.check: 'Vérifier votre statut d’ancien combattant'
+account.veteran_status.check_again: 'Vérifier à nouveau'
+account.veteran_status.checked_at_html: 'Vérifié le %{timestamp_html}'
+account.veteran_status.confirmed.badge: 'Confirmé'
+account.veteran_status.confirmed.description: 'Le VA a confirmé votre statut d’ancien combattant.'
 account.veteran_status.flash.checked: Nous avons vérifié votre statut d’ancien combattant auprès du VA.
 account.veteran_status.flash.consent_required: Pour confirmer votre statut d’ancien combattant, sélectionnez la case pour nous autoriser à interroger le VA.
 account.veteran_status.flash.error: Nous n’avons pas pu vérifier votre statut d’ancien combattant pour le moment. Veuillez réessayer plus tard.
 account.veteran_status.flash.rate_limited: Vous avez essayé de vérifier votre statut d’ancien combattant trop de fois. Veuillez réessayer plus tard.
+account.veteran_status.flash.revoked: 'Vous avez retiré l’autorisation de vérifier votre statut d’ancien combattant. Nous avons supprimé tout résultat enregistré.'
+account.veteran_status.heading: 'Statut d’ancien combattant'
+account.veteran_status.intro: 'Vous pouvez demander au ministère des Anciens Combattants (VA) de confirmer votre statut d’ancien combattant à l’aide de vos informations vérifiées.'
+account.veteran_status.locked.description: 'Authentifiez-vous pour consulter les informations sur votre statut d’ancien combattant et interroger le VA.'
+account.veteran_status.not_confirmed.badge: 'Non confirmé'
+account.veteran_status.not_confirmed.disclaimer: 'Cela ne signifie pas que vous n’êtes pas un ancien combattant.'
+account.veteran_status.not_confirmed.error.description: 'Le VA a rencontré un problème lors de la vérification de votre statut d’ancien combattant.'
+account.veteran_status.not_confirmed.error.next_step: 'Réessayez plus tard.'
+account.veteran_status.not_confirmed.more_research_required.description: 'Le VA a besoin de plus d’informations pour confirmer votre statut d’ancien combattant.'
+account.veteran_status.not_confirmed.more_research_required.next_step: 'Contactez le VA pour savoir comment confirmer votre statut d’ancien combattant.'
+account.veteran_status.not_confirmed.not_title_38.description: 'Le VA n’a pas pu confirmer votre statut d’ancien combattant selon les règles du Titre 38.'
+account.veteran_status.not_confirmed.not_title_38.next_step: 'Contactez le VA si vous avez des questions sur l’enregistrement de votre service.'
+account.veteran_status.not_confirmed.person_not_found.description: 'Le VA n’a pas trouvé de dossier correspondant à vos informations vérifiées.'
+account.veteran_status.not_confirmed.person_not_found.next_step: 'Vérifiez vos informations sur cette page. Si elles sont correctes, contactez le VA au sujet de votre dossier.'
+account.veteran_status.not_confirmed.unrecognized.description: 'Le VA n’a pas pu confirmer votre statut d’ancien combattant. Nous n’avons pas plus de détails.'
+account.veteran_status.not_confirmed.unrecognized.next_step: 'Réessayez plus tard. Si vous avez toujours besoin d’aide, contactez le VA.'
+account.veteran_status.retrieve_consent: 'J’autorise %{app_name} à envoyer mes informations vérifiées au VA pour vérifier mon statut d’ancien combattant et enregistrer le résultat.'
+account.veteran_status.revoke.again: 'Vous pourrez donner à nouveau votre autorisation plus tard.'
+account.veteran_status.revoke.description: '%{app_name} cessera de vérifier votre statut d’ancien combattant et supprimera tout résultat enregistré.'
+account.veteran_status.revoke.heading: 'Retirer l’autorisation de vérifier votre statut d’ancien combattant ?'
+account.veteran_status.revoke.link: 'Retirer l’autorisation et le résultat enregistré'
+account.veteran_status.revoke.submit: 'Retirer l’autorisation et le résultat enregistré'
 account.welcome: Bienvenue
 anonymous_mailer.password_reset_missing_user.create_new_account: créer un nouveau compte
 anonymous_mailer.password_reset_missing_user.info_no_account: Vous avez essayé de réinitialiser le mot de passe de votre compte %{app_name}, mais nous ne possédons pas de compte associé à cette adresse courriel.

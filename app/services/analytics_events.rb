@@ -9724,6 +9724,11 @@ module AnalyticsEvents
     track_event(:veteran_status_retrieve_consent_granted, refreshed:, **extra)
   end
 
+  # A user revoked permission to retrieve veteran status and removed any saved result
+  def veteran_status_retrieve_consent_revoked
+    track_event(:veteran_status_retrieve_consent_revoked)
+  end
+
   # @param [Boolean] success Whether the submission was successful
   # @param [Integer] configuration_id Database ID for the configuration
   # @param [Boolean] platform_authenticator Whether the configuration was a platform authenticator

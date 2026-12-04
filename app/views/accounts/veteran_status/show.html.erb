@@ -1,0 +1,9 @@
+<% self.title = t('account.veteran_status.revoke.heading') %>
+
+<%= render PageHeadingComponent.new.with_content(t('account.veteran_status.revoke.heading')) %>
+
+<%= render 'accounts/veteran_status/revoke_body' %>
+
+<%= render PageFooterComponent.new do %>
+  <%= link_to t('links.cancel'), account_path %>
+<% end %>

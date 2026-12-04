@@ -135,10 +135,37 @@ account.verified_information.dob: Date of birth
 account.verified_information.full_name: Full name
 account.verified_information.phone_number: Phone number
 account.verified_information.ssn: Social Security number
+account.veteran_status.check: 'Check your veteran status'
+account.veteran_status.check_again: 'Check again'
+account.veteran_status.checked_at_html: 'Checked on %{timestamp_html}'
+account.veteran_status.confirmed.badge: 'Confirmed'
+account.veteran_status.confirmed.description: 'The VA confirmed your veteran status.'
 account.veteran_status.flash.checked: We checked your veteran status with the VA.
 account.veteran_status.flash.consent_required: To confirm your veteran status, select the box to allow us to ask the VA.
 account.veteran_status.flash.error: We couldn’t check your veteran status right now. Please try again later.
 account.veteran_status.flash.rate_limited: You’ve tried to check your veteran status too many times. Please try again later.
+account.veteran_status.flash.revoked: 'You removed permission to check your veteran status. We deleted any saved result.'
+account.veteran_status.heading: 'Veteran status'
+account.veteran_status.intro: 'You can ask the Department of Veterans Affairs (VA) to confirm your veteran status using your verified information.'
+account.veteran_status.locked.description: 'Authenticate to view veteran status information and check with the VA.'
+account.veteran_status.not_confirmed.badge: 'Not confirmed'
+account.veteran_status.not_confirmed.disclaimer: 'This does not mean you are not a veteran.'
+account.veteran_status.not_confirmed.error.description: 'The VA had a problem checking your veteran status.'
+account.veteran_status.not_confirmed.error.next_step: 'Try checking again later.'
+account.veteran_status.not_confirmed.more_research_required.description: 'The VA needs more information to confirm your veteran status.'
+account.veteran_status.not_confirmed.more_research_required.next_step: 'Contact the VA to ask how to confirm your veteran status.'
+account.veteran_status.not_confirmed.not_title_38.description: 'The VA could not confirm your veteran status under its Title 38 rules.'
+account.veteran_status.not_confirmed.not_title_38.next_step: 'Contact the VA if you have questions about how your service is recorded.'
+account.veteran_status.not_confirmed.person_not_found.description: 'The VA could not find a record that matches your verified information.'
+account.veteran_status.not_confirmed.person_not_found.next_step: 'Review your verified information on this page. If it is correct, contact the VA about your records.'
+account.veteran_status.not_confirmed.unrecognized.description: 'The VA could not confirm your veteran status. We do not have more details.'
+account.veteran_status.not_confirmed.unrecognized.next_step: 'Try checking again later. If you still need help, contact the VA.'
+account.veteran_status.retrieve_consent: 'I allow %{app_name} to send my verified information to the VA to check my veteran status and save the result.'
+account.veteran_status.revoke.again: 'You can give permission again later.'
+account.veteran_status.revoke.description: '%{app_name} will stop checking your veteran status and delete any saved result.'
+account.veteran_status.revoke.heading: 'Remove permission to check your veteran status?'
+account.veteran_status.revoke.link: 'Remove permission and saved result'
+account.veteran_status.revoke.submit: 'Remove permission and saved result'
 account.welcome: Welcome
 anonymous_mailer.password_reset_missing_user.create_new_account: create a new account
 anonymous_mailer.password_reset_missing_user.info_no_account: You tried to reset your %{app_name} password but we don’t have an account linked to this email address.

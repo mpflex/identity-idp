@@ -71,6 +71,60 @@ class AccountShowPresenter
     )
   end
 
+  def show_veteran_status_partial?
+    IdentityConfig.store.va_lighthouse_confirmation_enabled && active_profile?
+  end
+
+  def veteran_status_locked?
+    locked_for_session || decrypted_pii.blank?
+  end
+
+  def veteran_status_result
+    return unless show_veteran_status_partial? && !veteran_status_locked?
+    return @veteran_status_result if defined?(@veteran_status_result)
+
+    @veteran_status_result = VeteranStatus::StoredResult.new(user:).call
+  end
+
+  def veteran_status_removable?
+    return false unless show_veteran_status_partial?
+    return @veteran_status_removable if defined?(@veteran_status_removable)
+
+    @veteran_status_removable = veteran_status_result.present? ||
+                                UserConsentVeteranStatus.active.exists?(user_id: user.id) ||
+                                VeteranStatusResult.exists?(user_id: user.id)
+  end
+
+  def veteran_status_not_confirmed_copy
+    case veteran_status_result&.reason
+    when 'PERSON_NOT_FOUND'
+      [
+        I18n.t('account.veteran_status.not_confirmed.person_not_found.description'),
+        I18n.t('account.veteran_status.not_confirmed.person_not_found.next_step'),
+      ]
+    when 'NOT_TITLE_38'
+      [
+        I18n.t('account.veteran_status.not_confirmed.not_title_38.description'),
+        I18n.t('account.veteran_status.not_confirmed.not_title_38.next_step'),
+      ]
+    when 'MORE_RESEARCH_REQUIRED'
+      [
+        I18n.t('account.veteran_status.not_confirmed.more_research_required.description'),
+        I18n.t('account.veteran_status.not_confirmed.more_research_required.next_step'),
+      ]
+    when 'ERROR'
+      [
+        I18n.t('account.veteran_status.not_confirmed.error.description'),
+        I18n.t('account.veteran_status.not_confirmed.error.next_step'),
+      ]
+    else
+      [
+        I18n.t('account.veteran_status.not_confirmed.unrecognized.description'),
+        I18n.t('account.veteran_status.not_confirmed.unrecognized.next_step'),
+      ]
+    end
+  end
+
   def pending_idv?
     authn_context.identity_proofing? && !active_profile_for_authn_context?
   end

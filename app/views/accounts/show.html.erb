@@ -19,6 +19,12 @@
   </div>
 <% end %>
 
+<% if @presenter.show_veteran_status_partial? %>
+  <div class="card">
+    <%= render 'accounts/veteran_status' %>
+  </div>
+<% end %>
+
 <div class="card">
   <h2 class="margin-top-0 margin-bottom-4"><%= t('account.index.email_preferences') %></h2>
 

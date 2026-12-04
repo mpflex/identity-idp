@@ -1,0 +1,15 @@
+<%= link_to t('account.veteran_status.revoke.link'),
+            account_veteran_status_revoke_path,
+            id: 'veteran-status-revoke-trigger' %>
+
+<%= render ModalComponent.new(class: 'veteran-status-revoke-modal') do |c| %>
+  <h2 id="<%= c.label_id %>"><%= t('account.veteran_status.revoke.heading') %></h2>
+
+  <%= render 'accounts/veteran_status/revoke_body', description_id: c.description_id %>
+
+  <%= c.dismiss_button(type: :button, outline: true, autofocus: true) do %>
+    <%= t('links.cancel') %>
+  <% end %>
+<% end %>
+
+<%= javascript_packs_tag_once 'veteran-status-revoke-modal' %>

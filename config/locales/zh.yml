@@ -135,10 +135,37 @@ account.verified_information.dob: 生日
 account.verified_information.full_name: 姓名
 account.verified_information.phone_number: 电话号码
 account.verified_information.ssn: 社会保障号码
+account.veteran_status.check: '核查您的退伍军人身份'
+account.veteran_status.check_again: '再次核查'
+account.veteran_status.checked_at_html: '核查时间：%{timestamp_html}'
+account.veteran_status.confirmed.badge: '已确认'
+account.veteran_status.confirmed.description: 'VA 已确认您的退伍军人身份。'
 account.veteran_status.flash.checked: 我们已向 VA 核实了你的退伍军人身份。
 account.veteran_status.flash.consent_required: 要确认你的退伍军人身份，请选择方框，允许我们向 VA 查询。
 account.veteran_status.flash.error: 我们目前无法核实你的退伍军人身份。请稍后再试。
 account.veteran_status.flash.rate_limited: 你尝试核实退伍军人身份的次数太多。请稍后再试。
+account.veteran_status.flash.revoked: '您已撤销核查退伍军人身份的许可。我们已删除所有已保存的结果。'
+account.veteran_status.heading: '退伍军人身份'
+account.veteran_status.intro: '您可以请求退伍军人事务部（VA）使用您已验证的信息来确认您的退伍军人身份。'
+account.veteran_status.locked.description: '请进行身份验证，以查看退伍军人身份信息并向 VA 核查。'
+account.veteran_status.not_confirmed.badge: '未确认'
+account.veteran_status.not_confirmed.disclaimer: '这并不意味着您不是退伍军人。'
+account.veteran_status.not_confirmed.error.description: 'VA 在核查您的退伍军人身份时遇到了问题。'
+account.veteran_status.not_confirmed.error.next_step: '请稍后再次核查。'
+account.veteran_status.not_confirmed.more_research_required.description: 'VA 需要更多信息来确认您的退伍军人身份。'
+account.veteran_status.not_confirmed.more_research_required.next_step: '请联系 VA，询问如何确认您的退伍军人身份。'
+account.veteran_status.not_confirmed.not_title_38.description: 'VA 无法根据其《美国法典》第 38 编的规则确认您的退伍军人身份。'
+account.veteran_status.not_confirmed.not_title_38.next_step: '如果您对服役记录有疑问，请联系 VA。'
+account.veteran_status.not_confirmed.person_not_found.description: 'VA 未找到与您已验证的信息匹配的记录。'
+account.veteran_status.not_confirmed.person_not_found.next_step: '请检查本页上您已验证的信息。如果信息正确，请联系 VA 查询您的记录。'
+account.veteran_status.not_confirmed.unrecognized.description: 'VA 无法确认您的退伍军人身份。我们没有更多详细信息。'
+account.veteran_status.not_confirmed.unrecognized.next_step: '请稍后再次核查。如果您仍需要帮助，请联系 VA。'
+account.veteran_status.retrieve_consent: '我允许 %{app_name} 将我已验证的信息发送给 VA，以核查我的退伍军人身份并保存结果。'
+account.veteran_status.revoke.again: '您可以稍后重新授予许可。'
+account.veteran_status.revoke.description: '%{app_name} 将停止核查您的退伍军人身份，并删除所有已保存的结果。'
+account.veteran_status.revoke.heading: '是否撤销核查您的退伍军人身份的许可？'
+account.veteran_status.revoke.link: '撤销许可并删除已保存的结果'
+account.veteran_status.revoke.submit: '撤销许可并删除已保存的结果'
 account.welcome: 欢迎。
 anonymous_mailer.password_reset_missing_user.create_new_account: 设立新帐户
 anonymous_mailer.password_reset_missing_user.info_no_account: 你试图重设 %{app_name} 密码，但我们没有与此电邮地址相连接的账户。

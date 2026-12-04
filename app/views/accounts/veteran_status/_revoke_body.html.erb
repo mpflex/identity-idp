@@ -1,0 +1,10 @@
+<%= tag.div(id: local_assigns[:description_id]) do %>
+  <p><%= t('account.veteran_status.revoke.description', app_name: APP_NAME) %></p>
+  <p><%= t('account.veteran_status.revoke.again') %></p>
+<% end %>
+
+<%= render ButtonComponent.new(
+      url: account_veteran_status_path,
+      method: :delete,
+      danger: true,
+    ).with_content(t('account.veteran_status.revoke.submit')) %>

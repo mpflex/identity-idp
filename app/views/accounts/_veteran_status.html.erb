@@ -1,0 +1,54 @@
+<h2 class="margin-top-0"><%= t('account.veteran_status.heading') %></h2>
+
+<% if @presenter.veteran_status_locked? %>
+  <p><%= t('account.veteran_status.locked.description') %></p>
+  <%= render ButtonComponent.new(
+        url: @presenter.locked_for_session ? account_reauthentication_path : account_veteran_status_unlock_path,
+        method: :post,
+        unstyled: true,
+      ).with_content(t('account.re_verify.footer')) %>
+<% else %>
+  <% result = @presenter.veteran_status_result %>
+  <% if result %>
+    <% if result.status == :confirmed %>
+      <%= render BadgeComponent.new(icon: :check_circle).with_content(t('account.veteran_status.confirmed.badge')) %>
+      <p><%= t('account.veteran_status.confirmed.description') %></p>
+    <% else %>
+      <%= render BadgeComponent.new(icon: :info).with_content(t('account.veteran_status.not_confirmed.badge')) %>
+      <%= render AlertComponent.new(type: :info, text_tag: 'div') do %>
+        <p><%= t('account.veteran_status.not_confirmed.disclaimer') %></p>
+        <% description, next_step = @presenter.veteran_status_not_confirmed_copy %>
+        <p><%= description %></p>
+        <p><%= next_step %></p>
+      <% end %>
+    <% end %>
+    <p>
+      <%= t(
+            'account.veteran_status.checked_at_html',
+            timestamp_html: render(TimeComponent.new(time: result.checked_at)),
+          ) %>
+    </p>
+  <% else %>
+    <p><%= t('account.veteran_status.intro') %></p>
+  <% end %>
+
+  <%= simple_form_for(:veteran_status, url: account_veteran_status_path, method: :post) do |f| %>
+    <%= render ValidatedFieldComponent.new(
+          form: f,
+          name: :retrieve_consent,
+          as: :boolean,
+          label: t('account.veteran_status.retrieve_consent', app_name: APP_NAME),
+          required: true,
+          checked_value: '1',
+          unchecked_value: '0',
+          wrapper_html: { class: 'usa-checkbox' },
+        ) %>
+    <%= render ButtonComponent.new(type: :submit).with_content(
+          result ? t('account.veteran_status.check_again') : t('account.veteran_status.check'),
+        ) %>
+  <% end %>
+<% end %>
+
+<% if @presenter.veteran_status_removable? %>
+  <%= render 'accounts/veteran_status_revoke' %>
+<% end %>

@@ -685,4 +685,153 @@ RSpec.describe AccountShowPresenter do
       end
     end
   end
+  describe 'veteran status card' do
+    let(:user) { create(:user) }
+    let(:enabled) { true }
+
+    before do
+      allow(IdentityConfig.store).to receive(:va_lighthouse_confirmation_enabled)
+        .and_return(enabled)
+    end
+
+    it 'excludes an unverified user' do
+      expect(presenter.show_veteran_status_partial?).to eq(false)
+      expect(VeteranStatus::StoredResult).not_to receive(:new)
+      expect(presenter.veteran_status_result).to be_nil
+    end
+
+    context 'with only a pending profile' do
+      before { create(:profile, :verify_by_mail_pending, user:) }
+
+      it { expect(presenter.show_veteran_status_partial?).to eq(false) }
+    end
+
+    context 'with an active profile' do
+      before { create(:profile, :active, user:, verified_at: 1.day.ago) }
+
+      it { expect(presenter.show_veteran_status_partial?).to eq(true) }
+
+      it 'still shows with a pending profile too' do
+        create(:profile, :verify_by_mail_pending, user:)
+        expect(presenter.show_veteran_status_partial?).to eq(true)
+      end
+
+      context 'in a facial match context without facial match proofing' do
+        let(:acr_values) { Saml::Idp::Constants::IAL_VERIFIED_FACIAL_MATCH_REQUIRED_ACR }
+
+        it { expect(presenter.show_veteran_status_partial?).to eq(true) }
+      end
+
+      context 'with the flag off' do
+        let(:enabled) { false }
+
+        it 'short circuits all feature queries and the read service' do
+          presenter # Existing PII initialization is outside this feature.
+          expect(user).not_to receive(:active_profile)
+          expect(UserConsentVeteranStatus).not_to receive(:active)
+          expect(VeteranStatusResult).not_to receive(:exists?)
+          expect(VeteranStatus::StoredResult).not_to receive(:new)
+          expect(presenter.show_veteran_status_partial?).to eq(false)
+          expect(presenter.veteran_status_result).to be_nil
+          expect(presenter.veteran_status_removable?).to eq(false)
+        end
+      end
+
+      [false, true].each do |locked|
+        context "with missing cache and locked=#{locked}" do
+          let(:locked_for_session) { locked }
+
+          it 'does not construct the read service or fetch PII' do
+            expect(VeteranStatus::StoredResult).not_to receive(:new)
+            expect(Pii::Cacher).not_to receive(:new)
+            expect(presenter.veteran_status_locked?).to eq(true)
+            expect(presenter.veteran_status_result).to be_nil
+          end
+        end
+      end
+
+      context 'with cached PII' do
+        let(:decrypted_pii) do
+          Pii::Attributes.new_from_hash(Idp::Constants::MOCK_IDV_APPLICANT_WITH_PHONE)
+        end
+
+        it 'memoizes a nil result' do
+          reader = instance_double(VeteranStatus::StoredResult)
+          expect(VeteranStatus::StoredResult).to receive(:new).with(user:).once.and_return(reader)
+          expect(reader).to receive(:call).once.and_return(nil)
+          2.times { expect(presenter.veteran_status_result).to be_nil }
+        end
+
+        it 'reuses a usable result for removal visibility without existence queries' do
+          create(:user_consent_veteran_status, user:)
+          create(:veteran_status_result, user:)
+          snapshot = presenter.veteran_status_result
+          expect(snapshot.status).to eq(:confirmed)
+          expect(UserConsentVeteranStatus).not_to receive(:active)
+          expect(VeteranStatusResult).not_to receive(:exists?)
+          2.times { expect(presenter.veteran_status_result).to equal(snapshot) }
+          expect(presenter.veteran_status_removable?).to eq(true)
+        end
+
+        context 'when locked' do
+          let(:locked_for_session) { true }
+
+          it 'never reads the result' do
+            expect(VeteranStatus::StoredResult).not_to receive(:new)
+            expect(presenter.veteran_status_locked?).to eq(true)
+            expect(presenter.veteran_status_result).to be_nil
+          end
+        end
+      end
+
+      it 'memoizes false removal visibility with existence queries only' do
+        expect(VeteranStatusResult).not_to receive(:find_by)
+        expect(VeteranStatusResult).to receive(:exists?).with(user_id: user.id)
+          .once.and_call_original
+        2.times { expect(presenter.veteran_status_removable?).to eq(false) }
+      end
+
+      it 'allows removal of expired consent without decrypting' do
+        create(
+          :user_consent_veteran_status,
+          user:,
+          created_at: (UserConsentVeteranStatus.consent_expiration + 1.day).ago,
+        )
+        expect(VeteranStatus::StoredResult).not_to receive(:new)
+        expect(presenter.veteran_status_removable?).to eq(true)
+      end
+
+      it 'allows removal of an orphaned corrupt result without reading ciphertext' do
+        record = create(:veteran_status_result, user:)
+        record.update_column(:encrypted_result, 'synthetic corrupt ciphertext')
+        expect(VeteranStatusResult).not_to receive(:find_by)
+        expect(presenter.veteran_status_removable?).to eq(true)
+      end
+    end
+
+    %w[PERSON_NOT_FOUND NOT_TITLE_38 MORE_RESEARCH_REQUIRED ERROR UNRECOGNIZED].each do |reason|
+      it "uses reason-specific copy for #{reason}" do
+        result = RedactedStruct.new(:reason).new(reason)
+        allow(presenter).to receive(:veteran_status_result).and_return(result)
+        description, next_step = presenter.veteran_status_not_confirmed_copy
+        expect(description).to eq(
+          t("account.veteran_status.not_confirmed.#{reason.downcase}.description"),
+        )
+        expect(next_step).to eq(
+          t("account.veteran_status.not_confirmed.#{reason.downcase}.next_step"),
+        )
+      end
+    end
+
+    it 'uses the unrecognized fallback for an unknown reason' do
+      result = RedactedStruct.new(:reason).new('future_reason')
+      allow(presenter).to receive(:veteran_status_result).and_return(result)
+      expect(presenter.veteran_status_not_confirmed_copy).to eq(
+        [
+          t('account.veteran_status.not_confirmed.unrecognized.description'),
+          t('account.veteran_status.not_confirmed.unrecognized.next_step'),
+        ],
+      )
+    end
+  end
 end
