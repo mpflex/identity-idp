@@ -192,6 +192,48 @@ RSpec.describe VeteranStatus::Checker do
     end
   end
 
+  context 'with a name that has diacritics and an address line 2' do
+    let(:pii) do
+      Pii::Attributes.new_from_hash(
+        applicant.merge(first_name: 'José', last_name: 'Müller', address2: 'Apt 2'),
+      )
+    end
+
+    it 'sends the transliterated name and address line 2 to VA' do
+      expect(client).to receive(:confirm).with(
+        **mapped_params.merge(
+          first_name: 'Jose', last_name: 'Muller',
+          street_address_line2: 'Apt 2'
+        ),
+      ).and_return(confirmed)
+
+      expect(checker.call.success?).to eq(true)
+    end
+  end
+
+  context 'with a first name that has no Latin letters' do
+    let(:pii) { Pii::Attributes.new_from_hash(applicant.merge(first_name: '李')) }
+
+    it 'returns an error result without calling VA' do
+      expect(VeteranStatus::ConfirmationClientFactory).not_to receive(:build)
+      expect(client).not_to receive(:confirm)
+
+      result = checker.call
+
+      expect(result.confirmation_result.reason).to eq(described_class::MISSING_FIELDS_REASON)
+      expect(analytics).to have_logged_event(
+        :veteran_status_checked,
+        success: false,
+        stored: false,
+        outcome: 'error',
+        error_reason: described_class::MISSING_FIELDS_REASON,
+        source:,
+        missing_fields: ['first_name'],
+      )
+      expect(analytics.events.to_json).not_to include('李')
+    end
+  end
+
   it 'logs identical events for confirmed and not confirmed results' do
     results = [confirmed, not_confirmed_with('PERSON_NOT_FOUND'),
                not_confirmed_with('NOT_TITLE_38')]

@@ -116,14 +116,193 @@ RSpec.describe VeteranStatus::ConfirmationParams do
       end
     end
 
-    it 'passes non-ASCII names through unchanged' do
-      mapped = mapped_for(first_name: 'José', middle_name: 'Ñandú', last_name: 'Müller-Øster')
+    describe 'names' do
+      it 'transliterates diacritics to ASCII' do
+        mapped = mapped_for(first_name: 'José', middle_name: 'Ñandú', last_name: 'Müller-Øster')
 
-      expect(mapped.params).to include(
-        first_name: 'José',
-        middle_name: 'Ñandú',
-        last_name: 'Müller-Øster',
-      )
+        expect(mapped.params).to include(
+          first_name: 'Jose',
+          middle_name: 'Nandu',
+          last_name: 'Muller-Oster',
+        )
+        expect(mapped.missing_fields).to eq([])
+      end
+
+      it 'keeps names VA already accepts' do
+        ["O'Brien", 'Smith-Jones', 'Mary Jo', 'Van der Berg', 'A/B', 'A\\B'].each do |last_name|
+          expect(mapped_for(last_name:).params[:last_name]).to eq(last_name)
+        end
+      end
+
+      it 'removes characters VA does not allow without dropping name parts' do
+        {
+          'St. John' => 'St John',
+          'St.John' => 'St John',
+          'Smith, Jr.' => 'Smith Jr',
+          'Smith,Jr' => 'Smith Jr',
+          'J.R.' => 'J R',
+          'Smith_Jones' => 'Smith Jones',
+          'Smith&Jones' => 'Smith Jones',
+          'Smith III3' => 'Smith III',
+          'Fakey (Q)' => 'Fakey Q',
+          'Fakey(Q)' => 'Fakey Q',
+          "O''Brien" => "O'Brien",
+          'Smith--Jones' => 'Smith-Jones',
+          'Smith - Jones' => 'Smith Jones',
+          "-'Smith'-" => 'Smith',
+          "O'Brien." => "O'Brien",
+        }.each do |input, expected|
+          expect(mapped_for(last_name: input).params[:last_name]).to eq(expected), input
+        end
+      end
+
+      it 'treats a name with no Latin letters as missing' do
+        ['李', 'Иван', '123', "-'."].each do |first_name|
+          mapped = mapped_for(first_name:)
+
+          expect(mapped.params).not_to have_key(:first_name)
+          expect(mapped.missing_fields).to eq([:first_name])
+        end
+      end
+
+      it 'treats a name with more than 10 parts as missing' do
+        mapped = mapped_for(last_name: Array.new(11, 'A').join(' '))
+
+        expect(mapped.params).not_to have_key(:last_name)
+        expect(mapped.missing_fields).to eq([:last_name])
+        expect(mapped_for(last_name: Array.new(10, 'A').join(' ')).missing_fields).to eq([])
+      end
+
+      it 'drops an invalid middle name without making it missing' do
+        mapped = mapped_for(middle_name: '李')
+
+        expect(mapped.params).not_to have_key(:middle_name)
+        expect(mapped.missing_fields).to eq([])
+        expect(mapped.complete?).to eq(true)
+      end
+    end
+
+    describe 'address fields' do
+      it 'transliterates and removes characters VA does not allow' do
+        mapped = mapped_for(
+          address1: '1 Cañón Rd & Main @ Apt #4',
+          address2: 'Unit 5?',
+          city: 'São Paulo #2',
+        )
+
+        expect(mapped.params).to include(
+          street_address_line1: '1 Canon Rd Main Apt #4',
+          street_address_line2: 'Unit 5',
+          city: 'Sao Paulo 2',
+        )
+        expect(mapped.missing_fields).to eq([])
+      end
+
+      it 'keeps the address characters VA allows' do
+        address1 = "12 O'Neil St., Apt #3-B/C\\D"
+
+        expect(mapped_for(address1:).params[:street_address_line1]).to eq(address1)
+      end
+
+      it 'treats a required address field that is empty after cleaning as missing' do
+        mapped = mapped_for(address1: '李李', city: '&&')
+
+        expect(mapped.params).not_to include(:street_address_line1, :city)
+        expect(mapped.missing_fields).to eq(%i[street_address_line1 city])
+      end
+
+      it 'maps a present address line 2 and drops a blank or invalid one' do
+        expect(mapped_for(address2: 'Apt 2').params[:street_address_line2]).to eq('Apt 2')
+        expect(mapped_for(address2: '').params).not_to have_key(:street_address_line2)
+        expect(mapped_for(address2: '李').params).not_to have_key(:street_address_line2)
+        expect(mapped_for(address2: '李').missing_fields).to eq([])
+      end
+
+      it 'treats a state VA does not accept as missing' do
+        %w[M1 M- --].each do |state|
+          mapped = mapped_for(state:)
+
+          expect(mapped.params).not_to have_key(:state)
+          expect(mapped.missing_fields).to eq([:state])
+        end
+      end
+    end
+
+    it "only ever sends values that match VA's patterns" do
+      awkward = [
+        'José', '李', "O''Brien", 'St. John', ' -x- ', '&', '#1', 'Æsir ß', 'a  b', '½', '☃ snow',
+        "tab\tname", 'x' * 3, "'", '1/2', 'Zürich-Öst'
+      ]
+
+      awkward.each do |value|
+        mapped = mapped_for(
+          first_name: value,
+          middle_name: value,
+          last_name: value,
+          address1: value,
+          address2: value,
+          city: value,
+        )
+
+        mapped.params.except(:birth_date).each do |field, sent|
+          expect(sent).to match(described_class::VA_PATTERNS.fetch(field)),
+                          "#{field} from #{value.inspect} is #{sent.inspect}"
+        end
+      end
+    end
+
+    describe 'string encodings' do
+      it 'reads UTF-8 bytes in a binary string as UTF-8' do
+        mapped = mapped_raw(last_name: 'José'.b, city: 'São Paulo'.b)
+
+        expect(mapped.params).to include(last_name: 'Jose', city: 'Sao Paulo')
+        expect(mapped.missing_fields).to eq([])
+      end
+
+      it 'drops invalid bytes and keeps the rest of the value' do
+        invalid = "Jos\xFFe".dup.force_encoding(Encoding::UTF_8)
+        expect(invalid.valid_encoding?).to eq(false)
+
+        mapped = mapped_raw(
+          last_name: invalid,
+          address1: "1 Fake\xFF Rd".dup.force_encoding('UTF-8'),
+        )
+
+        expect(mapped.params).to include(last_name: 'Jose', street_address_line1: '1 Fake Rd')
+        expect(mapped.missing_fields).to eq([])
+      end
+
+      it 'folds combining accents and deletes invisible formatting characters' do
+        expect(mapped_raw(last_name: "Jose\u0301").params[:last_name]).to eq('Jose')
+        expect(mapped_raw(last_name: "Ja\u200Bne").params[:last_name]).to eq('Jane')
+        expect(mapped_raw(last_name: "Smith\u0000Jones").params[:last_name]).to eq('SmithJones')
+      end
+
+      it 'reads a value in another encoding as text' do
+        latin1 = 'José'.encode(Encoding::ISO_8859_1)
+
+        expect(mapped_raw(last_name: latin1).params[:last_name]).to eq('Jose')
+      end
+
+      it 'treats a field as missing, without raising or leaking it, when transliteration raises' do
+        allow_any_instance_of(UspsInPersonProofing::Transliterator)
+          .to receive(:transliterate).and_raise(ArgumentError, 'FAKEY')
+
+        mapped = nil
+        expect { mapped = mapped_raw }.not_to raise_error
+
+        expect(mapped.missing_fields).to eq(%i[first_name last_name street_address_line1 city])
+        expect(mapped.inspect).not_to include('FAKEY')
+      end
+    end
+
+    it 'never raises for odd strings' do
+      [
+        "\u0000", "\xFF".dup.force_encoding('BINARY'), "\xFF".dup.force_encoding('UTF-8'),
+        "\u202E", '?' * 50
+      ].each do |value|
+        expect { mapped_raw(first_name: value, address1: value, city: value) }.not_to raise_error
+      end
     end
 
     {

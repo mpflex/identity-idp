@@ -63,7 +63,7 @@ RSpec.describe VeteranStatus::Mock::ConfirmationMockClient do
   it 'uses the documented trigger last names' do
     expect(described_class::CONFIRMED_LAST_NAME).to eq('VaMockConfirmed')
     expect(not_confirmed_triggers.keys).to eq(
-      %w[VaMockPersonNotFound VaMockNotTitle38 VaMockMoreResearch VaMockNotConfirmedError],
+      %w[VaMockPersonNotFound VaMockNotTitleThirtyEight VaMockMoreResearch VaMockNotConfirmedError],
     )
     expect(error_triggers.keys).to eq(
       %w[VaMockTimeout VaMockServerError VaMockRateLimited VaMockConnectionFailed],
@@ -133,7 +133,7 @@ RSpec.describe VeteranStatus::Mock::ConfirmationMockClient do
     fixture_parity = {
       'VaMockConfirmed' => 'confirmed',
       'VaMockPersonNotFound' => 'not_confirmed_person_not_found',
-      'VaMockNotTitle38' => 'not_confirmed_not_title_38',
+      'VaMockNotTitleThirtyEight' => 'not_confirmed_not_title_38',
       'VaMockMoreResearch' => 'not_confirmed_more_research_required',
       'VaMockNotConfirmedError' => 'not_confirmed_error',
     }

@@ -57,7 +57,8 @@ module VeteranStatus
       state:,
       zip_code:,
       country:,
-      middle_name: nil
+      middle_name: nil,
+      street_address_line2: nil
     )
       checked_at = @clock.call
 
@@ -71,6 +72,7 @@ module VeteranStatus
         last_name:,
         birth_date:,
         street_address_line1:,
+        street_address_line2:,
         city:,
         state:,
         zip_code:,
@@ -103,6 +105,7 @@ module VeteranStatus
       last_name:,
       birth_date:,
       street_address_line1:,
+      street_address_line2:,
       city:,
       state:,
       zip_code:,
@@ -114,6 +117,7 @@ module VeteranStatus
         lastName: last_name,
         birthDate: birth_date.respond_to?(:iso8601) ? birth_date.iso8601 : birth_date,
         streetAddressLine1: street_address_line1,
+        streetAddressLine2: street_address_line2,
         city:,
         state:,
         zipCode: zip_code,

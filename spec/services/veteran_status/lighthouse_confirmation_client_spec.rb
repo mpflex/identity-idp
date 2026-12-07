@@ -127,6 +127,28 @@ RSpec.describe VeteranStatus::LighthouseConfirmationClient do
       end
     end
 
+    context 'when street address line 2 is given' do
+      it 'sends streetAddressLine2 after streetAddressLine1' do
+        stub_status
+
+        client.confirm(**person, street_address_line2: 'Apt 2')
+
+        body = expected_body.to_a.insert(5, [:streetAddressLine2, 'Apt 2']).to_h
+        expect(a_request(:post, status_url).with(body: body.to_json)).to have_been_made.once
+      end
+    end
+
+    context 'when street address line 2 is nil' do
+      it 'omits streetAddressLine2' do
+        stub_status
+
+        client.confirm(**person, street_address_line2: nil)
+
+        expect(a_request(:post, status_url).with(body: expected_body.to_json))
+          .to have_been_made.once
+      end
+    end
+
     it 'sends the configured apiKey header' do
       stub_status
 

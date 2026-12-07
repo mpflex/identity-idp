@@ -12,7 +12,7 @@ module VeteranStatus
     class ConfirmationMockClient
       CONFIRMED_LAST_NAME = 'VaMockConfirmed'
       PERSON_NOT_FOUND_LAST_NAME = 'VaMockPersonNotFound'
-      NOT_TITLE_38_LAST_NAME = 'VaMockNotTitle38'
+      NOT_TITLE_38_LAST_NAME = 'VaMockNotTitleThirtyEight'
       MORE_RESEARCH_LAST_NAME = 'VaMockMoreResearch'
       NOT_CONFIRMED_ERROR_LAST_NAME = 'VaMockNotConfirmedError'
       TIMEOUT_LAST_NAME = 'VaMockTimeout'
@@ -54,7 +54,8 @@ module VeteranStatus
         state:,
         zip_code:,
         country:,
-        middle_name: nil
+        middle_name: nil,
+        street_address_line2: nil
       )
         # rubocop:enable Lint/UnusedMethodArgument
         checked_at = @clock.call
