@@ -12,8 +12,8 @@ module VeteranStatus
   # - This never grants consent. The user must already have active, unexpired retrieve consent.
   # - Result#stored is true only when this check's result is what is stored. It is false for
   #   error results, and when record! keeps a newer row from a concurrent check.
-  # - Unexpected client exceptions become an unexpected_error result. Exceptions from
-  #   record! are logged as an internal error and re-raised.
+  # - Unexpected client exceptions become an unexpected_error result. Exceptions from the
+  #   gate checks, the PII mapping or record! are logged as an internal error and re-raised.
   #
   # Logs veteran_status_checked exactly once per call. Neither the event nor the Result
   # carries PII, and the event never carries the veteran status or a not-confirmed reason.
@@ -45,14 +45,13 @@ module VeteranStatus
 
     # @return [Result]
     def call
-      error = gate_error
+      error, mapped = prepare
       if error
         result = Result.new(confirmation_result: nil, stored: false, error:)
         log(result)
         return result
       end
 
-      mapped = ConfirmationParams.from_pii(pii)
       confirmation_result = confirm(mapped)
 
       record = begin
@@ -76,6 +75,17 @@ module VeteranStatus
     end
 
     private
+
+    # @return [Array(Symbol, nil), Array(nil, ConfirmationParams::Mapped)]
+    def prepare
+      error = gate_error
+      return [error, nil] if error
+
+      [nil, ConfirmationParams.from_pii(pii)]
+    rescue StandardError
+      log(Result.new(confirmation_result: nil, stored: false, error: :internal))
+      raise
+    end
 
     def gate_error
       return :disabled unless IdentityConfig.store.va_lighthouse_confirmation_enabled

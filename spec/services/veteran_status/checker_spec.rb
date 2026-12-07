@@ -16,7 +16,15 @@ RSpec.describe VeteranStatus::Checker do
   let(:confirmed) { confirmed_at(now) }
   let(:not_confirmed) { not_confirmed_with('PERSON_NOT_FOUND') }
   let(:timeout) { VeteranStatus::ConfirmationResult.error(reason: 'timeout', checked_at: now) }
-  let(:status_values) { %w[confirmed not_confirmed PERSON_NOT_FOUND NOT_TITLE_38] }
+  # Every status and not-confirmed reason the checker could leak, in the forms they take.
+  let(:status_values) do
+    [
+      'confirmed', 'not_confirmed', 'not confirmed',
+      'PERSON_NOT_FOUND', 'NOT_TITLE_38', 'MORE_RESEARCH_REQUIRED', 'ERROR', 'UNRECOGNIZED'
+    ]
+  end
+  # Word-bounded, for Rails logs where SQL names columns like confirmed_at.
+  let(:status_pattern) { /(?<!\w)(#{status_values.map { Regexp.escape(_1) }.join('|')})(?!\w)/ }
   let(:mapped_params) do
     {
       first_name: 'FAKEY',
@@ -54,6 +62,10 @@ RSpec.describe VeteranStatus::Checker do
   def expect_no_status_logged
     json = analytics.events.to_json
     status_values.each { |value| expect(json).not_to include(value) }
+  end
+
+  it 'covers every storable reason in status_values' do
+    expect(status_values).to include(*VeteranStatusResult::STORABLE_REASONS)
   end
 
   shared_examples 'a gate failure' do |error|
@@ -234,22 +246,62 @@ RSpec.describe VeteranStatus::Checker do
     end
   end
 
-  it 'logs identical events for confirmed and not confirmed results' do
-    results = [confirmed, not_confirmed_with('PERSON_NOT_FOUND'),
-               not_confirmed_with('NOT_TITLE_38')]
-    events = results.map do |confirmation_result|
+  describe 'identical events for every VA status' do
+    # confirmed, each not-confirmed reason, and an unrecognized reason (stored as UNRECOGNIZED).
+    let(:all_results) do
+      [
+        confirmed,
+        *VeteranStatus::ConfirmationResult::NOT_CONFIRMED_REASONS.map { not_confirmed_with(_1) },
+        not_confirmed_with('SOMETHING_NEW'),
+      ]
+    end
+
+    def event_for(confirmation_result, variant)
       VeteranStatusResult.where(user_id: user.id).delete_all
+      unless UserConsentVeteranStatus.retrieve_granted?(user)
+        create(:user_consent_veteran_status, user:)
+      end
+      create(:veteran_status_result, user:, checked_at: now + 1.hour) if variant == :newer_row
       event_analytics = FakeAnalytics.new
-      allow(client).to receive(:confirm).and_return(confirmation_result)
+      allow(client).to receive(:confirm) do
+        VeteranStatus::RevokeRetrieval.new(user:).call if variant == :consent_revoked
+        confirmation_result
+      end
+      checker = described_class.new(user:, pii:, analytics: event_analytics, client:, clock:)
+      if variant == :record_raises
+        expect { checker.call }.to raise_error(ActiveRecord::Deadlocked)
+      else
+        checker.call
+      end
 
-      described_class.new(user:, pii:, analytics: event_analytics, client:, clock:).call
-
-      expect(event_analytics.events.to_json).not_to include(*status_values)
+      expect(event_analytics.events.to_json).not_to match(status_pattern)
       event_analytics.events[:veteran_status_checked].sole
     end
 
-    expect(events.uniq.size).to eq(1)
-    expect(events.first).to eq(success: true, stored: true, outcome: 'va_result', source:)
+    it 'includes an unrecognized reason' do
+      expect(all_results.last.reason).to eq(VeteranStatus::ConfirmationResult::UNRECOGNIZED_REASON)
+    end
+
+    {
+      stored: { success: true, stored: true },
+      newer_row: { success: false, stored: false },
+      consent_revoked: {
+        success: false, stored: false, error_details: { base: { consent_required: true } }
+      },
+      record_raises: { success: false, stored: false, error_details: { base: { internal: true } } },
+    }.each do |variant, expected|
+      it "logs the same event for every status when #{variant.to_s.tr('_', ' ')}" do
+        if variant == :record_raises
+          allow(VeteranStatusResult).to receive(:record!)
+            .and_raise(ActiveRecord::Deadlocked, 'deadlock detected')
+        end
+
+        events = all_results.map { event_for(_1, variant) }
+
+        expect(events.uniq.size).to eq(1)
+        expect(events.first).to eq(expected.merge(outcome: 'va_result', source:))
+      end
+    end
   end
 
   context 'when VA returns an error' do
@@ -332,6 +384,38 @@ RSpec.describe VeteranStatus::Checker do
       expect(checked_events.size).to eq(1)
       expect(analytics.events.to_json).not_to include('deadlock')
       expect_no_status_logged
+    end
+  end
+
+  {
+    'a gate check' => -> {
+      allow(UserConsentVeteranStatus).to receive(:retrieve_granted?)
+        .and_raise(ActiveRecord::ConnectionNotEstablished, 'db down')
+    },
+    'mapping the PII' => -> {
+      allow(VeteranStatus::ConfirmationParams).to receive(:from_pii)
+        .and_raise(ArgumentError, 'FAKEY MCFAKERSON')
+    },
+  }.each do |step, stub|
+    context "when #{step} raises" do
+      before { instance_exec(&stub) }
+
+      it 'logs an internal error once, calls nothing, and re-raises the original exception' do
+        expect(VeteranStatus::ConfirmationClientFactory).not_to receive(:build)
+        expect(client).not_to receive(:confirm)
+        expect(VeteranStatusResult).not_to receive(:record!)
+
+        expect { checker.call }.to raise_error(StandardError)
+
+        expect(analytics).to have_logged_event(
+          :veteran_status_checked,
+          success: false,
+          stored: false,
+          error_details: { base: { internal: true } },
+        )
+        expect(checked_events.size).to eq(1)
+        expect(analytics.events.to_json).not_to include('db down', 'FAKEY')
+      end
     end
   end
 
@@ -436,7 +520,13 @@ RSpec.describe VeteranStatus::Checker do
       original_ar_logger = ActiveRecord::Base.logger
       Rails.logger = logger
       ActiveRecord::Base.logger = logger
-      result = checker.call
+      result = begin
+        checker.call
+      rescue StandardError => e
+        # Re-raised by design; its message is checked separately, not as an output.
+        @raised = e
+        nil
+      end
       [result, log.string]
     ensure
       Rails.logger = original_rails_logger
@@ -444,21 +534,22 @@ RSpec.describe VeteranStatus::Checker do
     end
 
     shared_examples 'no PII exposed' do
-      it 'never logs or exposes PII' do
+      it 'never logs or exposes PII or the status' do
         result, rails_log = call_capturing_rails_log
 
-        outputs = {
-          analytics: analytics.events.to_json,
-          inspect: result.inspect,
-          to_h: result.to_h.to_json,
-          rails_log:,
-        }
+        outputs = { analytics: analytics.events.to_json, rails_log: }
+        if result
+          outputs[:inspect] = result.inspect
+          outputs[:to_h] = result.to_h.to_json
+        end
         expect(checked_events.size).to eq(1)
         pii_values.each do |value|
           outputs.each do |name, output|
             expect(output).not_to include(value), "#{name} includes #{value}"
           end
         end
+        expect(outputs[:analytics]).not_to match(status_pattern)
+        expect(rails_log).not_to match(status_pattern)
       end
     end
 
@@ -468,10 +559,32 @@ RSpec.describe VeteranStatus::Checker do
       it_behaves_like 'no PII exposed'
     end
 
+    context 'on the not-confirmed path' do
+      before { allow(client).to receive(:confirm).and_return(not_confirmed_with('NOT_TITLE_38')) }
+
+      it_behaves_like 'no PII exposed'
+    end
+
     context 'on the missing-fields path' do
       let(:pii) { Pii::Attributes.new_from_hash(applicant.merge(zipcode: nil)) }
 
       it_behaves_like 'no PII exposed'
+    end
+
+    context 'when recording raises with PII and the status in its message' do
+      before do
+        allow(client).to receive(:confirm).and_return(not_confirmed_with('NOT_TITLE_38'))
+        allow(VeteranStatusResult).to receive(:record!).and_raise(
+          ActiveRecord::StatementInvalid, "NOT_TITLE_38 #{pii_values.join(' ')}"
+        )
+      end
+
+      it_behaves_like 'no PII exposed'
+
+      it 're-raises the original exception' do
+        call_capturing_rails_log
+        expect(@raised).to be_a(ActiveRecord::StatementInvalid)
+      end
     end
 
     context 'on the unexpected-exception path' do
