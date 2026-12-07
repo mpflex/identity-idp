@@ -96,6 +96,42 @@ RSpec.describe 'accounts/_veteran_status.html.erb' do
   end
 
   VeteranStatusResult::STORABLE_REASONS.each do |reason|
+    it "puts the #{reason} badge in the heading row, right-aligned like identity verification" do
+      create(:user_consent_veteran_status, user:)
+      create(
+        :veteran_status_result, :not_confirmed, user:,
+                                                result: { status: :not_confirmed, reason: }
+      )
+      render_card
+      header = Nokogiri::HTML.fragment(rendered).at_css('.grid-row.margin-bottom-2')
+      expect(header.at_css('h2.grid-col-fill.margin-y-0').text.strip)
+        .to eq(t('account.veteran_status.heading'))
+      expect(header.at_css('.grid-col-auto').text)
+        .to include(t('account.veteran_status.not_confirmed.badge'))
+    end
+  end
+
+  it 'puts the confirmed badge in the heading row, right-aligned like identity verification' do
+    create(:user_consent_veteran_status, user:)
+    create(:veteran_status_result, user:)
+    render_card
+    document = Nokogiri::HTML.fragment(rendered)
+    header = document.at_css('.grid-row.margin-bottom-2')
+    expect(header.at_css('h2.grid-col-fill.margin-y-0').text.strip)
+      .to eq(t('account.veteran_status.heading'))
+    expect(header.at_css('.grid-col-auto').text)
+      .to include(t('account.veteran_status.confirmed.badge'))
+    expect(document.css('h2').first).to eq(header.at_css('h2'))
+  end
+
+  it 'shows no badge in the heading row without a result' do
+    render_card
+    header = Nokogiri::HTML.fragment(rendered).at_css('.grid-row.margin-bottom-2')
+    expect(header.at_css('h2').text.strip).to eq(t('account.veteran_status.heading'))
+    expect(header.at_css('.grid-col-auto')).to be_nil
+  end
+
+  VeteranStatusResult::STORABLE_REASONS.each do |reason|
     it "renders reason-specific content for #{reason} only in visible text" do
       create(:user_consent_veteran_status, user:)
       create(
