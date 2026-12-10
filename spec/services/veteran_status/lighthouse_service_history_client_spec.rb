@@ -27,6 +27,10 @@ RSpec.describe VeteranStatus::LighthouseServiceHistoryClient do
     client.fetch(access_token:)
   end
 
+  it_behaves_like 'a VA service history client' do
+    before { stub_service_history }
+  end
+
   describe 'default configuration' do
     it 'reads the VA API base URL from IdentityConfig' do
       stub_service_history

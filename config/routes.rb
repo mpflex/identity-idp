@@ -243,6 +243,9 @@ Rails.application.routes.draw do
         post '/nds/sign_out' => 'nds_pages#sign_out_dev', as: :nds_sign_out
         get '/nds/:page' => 'nds_pages#show', as: :nds_page
 
+        get '/va_oauth/authorize' => 'va_oauth#new', as: :va_oauth_authorize
+        post '/va_oauth/authorize' => 'va_oauth#create'
+
         get '/mock_socure/document_capture' => 'mock_socure#index'
         post '/mock_socure/document_capture' => 'mock_socure#update'
         post '/mock_socure/document_capture/continue' => 'mock_socure#continue'

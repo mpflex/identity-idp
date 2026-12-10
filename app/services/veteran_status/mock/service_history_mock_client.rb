@@ -1,0 +1,95 @@
+# frozen_string_literal: true
+
+module VeteranStatus
+  module Mock
+    # Stands in for VeteranStatus::LighthouseServiceHistoryClient. The result is chosen by the
+    # scenario in a token from VeteranStatus::Mock::OauthMockClient (see VaScenarios). The
+    # found scenario's synthetic response goes through the real marker rules in
+    # VeteranStatus::ServiceHistoryResult. It makes no HTTP call and holds no real data.
+    class ServiceHistoryMockClient
+      # Synthetic, in VA's response shape, including fields the marker rules drop.
+      FOUND_BODY = {
+        'data' => [
+          {
+            'id' => 'mock-episode-2',
+            'type' => 'service-history-episodes',
+            'attributes' => {
+              'first_name' => 'Mockfirst',
+              'last_name' => 'Mocklast',
+              'branch_of_service' => 'Air Force',
+              'component_of_service' => 'Air Force',
+              'service_type' => 'Active Duty',
+              'start_date' => '2008-01-15',
+              'end_date' => '2016-06-30',
+              'pay_grade' => 'E06',
+              'discharge_status' => 'honorable',
+              'separation_reason' => 'MOCK SEPARATION REASON',
+              'service_episode_combat_pay' => false,
+              'deployments' => [
+                { 'start_date' => '2010-03-01', 'end_date' => '2010-09-01', 'location' => 'QAT' },
+              ],
+            },
+          },
+          {
+            'id' => 'mock-episode-1',
+            'type' => 'service-history-episodes',
+            'attributes' => {
+              'first_name' => 'Mockfirst',
+              'last_name' => 'Mocklast',
+              'branch_of_service' => 'Army',
+              'component_of_service' => 'Army Reserve',
+              'service_type' => 'Reserve',
+              'start_date' => '2002-05-01',
+              'end_date' => '2007-12-31',
+              'pay_grade' => 'E04',
+              'discharge_status' => 'honorable',
+              'separation_reason' => 'MOCK SEPARATION REASON',
+              'service_episode_combat_pay' => true,
+              'deployments' => [],
+            },
+          },
+        ],
+        'military_summary' => {
+          'first_name' => 'Mockfirst',
+          'last_name' => 'Mocklast',
+          'active_duty_status' => 'N',
+          'combat_service_indicator' => true,
+          'duty_status_code' => '02',
+          'duty_status_text' => 'Not on active duty',
+          'total_number_of_regular_active_duty_days' => 3089,
+          'total_number_of_reserve_active_duty_days' => 180,
+          'total_number_of_guard_active_duty_days' => 0,
+          'total_number_of_training_days' => 120,
+        },
+      }.freeze
+
+      def initialize(clock: -> { Time.zone.now })
+        @clock = clock
+      end
+
+      # @return [VeteranStatus::ServiceHistoryResult]
+      def fetch(access_token:)
+        checked_at = @clock.call
+        unless IdentityConfig.store.enable_test_routes
+          return ServiceHistoryResult.error(reason: 'not_configured', checked_at:)
+        end
+        if access_token.blank?
+          return ServiceHistoryResult.error(reason: 'missing_token', checked_at:)
+        end
+
+        case VaScenarios.scenario_for_token(access_token)
+        when VaScenarios::FOUND
+          ServiceHistoryResult.from_response_body(FOUND_BODY, checked_at:)
+        when VaScenarios::NO_SERVICE_HISTORY
+          ServiceHistoryResult.from_response_body({ 'data' => [] }, checked_at:)
+        when VaScenarios::NOT_IDENTIFIABLE
+          ServiceHistoryResult.not_found(checked_at:)
+        when VaScenarios::SERVICE_HISTORY_ERROR
+          ServiceHistoryResult.error(reason: 'server_error', checked_at:)
+        else
+          ServiceHistoryResult.error(reason: 'unauthorized', checked_at:)
+        end
+      end
+    end
+  end
+end

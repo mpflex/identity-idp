@@ -77,6 +77,14 @@ RSpec.describe VeteranStatus::LighthouseOauthClient do
     "Basic #{Base64.strict_encode64("#{client_id}:#{client_secret}")}"
   end
 
+  it_behaves_like 'a VA OAuth client' do
+    before do
+      stub_token
+      stub_jwks
+      stub_revoke
+    end
+  end
+
   describe 'default configuration' do
     it 'reads the VA OAuth settings from IdentityConfig' do
       expect(client).to be_configured

@@ -654,6 +654,7 @@ module IdentityConfig
     config.add(:va_lighthouse_oauth_redirect_uri, type: :string)
     config.add(:va_lighthouse_oauth_request_timeout, type: :float)
     config.add(:va_lighthouse_verification_base_url, type: :string)
+    config.add(:va_lighthouse_verification_mock_enabled, type: :boolean)
     config.add(:va_lighthouse_verification_request_timeout, type: :float)
     config.add(:valid_authn_contexts, type: :json)
     config.add(:vendor_status_lexisnexis_instant_verify, type: :symbol, enum: VENDOR_STATUS_OPTIONS)

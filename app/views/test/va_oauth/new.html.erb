@@ -1,0 +1,33 @@
+<% self.title = 'Mock VA sign-in' %>
+
+<%= render PageHeadingComponent.new.with_content('Mock VA sign-in') %>
+
+<p>
+  This page stands in for VA's sign-in and approval page, for development and testing only.
+  Choose what VA returns, then approve or deny sharing.
+</p>
+
+<%= simple_form_for('', url: test_va_oauth_authorize_path, method: :post) do |f| %>
+  <%= hidden_field_tag(:state, @state) %>
+  <%= f.input(
+        :scenario,
+        as: :radio_buttons,
+        label: 'Scenario',
+        checked: @scenarios.first,
+        collection: @scenarios.map { |scenario| [scenario.humanize, scenario] },
+      ) %>
+  <div class="margin-y-5">
+    <%= button_tag(
+          'Approve',
+          name: 'decision',
+          value: 'approve',
+          class: 'usa-button usa-button--big',
+        ) %>
+    <%= button_tag(
+          'Deny',
+          name: 'decision',
+          value: 'deny',
+          class: 'usa-button usa-button--big usa-button--outline',
+        ) %>
+  </div>
+<% end %>
