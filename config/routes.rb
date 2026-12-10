@@ -317,6 +317,10 @@ Rails.application.routes.draw do
     delete '/account/veteran_status' => 'accounts/veteran_status#destroy'
     post '/account/veteran_status/unlock' => 'accounts/veteran_status#unlock',
          as: :account_veteran_status_unlock
+    post '/account/veteran_status/authorization' => 'accounts/veteran_status_authorization#create',
+         as: :account_veteran_status_authorization
+    get '/account/veteran_status/callback' => 'accounts/veteran_status_authorization#callback',
+        as: :account_veteran_status_callback
 
     get '/errors/service_provider_inactive' => 'users/service_provider_inactive#index',
         as: :sp_inactive_error

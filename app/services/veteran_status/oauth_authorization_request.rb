@@ -6,7 +6,9 @@ module VeteranStatus
   # attempt) and the PKCE code verifier (RFC 7636). Stored in the user session between the
   # redirect to VA and the callback, and never sent anywhere else.
   class OauthAuthorizationRequest
-    KEYS = %w[state nonce code_verifier].freeze
+    # Session hash keys. The state is stored as oauth_state because SessionEncryptor rejects
+    # 'state', a PII address field name, anywhere in the session.
+    SESSION_KEYS = { state: 'oauth_state', nonce: 'nonce', code_verifier: 'code_verifier' }.freeze
 
     attr_reader :state, :nonce, :code_verifier
 
@@ -24,10 +26,10 @@ module VeteranStatus
     def self.from_h(hash)
       return nil unless hash.is_a?(Hash)
 
-      values = KEYS.index_with { |key| hash[key] || hash[key.to_sym] }
+      values = SESSION_KEYS.transform_values { |key| hash[key] || hash[key.to_sym] }
       return nil unless values.values.all? { |value| value.is_a?(String) && value.present? }
 
-      new(**values.symbolize_keys)
+      new(**values)
     end
 
     def initialize(state:, nonce:, code_verifier:)
@@ -49,7 +51,7 @@ module VeteranStatus
 
     # @return [Hash{String => String}] for the session
     def to_h
-      { 'state' => state, 'nonce' => nonce, 'code_verifier' => code_verifier }
+      SESSION_KEYS.to_h { |attribute, key| [key, public_send(attribute)] }
     end
 
     def ==(other)

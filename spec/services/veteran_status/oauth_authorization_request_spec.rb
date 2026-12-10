@@ -41,7 +41,7 @@ RSpec.describe VeteranStatus::OauthAuthorizationRequest do
 
       hash = request.to_h
 
-      expect(hash.keys).to eq(%w[state nonce code_verifier])
+      expect(hash.keys).to eq(%w[oauth_state nonce code_verifier])
       expect(described_class.from_h(hash)).to eq(request)
     end
 
@@ -54,8 +54,10 @@ RSpec.describe VeteranStatus::OauthAuthorizationRequest do
     it 'returns nil for a missing or incomplete hash' do
       expect(described_class.from_h(nil)).to be_nil
       expect(described_class.from_h({})).to be_nil
-      expect(described_class.from_h('state' => 'a', 'nonce' => 'b')).to be_nil
-      expect(described_class.from_h('state' => 'a', 'nonce' => 'b', 'code_verifier' => ''))
+      expect(described_class.from_h('oauth_state' => 'a', 'nonce' => 'b')).to be_nil
+      expect(described_class.from_h('oauth_state' => 'a', 'nonce' => 'b', 'code_verifier' => ''))
+        .to be_nil
+      expect(described_class.from_h('state' => 'a', 'nonce' => 'b', 'code_verifier' => 'c'))
         .to be_nil
       expect(described_class.from_h('not a hash')).to be_nil
     end

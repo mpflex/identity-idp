@@ -145,6 +145,9 @@ account.veteran_status.flash.consent_required: To confirm your veteran status, s
 account.veteran_status.flash.error: We couldn’t check your veteran status right now. Please try again later.
 account.veteran_status.flash.rate_limited: You’ve tried to check your veteran status too many times. Please try again later.
 account.veteran_status.flash.revoked: 'You removed permission to check your veteran status. We deleted any saved result.'
+account.veteran_status.flash.service_history_checked: We checked your service history with the VA.
+account.veteran_status.flash.va_denied: You didn’t approve sharing your information at the VA, so we didn’t get anything.
+account.veteran_status.flash.va_session_expired: Your session ended while you were at the VA. Sign in, then try again.
 account.veteran_status.heading: 'Veteran status'
 account.veteran_status.intro: 'You can ask the Department of Veterans Affairs (VA) to confirm your veteran status using your verified information.'
 account.veteran_status.locked.description: 'Authenticate to view veteran status information and check with the VA.'

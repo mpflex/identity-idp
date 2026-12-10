@@ -145,6 +145,9 @@ account.veteran_status.flash.consent_required: Para confirmar su condición de v
 account.veteran_status.flash.error: No pudimos verificar su condición de veterano en este momento. Vuelva a intentarlo más tarde.
 account.veteran_status.flash.rate_limited: Intentó verificar su condición de veterano demasiadas veces. Vuelva a intentarlo más tarde.
 account.veteran_status.flash.revoked: 'Retiró el permiso para comprobar su condición de veterano. Eliminamos cualquier resultado guardado.'
+account.veteran_status.flash.service_history_checked: Verificamos su historial de servicio con el VA.
+account.veteran_status.flash.va_denied: No aprobó compartir su información en el VA, así que no obtuvimos nada.
+account.veteran_status.flash.va_session_expired: Su sesión finalizó mientras estaba en el VA. Inicie sesión y vuelva a intentarlo.
 account.veteran_status.heading: 'Condición de veterano'
 account.veteran_status.intro: 'Puede pedir al Departamento de Asuntos de los Veteranos (VA) que confirme su condición de veterano utilizando su información verificada.'
 account.veteran_status.locked.description: 'Autentíquese para ver la información sobre su condición de veterano y consultar al VA.'

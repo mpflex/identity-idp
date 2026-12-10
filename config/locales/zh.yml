@@ -145,6 +145,9 @@ account.veteran_status.flash.consent_required: 要确认你的退伍军人身份
 account.veteran_status.flash.error: 我们目前无法核实你的退伍军人身份。请稍后再试。
 account.veteran_status.flash.rate_limited: 你尝试核实退伍军人身份的次数太多。请稍后再试。
 account.veteran_status.flash.revoked: '您已撤销核查退伍军人身份的许可。我们已删除所有已保存的结果。'
+account.veteran_status.flash.service_history_checked: 我们已向 VA 核实了您的服役记录。
+account.veteran_status.flash.va_denied: 您没有在 VA 批准分享您的信息，所以我们没有获得任何信息。
+account.veteran_status.flash.va_session_expired: 您在 VA 期间会话已结束。请登录，然后再试一次。
 account.veteran_status.heading: '退伍军人身份'
 account.veteran_status.intro: '您可以请求退伍军人事务部（VA）使用您已验证的信息来确认您的退伍军人身份。'
 account.veteran_status.locked.description: '请进行身份验证，以查看退伍军人身份信息并向 VA 核查。'

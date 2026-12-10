@@ -24,3 +24,7 @@ end
 
 # Configure redirect URLs to be filtered based on a matching string.
 Rails.application.config.filter_redirect << 'token'
+# VA consent flow redirects carry the OAuth state, nonce, PKCE challenge and code.
+Rails.application.config.filter_redirect << 'veteran-verification'
+Rails.application.config.filter_redirect << '/test/va_oauth/'
+Rails.application.config.filter_redirect << '/account/veteran_status/callback'

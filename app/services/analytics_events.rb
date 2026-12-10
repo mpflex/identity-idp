@@ -9729,6 +9729,26 @@ module AnalyticsEvents
     track_event(:veteran_status_retrieve_consent_revoked)
   end
 
+  # @param [Boolean] success Whether VA returned a service history result
+  # @param [String] outcome found, not_found, denied or error. Never carries service history data.
+  # @param [String, nil] error_reason Normalized reason, only when unsuccessful. One of
+  #   VeteranStatus::ServiceHistoryRetrieval::ERROR_REASONS
+  # A user returned from VA's consent page and their service history was requested
+  def veteran_status_service_history_retrieved(success:, outcome:, error_reason: nil, **extra)
+    track_event(
+      :veteran_status_service_history_retrieved,
+      success:,
+      outcome:,
+      error_reason:,
+      **extra,
+    )
+  end
+
+  # A user was sent to VA to sign in and approve sharing their veteran information
+  def veteran_status_va_authorization_started
+    track_event(:veteran_status_va_authorization_started)
+  end
+
   # @param [Boolean] success Whether the submission was successful
   # @param [Integer] configuration_id Database ID for the configuration
   # @param [Boolean] platform_authenticator Whether the configuration was a platform authenticator

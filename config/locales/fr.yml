@@ -145,6 +145,9 @@ account.veteran_status.flash.consent_required: Pour confirmer votre statut d’a
 account.veteran_status.flash.error: Nous n’avons pas pu vérifier votre statut d’ancien combattant pour le moment. Veuillez réessayer plus tard.
 account.veteran_status.flash.rate_limited: Vous avez essayé de vérifier votre statut d’ancien combattant trop de fois. Veuillez réessayer plus tard.
 account.veteran_status.flash.revoked: 'Vous avez retiré l’autorisation de vérifier votre statut d’ancien combattant. Nous avons supprimé tout résultat enregistré.'
+account.veteran_status.flash.service_history_checked: Nous avons vérifié vos états de service auprès du VA.
+account.veteran_status.flash.va_denied: Vous n’avez pas autorisé le partage de vos informations auprès du VA, nous n’avons donc rien obtenu.
+account.veteran_status.flash.va_session_expired: Votre session a pris fin pendant que vous étiez sur le site du VA. Connectez-vous, puis réessayez.
 account.veteran_status.heading: 'Statut d’ancien combattant'
 account.veteran_status.intro: 'Vous pouvez demander au ministère des Anciens Combattants (VA) de confirmer votre statut d’ancien combattant à l’aide de vos informations vérifiées.'
 account.veteran_status.locked.description: 'Authentifiez-vous pour consulter les informations sur votre statut d’ancien combattant et interroger le VA.'
