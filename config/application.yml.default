@@ -622,6 +622,8 @@ va_lighthouse_oauth_client_secret: ''
 va_lighthouse_oauth_issuer: ''
 va_lighthouse_oauth_redirect_uri: ''
 va_lighthouse_oauth_request_timeout: 5.0
+va_lighthouse_verification_base_url: ''
+va_lighthouse_verification_request_timeout: 5.0
 valid_authn_contexts: '["http://idmanagement.gov/ns/assurance/loa/1", "http://idmanagement.gov/ns/assurance/loa/3", "http://idmanagement.gov/ns/assurance/ial/1", "http://idmanagement.gov/ns/assurance/ial/2", "http://idmanagement.gov/ns/assurance/ial/0", "http://idmanagement.gov/ns/assurance/ial/2?strict=true", "http://idmanagement.gov/ns/assurance/ial/2?bio=preferred", "http://idmanagement.gov/ns/assurance/ial/2?bio=required", "urn:gov:gsa:ac:classes:sp:PasswordProtectedTransport:duo", "http://idmanagement.gov/ns/assurance/aal/2", "http://idmanagement.gov/ns/assurance/aal/3", "http://idmanagement.gov/ns/assurance/aal/3?hspd12=true","http://idmanagement.gov/ns/assurance/aal/2?phishing_resistant=true","http://idmanagement.gov/ns/assurance/aal/2?hspd12=true", "urn:acr.login.gov:auth-only", "urn:acr.login.gov:verified","urn:acr.login.gov:verified-facial-match-preferred","urn:acr.login.gov:verified-facial-match-required"]'
 vendor_status_idv_scheduled_maintenance_finish: ''
 vendor_status_idv_scheduled_maintenance_start: ''
@@ -707,6 +709,7 @@ development:
   va_lighthouse_oauth_base_url: 'https://sandbox-api.va.gov/oauth2/veteran-verification/v1'
   va_lighthouse_oauth_issuer: 'https://deptva-eval.okta.com/oauth2/aus7y0sefudDrg2HI2p7'
   va_lighthouse_oauth_redirect_uri: 'http://127.0.0.1:3000/account/veteran_status/callback'
+  va_lighthouse_verification_base_url: 'https://sandbox-api.va.gov/services/veteran_verification/v2'
 
 # These values serve as defaults for all production-like environments, which
 # includes *.identitysandbox.gov and *.login.gov.
@@ -836,6 +839,7 @@ test:
   va_lighthouse_oauth_client_secret: 'test-va-client-secret'
   va_lighthouse_oauth_issuer: 'https://va-issuer.example.test/oauth2/test'
   va_lighthouse_oauth_redirect_uri: 'http://www.example.com/account/veteran_status/callback'
+  va_lighthouse_verification_base_url: 'https://va.example.test/services/veteran_verification/v2'
   verify_gpo_key_attempt_window_in_minutes: 3
   verify_gpo_key_max_attempts: 2
   verify_personal_key_attempt_window_in_minutes: 3

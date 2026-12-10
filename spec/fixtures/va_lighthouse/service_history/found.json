@@ -1,0 +1,40 @@
+{
+  "data": [
+    {
+      "id": "2305d238-dee4-5c98-858a-f912e3c059f8",
+      "type": "service-history-episodes",
+      "attributes": {
+        "first_name": "Jessie",
+        "last_name": "Price",
+        "branch_of_service": "Air Force",
+        "service_type": "Active Duty",
+        "start_date": "1991-05-29",
+        "end_date": "2011-06-30",
+        "pay_grade": "E07",
+        "component_of_service": "Air Force",
+        "discharge_status": "honorable",
+        "separation_reason": "SUFFICIENT SERVICE FOR RETIREMENT",
+        "service_episode_combat_pay": false,
+        "deployments": [
+          {
+            "start_date": "1948-10-10",
+            "end_date": "1949-10-09",
+            "location": "KOR"
+          }
+        ]
+      }
+    }
+  ],
+  "militarySummary": {
+    "first_name": "Jessie",
+    "last_name": "Price",
+    "active_duty_status": "N",
+    "combat_service_indicator": true,
+    "duty_status_code": "02",
+    "duty_status_text": "Not on active duty: ",
+    "total_number_of_regular_active_duty_days": 444,
+    "total_number_of_reserve_active_duty_days": 90,
+    "total_number_of_guard_active_duty_days": 60,
+    "total_number_of_training_days": 10
+  }
+}
