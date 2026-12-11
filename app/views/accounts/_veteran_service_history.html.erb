@@ -1,0 +1,62 @@
+<% if history %>
+  <section aria-labelledby="veteran-service-history-heading" class="margin-y-3">
+    <h3 id="veteran-service-history-heading"><%= t('account.veteran_status.service_history.heading') %></h3>
+    <p><%= t('account.veteran_status.service_history.snapshot') %></p>
+    <% if history.status == :not_found %>
+      <p><%= t('account.veteran_status.service_history.not_found') %></p>
+    <% else %>
+      <% if history.episodes.empty? %>
+        <p><%= t('account.veteran_status.service_history.empty') %></p>
+      <% else %>
+        <p><%= t(
+                 'account.veteran_status.service_history.limits',
+                 episodes: VeteranStatus::ServiceHistoryResult::MAX_EPISODES,
+                 deployments: VeteranStatus::ServiceHistoryResult::MAX_DEPLOYMENTS,
+               ) %></p>
+        <ol class="usa-list usa-list--unstyled">
+          <% history.episodes.each_with_index do |episode, index| %>
+            <li class="margin-bottom-3">
+              <h4><%= t('account.veteran_status.service_history.episode', number: index + 1) %></h4>
+              <dl>
+                <% {
+                     branch: episode.branch_of_service,
+                     pay_grade: episode.pay_grade,
+                     discharge: episode.discharge_status,
+                   }.each do |field, value| %>
+                  <dt class="text-bold"><%= t("account.veteran_status.service_history.#{field}") %></dt>
+                  <dd class="margin-left-0 margin-bottom-1"><%= value || t('account.veteran_status.service_history.not_provided') %></dd>
+                <% end %>
+                <% { start_date: episode.start_date, end_date: episode.end_date }.each do |field, value| %>
+                  <dt class="text-bold"><%= t("account.veteran_status.service_history.#{field}") %></dt>
+                  <dd class="margin-left-0 margin-bottom-1"><%= value ? l(value, format: :long) : t('account.veteran_status.service_history.not_provided') %></dd>
+                <% end %>
+              </dl>
+              <% if episode.deployments.any? %>
+                <h5><%= t('account.veteran_status.service_history.deployments') %></h5>
+                <ul class="usa-list">
+                  <% episode.deployments.each do |deployment| %>
+                    <li>
+                      <%= deployment.start_date ? l(deployment.start_date, format: :long) : t('account.veteran_status.service_history.not_provided') %>
+                      —
+                      <%= deployment.end_date ? l(deployment.end_date, format: :long) : t('account.veteran_status.service_history.not_provided') %>
+                    </li>
+                  <% end %>
+                </ul>
+              <% end %>
+            </li>
+          <% end %>
+        </ol>
+      <% end %>
+      <% if history.military_summary %>
+        <h4><%= t('account.veteran_status.service_history.summary_heading') %></h4>
+        <dl>
+          <% VeteranStatus::ServiceHistoryResult::SUMMARY_FIELDS.each_key do |field| %>
+            <% value = history.military_summary.public_send(field) %>
+            <dt class="text-bold"><%= t("account.veteran_status.service_history.#{field}") %></dt>
+            <dd class="margin-left-0 margin-bottom-1"><%= value ? number_with_delimiter(value) : t('account.veteran_status.service_history.not_provided') %></dd>
+          <% end %>
+        </dl>
+      <% end %>
+    <% end %>
+  </section>
+<% end %>

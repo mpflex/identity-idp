@@ -2,21 +2,30 @@ require 'rails_helper'
 
 RSpec.describe 'accounts/_veteran_status.html.erb' do
   let(:user) { create(:user) }
-  let(:pii) { Pii::Attributes.new_from_hash(Idp::Constants::MOCK_IDV_APPLICANT_WITH_PHONE) }
   let(:locked) { false }
-  let(:cached_pii) { pii }
   let(:nds) { false }
+  let(:checked_at) { 2.hours.ago.change(usec: 0) }
 
   before do
-    allow(IdentityConfig.store).to receive(:va_lighthouse_confirmation_enabled).and_return(true)
+    allow(IdentityConfig.store).to receive(:va_lighthouse_verification_enabled).and_return(true)
     allow(view).to receive(:nds_layout?).and_return(nds)
     create(:profile, :active, user:, verified_at: 1.day.ago)
     assign(
       :presenter, AccountShowPresenter.new(
-        user:, decrypted_pii: cached_pii, locked_for_session: locked,
+        user:, decrypted_pii: nil, locked_for_session: locked,
         sp_session_request_url: nil, sp_name: nil, authn_context: nil
       )
     )
+  end
+
+  def seed_pair(reason: nil, history_trait: nil)
+    create(:user_consent_veteran_status, user:)
+    create(
+      :veteran_status_result, user:, checked_at:,
+                              source: VeteranStatus::LighthouseVerificationClient::STATUS_SOURCE,
+                              result: { status: reason ? :not_confirmed : :confirmed, reason: }
+    )
+    create(:veteran_service_history_result, *[history_trait].compact, user:, checked_at:)
   end
 
   def render_card
@@ -25,10 +34,6 @@ RSpec.describe 'accounts/_veteran_status.html.erb' do
 
   def expect_check_form(button_key)
     expect(rendered).to have_css("form[action='#{account_veteran_status_path}'][method=post]")
-    expect(rendered).to have_field(
-      t('account.veteran_status.retrieve_consent', app_name: APP_NAME),
-      type: 'checkbox', checked: false,
-    )
     expect(rendered).to have_css(
       'input[type=checkbox][name="veteran_status[retrieve_consent]"][value="1"][required]',
     )
@@ -38,140 +43,122 @@ RSpec.describe 'accounts/_veteran_status.html.erb' do
     expect(rendered).to have_button(t(button_key))
   end
 
-  it 'offers consent and a check when there is no usable result' do
+  it 'explains the VA consent flow without requiring a profile PII cache' do
     render_card
     expect(rendered).to have_content(t('account.veteran_status.intro'))
     expect_check_form('account.veteran_status.check')
     expect(rendered).not_to have_link(t('account.veteran_status.revoke.link'))
   end
 
-  it 'offers cleanup even when an unlocked result is unusable' do
-    create(:user_consent_veteran_status, user:, created_at: 2.years.ago)
-    render_card
-    expect_check_form('account.veteran_status.check')
-    expect(rendered).to have_link(t('account.veteran_status.revoke.link'))
-  end
-
   [false, true].each do |bucket|
-    context "with a confirmed result, NDS=#{bucket}" do
+    context "with a current pair, NDS=#{bucket}" do
       let(:nds) { bucket }
-      let(:checked_at) { 2.hours.ago }
 
-      before do
-        create(:user_consent_veteran_status, user:)
-        create(:veteran_status_result, user:, checked_at:)
-      end
-
-      it 'renders the result and re-check form with an accessible non-nested confirmation modal' do
+      it 'shows status, history and one point-in-time timestamp without sensitive attributes' do
+        seed_pair
         render_card
         expect(rendered).to have_content(t('account.veteran_status.confirmed.description'))
+        ['Army', 'Air Force', 'E04', 'E06', 'honorable'].each do |value|
+          expect(rendered).to have_content(value)
+        end
+        expect(rendered).to have_content(
+          t('account.veteran_status.service_history.summary_heading'),
+        )
+        expect(rendered).to have_content(t('account.veteran_status.service_history.deployments'))
         expect(rendered).to have_css(
-          "lg-time[data-timestamp='#{checked_at.in_time_zone.utc.iso8601}']",
+          "lg-time[data-timestamp='#{checked_at.utc.iso8601}']",
+          count: 1,
         )
         expect_check_form('account.veteran_status.check_again')
-        expect(rendered).to have_link(
-          t('account.veteran_status.revoke.link'),
-          href: account_veteran_status_revoke_path,
-        )
+        document = Nokogiri::HTML.fragment(rendered)
+        attributes = document.css('*').flat_map { |node| node.attribute_nodes.map(&:value) }
+        attributes.each do |value|
+          %w[Army Air\ Force E04 E06 honorable confirmed].each do |sensitive|
+            expect(value).not_to include(sensitive)
+          end
+        end
+        expect(rendered).not_to include('Mockfirst', 'Mocklast', 'QAT', 'SEPARATION REASON')
+        header = document.at_css('.grid-row.margin-bottom-2')
+        expect(header.at_css('.grid-col-auto').text)
+          .to include(t('account.veteran_status.confirmed.badge'))
+      end
+
+      it 'keeps the accessible removal modal outside every other form' do
+        seed_pair
+        render_card
         document = Nokogiri::HTML.fragment(rendered)
         dialog = document.at_css('lg-modal.veteran-status-revoke-modal > dialog')
-        expect(dialog).to be_present
-        expect(document.at_css("##{dialog['aria-labelledby']}").text).to include(
-          t('account.veteran_status.revoke.heading'),
-        )
+        expect(document.at_css("##{dialog['aria-labelledby']}").text)
+          .to include(t('account.veteran_status.revoke.heading'))
         expect(document.at_css("##{dialog['aria-describedby']}").text).to include(
-          t(
-            'account.veteran_status.revoke.description', app_name: APP_NAME
-          ),
+          t('account.veteran_status.revoke.description', app_name: APP_NAME),
         )
-        expect(dialog.at_css('button[type=button][autofocus][data-dismiss]').text).to include(
-          t('links.cancel'),
-        )
-        form = dialog.at_css("form[action='#{account_veteran_status_path}'][method=post]")
-        expect(form.at_css('input[name=_method]')['value']).to eq('delete')
+        expect(dialog.at_css('button[type=button][autofocus][data-dismiss]')).to be_present
+        expect(document.css('form form')).to be_empty
         expect(document.css('form').size).to eq(2)
-        expect(document.css('form').map { |node| node.ancestors('form').size }).to all(eq(0))
+        expect(dialog.at_css('input[name=_method]')['value']).to eq('delete')
       end
     end
   end
 
   VeteranStatusResult::STORABLE_REASONS.each do |reason|
-    it "puts the #{reason} badge in the heading row, right-aligned like identity verification" do
-      create(:user_consent_veteran_status, user:)
-      create(
-        :veteran_status_result, :not_confirmed, user:,
-                                                result: { status: :not_confirmed, reason: }
-      )
-      render_card
-      header = Nokogiri::HTML.fragment(rendered).at_css('.grid-row.margin-bottom-2')
-      expect(header.at_css('h2.grid-col-fill.margin-y-0').text.strip)
-        .to eq(t('account.veteran_status.heading'))
-      expect(header.at_css('.grid-col-auto').text)
-        .to include(t('account.veteran_status.not_confirmed.badge'))
-    end
-  end
-
-  it 'puts the confirmed badge in the heading row, right-aligned like identity verification' do
-    create(:user_consent_veteran_status, user:)
-    create(:veteran_status_result, user:)
-    render_card
-    document = Nokogiri::HTML.fragment(rendered)
-    header = document.at_css('.grid-row.margin-bottom-2')
-    expect(header.at_css('h2.grid-col-fill.margin-y-0').text.strip)
-      .to eq(t('account.veteran_status.heading'))
-    expect(header.at_css('.grid-col-auto').text)
-      .to include(t('account.veteran_status.confirmed.badge'))
-    expect(document.css('h2').first).to eq(header.at_css('h2'))
-  end
-
-  it 'shows no badge in the heading row without a result' do
-    render_card
-    header = Nokogiri::HTML.fragment(rendered).at_css('.grid-row.margin-bottom-2')
-    expect(header.at_css('h2').text.strip).to eq(t('account.veteran_status.heading'))
-    expect(header.at_css('.grid-col-auto')).to be_nil
-  end
-
-  VeteranStatusResult::STORABLE_REASONS.each do |reason|
-    it "renders reason-specific content for #{reason} only in visible text" do
-      create(:user_consent_veteran_status, user:)
-      create(
-        :veteran_status_result, :not_confirmed, user:,
-                                                result: { status: :not_confirmed, reason: }
-      )
+    it "shows the #{reason} explanation only as text" do
+      seed_pair(reason:)
       render_card
       expect(rendered).to have_content(t('account.veteran_status.not_confirmed.disclaimer'))
       expect(rendered).to have_content(
         t("account.veteran_status.not_confirmed.#{reason.downcase}.description"),
       )
-      expect(rendered).to have_content(
-        t("account.veteran_status.not_confirmed.#{reason.downcase}.next_step"),
-      )
-      expect_check_form('account.veteran_status.check_again')
       document = Nokogiri::HTML.fragment(rendered)
+      expect(document.at_css('.grid-col-auto').text)
+        .to include(t('account.veteran_status.not_confirmed.badge'))
       attributes = document.css('*').flat_map { |node| node.attribute_nodes.map(&:value) }
-      sensitive_values = [reason, 'not_confirmed', pii.first_name, pii.last_name, pii.ssn]
-      attributes.each do |value|
-        sensitive_values.compact.each { |sensitive| expect(value).not_to include(sensitive) }
-      end
+      expect(attributes.join).not_to include(reason, 'not_confirmed')
     end
   end
 
-  [true, false].each do |session_locked|
-    context "when the cache is missing, session locked=#{session_locked}" do
-      let(:cached_pii) { nil }
-      let(:locked) { session_locked }
+  { empty: 'empty', not_found: 'not_found' }.each do |trait, key|
+    it "distinguishes #{trait} history from a request failure" do
+      seed_pair(history_trait: trait)
+      render_card
+      expect(rendered).to have_content(t("account.veteran_status.service_history.#{key}"))
+      expect_check_form('account.veteran_status.check_again')
+    end
+  end
 
-      it 'renders only the shell, unlock, and safe removal' do
-        create(:veteran_status_result, user:)
-        expect(VeteranStatus::StoredResult).not_to receive(:new)
-        render_card
-        path = locked ? account_reauthentication_path : account_veteran_status_unlock_path
-        expect(rendered).to have_css("form[action='#{path}'][method=post]")
-        expect(rendered).to have_content(t('account.veteran_status.locked.description'))
-        expect(rendered).not_to have_css('input[type=checkbox]')
-        expect(rendered).not_to have_css('lg-time')
-        expect(rendered).to have_link(t('account.veteran_status.revoke.link'))
-      end
+  it 'does not claim a legacy status and new history are one refresh' do
+    seed_pair
+    user.veteran_status_result.update!(source: VeteranStatus::ConfirmationResult::SOURCE)
+    render_card
+    expect(rendered).not_to have_content('Army')
+    expect(rendered).not_to have_css('lg-time')
+    expect_check_form('account.veteran_status.check')
+    expect(rendered).to have_link(t('account.veteran_status.revoke.link'))
+  end
+
+  it 'renders missing fields as not provided rather than inferring values' do
+    seed_pair
+    history = user.veteran_service_history_result
+    result = VeteranStatus::ServiceHistoryResult.from_response_body(
+      { 'data' => [{ 'attributes' => {} }] }, checked_at:
+    )
+    history.update!(result:)
+    render_card
+    expect(rendered).to have_content(t('account.veteran_status.service_history.not_provided'))
+  end
+
+  context 'with a locked session' do
+    let(:locked) { true }
+
+    it 'offers reauthentication and removal without decrypting either result' do
+      seed_pair
+      expect(VeteranStatus::StoredVerification).not_to receive(:new)
+      render_card
+      expect(rendered).to have_css("form[action='#{account_reauthentication_path}'][method=post]")
+      expect(rendered).not_to have_css('input[type=checkbox]')
+      expect(rendered).not_to have_css('lg-time')
+      expect(rendered).not_to have_content('Army')
+      expect(rendered).to have_link(t('account.veteran_status.revoke.link'))
     end
   end
 end

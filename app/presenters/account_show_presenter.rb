@@ -72,27 +72,38 @@ class AccountShowPresenter
   end
 
   def show_veteran_status_partial?
-    IdentityConfig.store.va_lighthouse_confirmation_enabled && active_profile?
+    IdentityConfig.store.va_lighthouse_verification_enabled && active_profile?
   end
 
   def veteran_status_locked?
-    locked_for_session || decrypted_pii.blank?
+    locked_for_session
+  end
+
+  def veteran_status_snapshot
+    return unless show_veteran_status_partial? && !veteran_status_locked?
+    return @veteran_status_snapshot if defined?(@veteran_status_snapshot)
+
+    @veteran_status_snapshot = VeteranStatus::StoredVerification.new(user:).call
   end
 
   def veteran_status_result
-    return unless show_veteran_status_partial? && !veteran_status_locked?
-    return @veteran_status_result if defined?(@veteran_status_result)
+    veteran_status_snapshot&.confirmation_result
+  end
 
-    @veteran_status_result = VeteranStatus::StoredResult.new(user:).call
+  def veteran_service_history_result
+    veteran_status_snapshot&.service_history_result
   end
 
   def veteran_status_removable?
     return false unless show_veteran_status_partial?
     return @veteran_status_removable if defined?(@veteran_status_removable)
 
-    @veteran_status_removable = veteran_status_result.present? ||
-                                UserConsentVeteranStatus.active.exists?(user_id: user.id) ||
-                                VeteranStatusResult.exists?(user_id: user.id)
+    # Removal must not need decryption, even for an orphaned or corrupt history row.
+    @veteran_status_removable =
+      (defined?(@veteran_status_snapshot) && @veteran_status_snapshot.present?) ||
+      UserConsentVeteranStatus.active.exists?(user_id: user.id) ||
+      VeteranStatusResult.exists?(user_id: user.id) ||
+      VeteranServiceHistoryResult.exists?(user_id: user.id)
   end
 
   def veteran_status_not_confirmed_copy

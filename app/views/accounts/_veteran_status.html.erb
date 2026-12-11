@@ -1,4 +1,4 @@
-<%# The result is read only when PII is unlocked. %>
+<%# VA results require a current verified profile and an unlocked session, not cached profile PII. %>
 <% result = @presenter.veteran_status_locked? ? nil : @presenter.veteran_status_result %>
 <div class="grid-row margin-bottom-2">
   <h2 class="grid-col-fill margin-y-0"><%= t('account.veteran_status.heading') %></h2>
@@ -16,7 +16,7 @@
 <% if @presenter.veteran_status_locked? %>
   <p><%= t('account.veteran_status.locked.description') %></p>
   <%= render ButtonComponent.new(
-        url: @presenter.locked_for_session ? account_reauthentication_path : account_veteran_status_unlock_path,
+        url: account_reauthentication_path,
         method: :post,
         unstyled: true,
       ).with_content(t('account.re_verify.footer')) %>
@@ -38,6 +38,7 @@
             timestamp_html: render(TimeComponent.new(time: result.checked_at)),
           ) %>
     </p>
+    <%= render 'accounts/veteran_service_history', history: @presenter.veteran_service_history_result %>
   <% else %>
     <p><%= t('account.veteran_status.intro') %></p>
   <% end %>

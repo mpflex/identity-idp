@@ -34,9 +34,8 @@ RSpec.describe VeteranStatus::VaClientFactory do
     end
   end
 
-  it 'reads only the mock flag, never the #509 confirmation flags' do
-    expect(IdentityConfig.store).not_to receive(:va_lighthouse_confirmation_enabled)
-    expect(IdentityConfig.store).not_to receive(:va_lighthouse_confirmation_mock_enabled)
+  it 'reads only the mock flag, leaving feature gating to callers' do
+    expect(IdentityConfig.store).not_to receive(:va_lighthouse_verification_enabled)
 
     described_class.oauth_client
     described_class.verification_client

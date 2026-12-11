@@ -690,13 +690,13 @@ RSpec.describe AccountShowPresenter do
     let(:enabled) { true }
 
     before do
-      allow(IdentityConfig.store).to receive(:va_lighthouse_confirmation_enabled)
+      allow(IdentityConfig.store).to receive(:va_lighthouse_verification_enabled)
         .and_return(enabled)
     end
 
     it 'excludes an unverified user' do
       expect(presenter.show_veteran_status_partial?).to eq(false)
-      expect(VeteranStatus::StoredResult).not_to receive(:new)
+      expect(VeteranStatus::StoredVerification).not_to receive(:new)
       expect(presenter.veteran_status_result).to be_nil
     end
 
@@ -730,24 +730,17 @@ RSpec.describe AccountShowPresenter do
           expect(user).not_to receive(:active_profile)
           expect(UserConsentVeteranStatus).not_to receive(:active)
           expect(VeteranStatusResult).not_to receive(:exists?)
-          expect(VeteranStatus::StoredResult).not_to receive(:new)
+          expect(VeteranStatus::StoredVerification).not_to receive(:new)
           expect(presenter.show_veteran_status_partial?).to eq(false)
           expect(presenter.veteran_status_result).to be_nil
           expect(presenter.veteran_status_removable?).to eq(false)
         end
       end
 
-      [false, true].each do |locked|
-        context "with missing cache and locked=#{locked}" do
-          let(:locked_for_session) { locked }
-
-          it 'does not construct the read service or fetch PII' do
-            expect(VeteranStatus::StoredResult).not_to receive(:new)
-            expect(Pii::Cacher).not_to receive(:new)
-            expect(presenter.veteran_status_locked?).to eq(true)
-            expect(presenter.veteran_status_result).to be_nil
-          end
-        end
+      it 'does not require cached profile PII to read VA data' do
+        expect(Pii::Cacher).not_to receive(:new)
+        expect(presenter.veteran_status_locked?).to eq(false)
+        expect(presenter.veteran_status_result).to be_nil
       end
 
       context 'with cached PII' do
@@ -756,15 +749,23 @@ RSpec.describe AccountShowPresenter do
         end
 
         it 'memoizes a nil result' do
-          reader = instance_double(VeteranStatus::StoredResult)
-          expect(VeteranStatus::StoredResult).to receive(:new).with(user:).once.and_return(reader)
+          reader = instance_double(VeteranStatus::StoredVerification)
+          expect(VeteranStatus::StoredVerification).to receive(:new)
+            .with(user:).once.and_return(reader)
           expect(reader).to receive(:call).once.and_return(nil)
           2.times { expect(presenter.veteran_status_result).to be_nil }
         end
 
         it 'reuses a usable result for removal visibility without existence queries' do
           create(:user_consent_veteran_status, user:)
-          create(:veteran_status_result, user:)
+          checked_at = Time.zone.now.change(usec: 0)
+          create(
+            :veteran_status_result,
+            user:,
+            checked_at:,
+            source: VeteranStatus::LighthouseVerificationClient::STATUS_SOURCE,
+          )
+          create(:veteran_service_history_result, user:, checked_at:)
           snapshot = presenter.veteran_status_result
           expect(snapshot.status).to eq(:confirmed)
           expect(UserConsentVeteranStatus).not_to receive(:active)
@@ -777,7 +778,7 @@ RSpec.describe AccountShowPresenter do
           let(:locked_for_session) { true }
 
           it 'never reads the result' do
-            expect(VeteranStatus::StoredResult).not_to receive(:new)
+            expect(VeteranStatus::StoredVerification).not_to receive(:new)
             expect(presenter.veteran_status_locked?).to eq(true)
             expect(presenter.veteran_status_result).to be_nil
           end
@@ -797,7 +798,7 @@ RSpec.describe AccountShowPresenter do
           user:,
           created_at: (UserConsentVeteranStatus.consent_expiration + 1.day).ago,
         )
-        expect(VeteranStatus::StoredResult).not_to receive(:new)
+        expect(VeteranStatus::StoredVerification).not_to receive(:new)
         expect(presenter.veteran_status_removable?).to eq(true)
       end
 

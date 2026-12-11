@@ -303,7 +303,7 @@ RSpec.describe 'accounts/show.html.erb' do
     let(:user) { create(:user, :proofed) }
 
     it 'renders after identity verification when enabled' do
-      allow(IdentityConfig.store).to receive(:va_lighthouse_confirmation_enabled).and_return(true)
+      allow(IdentityConfig.store).to receive(:va_lighthouse_verification_enabled).and_return(true)
       render
       headings = Nokogiri::HTML.fragment(rendered).css('.card').filter_map do |card|
         card.at_css('h2')&.text&.strip
@@ -318,8 +318,8 @@ RSpec.describe 'accounts/show.html.erb' do
     end
 
     it 'does not render when disabled' do
-      allow(IdentityConfig.store).to receive(:va_lighthouse_confirmation_enabled).and_return(false)
-      expect(VeteranStatus::StoredResult).not_to receive(:new)
+      allow(IdentityConfig.store).to receive(:va_lighthouse_verification_enabled).and_return(false)
+      expect(VeteranStatus::StoredVerification).not_to receive(:new)
       render
       expect(rendered).not_to have_content(t('account.veteran_status.heading'))
     end

@@ -311,12 +311,11 @@ Rails.application.routes.draw do
     post '/account/reactivate/verify_personal_key' => 'users/verify_personal_key#create',
          as: :create_verify_personal_key
     get '/account/two_factor_authentication' => 'accounts/two_factor_authentication#show'
-    post '/account/veteran_status' => 'accounts/veteran_status#create', as: :account_veteran_status
+    post '/account/veteran_status' => 'accounts/veteran_status_authorization#create',
+         as: :account_veteran_status
     get '/account/veteran_status/revoke' => 'accounts/veteran_status#show',
         as: :account_veteran_status_revoke
     delete '/account/veteran_status' => 'accounts/veteran_status#destroy'
-    post '/account/veteran_status/unlock' => 'accounts/veteran_status#unlock',
-         as: :account_veteran_status_unlock
     post '/account/veteran_status/authorization' => 'accounts/veteran_status_authorization#create',
          as: :account_veteran_status_authorization
     get '/account/veteran_status/callback' => 'accounts/veteran_status_authorization#callback',

@@ -611,11 +611,6 @@ usps_upload_sftp_host: ''
 usps_upload_sftp_password: ''
 usps_upload_sftp_timeout: 5
 usps_upload_sftp_username: ''
-va_lighthouse_confirmation_api_key: ''
-va_lighthouse_confirmation_base_url: ''
-va_lighthouse_confirmation_enabled: false
-va_lighthouse_confirmation_mock_enabled: true
-va_lighthouse_confirmation_request_timeout: 5.0
 va_lighthouse_oauth_base_url: ''
 va_lighthouse_oauth_client_id: ''
 va_lighthouse_oauth_client_secret: ''
@@ -707,7 +702,6 @@ development:
   usps_upload_sftp_host: localhost
   usps_upload_sftp_password: test
   usps_upload_sftp_username: brady
-  va_lighthouse_confirmation_base_url: 'https://sandbox-api.va.gov/services/veteran-confirmation/v1'
   va_lighthouse_oauth_base_url: 'https://sandbox-api.va.gov/oauth2/veteran-verification/v1'
   va_lighthouse_oauth_issuer: 'https://deptva-eval.okta.com/oauth2/aus7y0sefudDrg2HI2p7'
   va_lighthouse_oauth_redirect_uri: 'http://127.0.0.1:3000/account/veteran_status/callback'
@@ -748,7 +742,6 @@ production:
   ui_test_bucket_params_enabled: false
   use_kms: true
   usps_auth_token_refresh_job_enabled: true
-  va_lighthouse_confirmation_mock_enabled: false
   va_lighthouse_verification_mock_enabled: false
 
 test:
@@ -835,8 +828,6 @@ test:
   usps_upload_sftp_host: example.com
   usps_upload_sftp_password: pass
   usps_upload_sftp_username: user
-  va_lighthouse_confirmation_api_key: 'test-api-key'
-  va_lighthouse_confirmation_base_url: 'https://va.example.test/services/veteran-confirmation/v1'
   va_lighthouse_oauth_base_url: 'https://va.example.test/oauth2/veteran-verification/v1'
   va_lighthouse_oauth_client_id: 'test-va-client-id'
   va_lighthouse_oauth_client_secret: 'test-va-client-secret'

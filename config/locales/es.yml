@@ -135,21 +135,20 @@ account.verified_information.dob: Fecha de nacimiento
 account.verified_information.full_name: Nombre completo
 account.verified_information.phone_number: Número de teléfono
 account.verified_information.ssn: Número de Seguro Social
-account.veteran_status.check: 'Comprobar su condición de veterano'
-account.veteran_status.check_again: 'Comprobar de nuevo'
+account.veteran_status.check: 'Continuar al VA'
+account.veteran_status.check_again: 'Actualizar desde el VA'
 account.veteran_status.checked_at_html: 'Comprobada el %{timestamp_html}'
 account.veteran_status.confirmed.badge: 'Confirmada'
 account.veteran_status.confirmed.description: 'El VA confirmó su condición de veterano.'
-account.veteran_status.flash.checked: Verificamos su condición de veterano con el VA.
 account.veteran_status.flash.consent_required: Para confirmar su condición de veterano, seleccione la casilla para permitirnos consultar al VA.
 account.veteran_status.flash.error: No pudimos verificar su condición de veterano en este momento. Vuelva a intentarlo más tarde.
 account.veteran_status.flash.rate_limited: Intentó verificar su condición de veterano demasiadas veces. Vuelva a intentarlo más tarde.
 account.veteran_status.flash.revoked: 'Retiró el permiso para comprobar su condición de veterano. Eliminamos cualquier resultado guardado.'
-account.veteran_status.flash.service_history_checked: Verificamos su historial de servicio con el VA.
+account.veteran_status.flash.service_history_checked: Guardamos su condición de veterano y su historial de servicio del VA.
 account.veteran_status.flash.va_denied: No aprobó compartir su información en el VA, así que no obtuvimos nada.
 account.veteran_status.flash.va_session_expired: Su sesión finalizó mientras estaba en el VA. Inicie sesión y vuelva a intentarlo.
 account.veteran_status.heading: 'Condición de veterano'
-account.veteran_status.intro: 'Puede pedir al Departamento de Asuntos de los Veteranos (VA) que confirme su condición de veterano utilizando su información verificada.'
+account.veteran_status.intro: 'Continúe al Departamento de Asuntos de los Veteranos (VA) para iniciar sesión y aprobar que se compartan su condición de veterano y su historial de servicio. Guardamos una copia de ese momento, sin acceso continuo.'
 account.veteran_status.locked.description: 'Autentíquese para ver la información sobre su condición de veterano y consultar al VA.'
 account.veteran_status.not_confirmed.badge: 'No confirmada'
 account.veteran_status.not_confirmed.disclaimer: 'Esto no significa que usted no sea veterano.'
@@ -159,16 +158,34 @@ account.veteran_status.not_confirmed.more_research_required.description: 'El VA 
 account.veteran_status.not_confirmed.more_research_required.next_step: 'Comuníquese con el VA para preguntar cómo confirmar su condición de veterano.'
 account.veteran_status.not_confirmed.not_title_38.description: 'El VA no pudo confirmar su condición de veterano según las normas del Título 38.'
 account.veteran_status.not_confirmed.not_title_38.next_step: 'Comuníquese con el VA si tiene preguntas sobre cómo está registrado su servicio.'
-account.veteran_status.not_confirmed.person_not_found.description: 'El VA no pudo encontrar un registro que coincida con su información verificada.'
-account.veteran_status.not_confirmed.person_not_found.next_step: 'Revise su información verificada en esta página. Si es correcta, comuníquese con el VA sobre sus registros.'
+account.veteran_status.not_confirmed.person_not_found.description: 'El VA no pudo identificar un registro de veterano para la cuenta que usted aprobó.'
+account.veteran_status.not_confirmed.person_not_found.next_step: 'Compruebe qué cuenta utilizó para iniciar sesión en el VA. Comuníquese con el VA si necesita ayuda con sus registros.'
 account.veteran_status.not_confirmed.unrecognized.description: 'El VA no pudo confirmar su condición de veterano. No tenemos más detalles.'
 account.veteran_status.not_confirmed.unrecognized.next_step: 'Intente comprobarla de nuevo más adelante. Si aún necesita ayuda, comuníquese con el VA.'
-account.veteran_status.retrieve_consent: 'Autorizo a %{app_name} a enviar mi información verificada al VA para comprobar mi condición de veterano y guardar el resultado.'
+account.veteran_status.retrieve_consent: 'Autorizo a %{app_name} a obtener y guardar mi condición de veterano y mi historial de servicio después de aprobar el intercambio en el VA.'
 account.veteran_status.revoke.again: 'Puede volver a dar permiso más adelante.'
-account.veteran_status.revoke.description: '%{app_name} dejará de comprobar su condición de veterano y eliminará cualquier resultado guardado.'
+account.veteran_status.revoke.description: '%{app_name} dejará de obtener su condición de veterano y su historial de servicio y eliminará las copias guardadas.'
 account.veteran_status.revoke.heading: '¿Retirar el permiso para comprobar su condición de veterano?'
 account.veteran_status.revoke.link: 'Retirar el permiso y el resultado guardado'
 account.veteran_status.revoke.submit: 'Retirar el permiso y el resultado guardado'
+account.veteran_status.service_history.branch: 'Rama del servicio'
+account.veteran_status.service_history.deployments: 'Fechas de despliegue'
+account.veteran_status.service_history.discharge: 'Código de baja comunicado por el VA'
+account.veteran_status.service_history.empty: 'El VA no tiene un historial de servicio registrado.'
+account.veteran_status.service_history.end_date: 'Fecha de fin del servicio'
+account.veteran_status.service_history.episode: 'Período de servicio %{number}'
+account.veteran_status.service_history.guard_active_duty_days: 'Días de servicio activo en la Guardia Nacional'
+account.veteran_status.service_history.heading: 'Historial de servicio'
+account.veteran_status.service_history.limits: 'Se muestran hasta %{episodes} períodos de servicio y %{deployments} despliegues por período.'
+account.veteran_status.service_history.not_found: 'El VA no pudo identificar un historial de servicio para la cuenta que usted aprobó.'
+account.veteran_status.service_history.not_provided: 'No proporcionado'
+account.veteran_status.service_history.pay_grade: 'Grado salarial'
+account.veteran_status.service_history.regular_active_duty_days: 'Días de servicio activo regular'
+account.veteran_status.service_history.reserve_active_duty_days: 'Días de servicio activo en la reserva'
+account.veteran_status.service_history.snapshot: 'Guardado de su última actualización aprobada en el VA. Para actualizar, deberá aprobar el intercambio en el VA de nuevo.'
+account.veteran_status.service_history.start_date: 'Fecha de inicio del servicio'
+account.veteran_status.service_history.summary_heading: 'Totales de días comunicados por el VA'
+account.veteran_status.service_history.training_days: 'Días de entrenamiento'
 account.welcome: Bienvenido
 anonymous_mailer.password_reset_missing_user.create_new_account: crea una cuenta nueva
 anonymous_mailer.password_reset_missing_user.info_no_account: Intentó restablecer su contraseña de %{app_name} pero no tenemos una cuenta vinculada a esta dirección de correo electrónico.
