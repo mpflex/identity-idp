@@ -33,7 +33,7 @@ module VeteranStatus
         ServiceHistoryResult.error(reason: HttpErrorReason.for(e), checked_at:)
       end
     end
-    # Retained while the existing callback is migrated in the next slice.
+    # Compatibility name for the original Service History client interface.
     alias_method :fetch, :service_history
 
     def status(access_token:)

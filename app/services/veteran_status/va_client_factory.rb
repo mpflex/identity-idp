@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module VeteranStatus
-  # Picks the VA OAuth and Service History clients. Mock and real clients always come as a
+  # Picks the VA OAuth and verification clients. Mock and real clients always come as a
   # pair, since a mock token only works with the mock API. This reads only
   # va_lighthouse_verification_mock_enabled: callers must gate on the feature flag before
   # building a client.
@@ -10,7 +10,7 @@ module VeteranStatus
       mock? ? Mock::OauthMockClient.new : LighthouseOauthClient.new
     end
 
-    def self.service_history_client(clock: -> { Time.zone.now })
+    def self.verification_client(clock: -> { Time.zone.now })
       if mock?
         Mock::VerificationMockClient.new(clock:)
       else

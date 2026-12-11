@@ -46,7 +46,7 @@ module Accounts
 
     def callback
       authorization_request, expired = consume_authorization_request
-      result = VeteranStatus::ServiceHistoryRetrieval.new(user: current_user, analytics:).call(
+      result = VeteranStatus::VerificationRetrieval.new(user: current_user, analytics:).call(
         authorization_request:,
         expired:,
         state: string_param(:state),

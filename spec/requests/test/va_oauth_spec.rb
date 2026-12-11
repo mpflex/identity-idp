@@ -138,7 +138,7 @@ RSpec.describe 'Test::VaOauth', type: :request do
       expect(authorization_request.state_matches?(callback['state'])).to eq(true)
 
       token = oauth_client.exchange_code(code: callback['code'], authorization_request:)
-      result = VeteranStatus::VaClientFactory.service_history_client
+      result = VeteranStatus::VaClientFactory.verification_client
         .fetch(access_token: token.access_token)
 
       expect(result).to be_found

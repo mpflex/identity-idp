@@ -1,12 +1,12 @@
 require 'rails_helper'
 
-RSpec.describe VeteranStatus::ServiceHistoryRetrieval do
+RSpec.describe VeteranStatus::VerificationRetrieval do
   let(:user) { create(:user) }
   let(:analytics) { FakeAnalytics.new }
   let(:scenarios) { VeteranStatus::Mock::VaScenarios }
   let(:checked_at) { Time.zone.parse('2026-12-10T12:00:00Z') }
   let(:oauth_client) { VeteranStatus::Mock::OauthMockClient.new }
-  let(:service_history_client) do
+  let(:verification_client) do
     VeteranStatus::Mock::VerificationMockClient.new(clock: -> { checked_at })
   end
   let(:authorization_request) { VeteranStatus::OauthAuthorizationRequest.generate }
@@ -15,7 +15,7 @@ RSpec.describe VeteranStatus::ServiceHistoryRetrieval do
   let(:error) { nil }
 
   subject(:retrieval) do
-    described_class.new(user:, analytics:, oauth_client:, service_history_client:)
+    described_class.new(user:, analytics:, oauth_client:, verification_client:)
   end
 
   def call
@@ -99,7 +99,7 @@ RSpec.describe VeteranStatus::ServiceHistoryRetrieval do
 
   context 'when the service history client raises' do
     before do
-      allow(service_history_client).to receive(:fetch).and_raise(StandardError, 'boom')
+      allow(verification_client).to receive(:service_history).and_raise(StandardError, 'boom')
     end
 
     it 'fails with unexpected_error and still revokes the token' do
@@ -120,13 +120,13 @@ RSpec.describe VeteranStatus::ServiceHistoryRetrieval do
       let(:code) { scenarios.code_for(scenario) }
 
       it "fails with #{reason} without fetching" do
-        allow(service_history_client).to receive(:fetch)
+        allow(verification_client).to receive(:service_history)
 
         result = call
 
         expect(result.status).to eq(:failed)
         expect(result.error_reason).to eq(reason)
-        expect(service_history_client).not_to have_received(:fetch)
+        expect(verification_client).not_to have_received(:service_history)
         expect(logged_events).to eq([{ success: false, outcome: 'error', error_reason: reason }])
       end
     end
@@ -285,9 +285,10 @@ RSpec.describe VeteranStatus::ServiceHistoryRetrieval do
     end
 
     it 'does not store after consent is revoked during the VA request' do
-      allow(service_history_client).to receive(:fetch).and_wrap_original do |original, **kwargs|
-        original.call(**kwargs).tap { VeteranStatus::RevokeRetrieval.new(user:).call }
-      end
+      allow(verification_client).to receive(:service_history)
+        .and_wrap_original do |original, **kwargs|
+          original.call(**kwargs).tap { VeteranStatus::RevokeRetrieval.new(user:).call }
+        end
 
       result = call
 
@@ -340,6 +341,49 @@ RSpec.describe VeteranStatus::ServiceHistoryRetrieval do
       )
 
       expect(previous.reload.attributes).to eq(attributes)
+    end
+  end
+
+  describe 'one status and history refresh' do
+    it 'stores status and history from the same token and attempt' do
+      result = call
+
+      expect(result.confirmation_result).to be_confirmed
+      expect(user.reload.veteran_status_result.source)
+        .to eq(VeteranStatus::LighthouseVerificationClient::STATUS_SOURCE)
+      expect(user.veteran_status_result.checked_at)
+        .to eq(user.veteran_service_history_result.checked_at)
+    end
+
+    %w[status_error service_history_error].each do |scenario|
+      it "preserves the previous pair when #{scenario} occurs" do
+        previous_status = create(:veteran_status_result, user:, checked_at: checked_at - 1.day)
+        previous_history = create(
+          :veteran_service_history_result,
+          user:,
+          checked_at: checked_at - 1.day,
+        )
+        status_attributes = previous_status.attributes
+        history_attributes = previous_history.attributes
+
+        result = retrieval.call(
+          authorization_request:, state:, code: scenarios.code_for(scenario), error: nil,
+        )
+
+        expect(result).not_to be_success
+        expect(previous_status.reload.attributes).to eq(status_attributes)
+        expect(previous_history.reload.attributes).to eq(history_attributes)
+        expect(oauth_client).to have_received(:revoke).once
+        expect(logged_events.size).to eq(1)
+      end
+    end
+
+    it 'does not retain a status write when history persistence fails' do
+      allow(VeteranServiceHistoryResult).to receive(:record!).and_raise(ActiveRecord::StatementInvalid)
+
+      expect(call).not_to be_success
+      expect(VeteranStatusResult.where(user:)).to be_empty
+      expect(oauth_client).to have_received(:revoke).once
     end
   end
 

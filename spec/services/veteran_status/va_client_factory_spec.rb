@@ -11,13 +11,13 @@ RSpec.describe VeteranStatus::VaClientFactory do
   context 'when the mock is enabled' do
     it 'builds the mock OAuth and service history clients' do
       expect(described_class.oauth_client).to be_a(VeteranStatus::Mock::OauthMockClient)
-      expect(described_class.service_history_client)
+      expect(described_class.verification_client)
         .to be_a(VeteranStatus::Mock::VerificationMockClient)
     end
 
     it 'forwards the clock' do
       checked_at = Time.zone.parse('2026-12-10T12:00:00Z')
-      client = described_class.service_history_client(clock: -> { checked_at })
+      client = described_class.verification_client(clock: -> { checked_at })
 
       token = VeteranStatus::Mock::VaScenarios.token_for('found')
       expect(client.fetch(access_token: token).checked_at).to eq(checked_at)
@@ -29,7 +29,7 @@ RSpec.describe VeteranStatus::VaClientFactory do
 
     it 'builds the Lighthouse clients' do
       expect(described_class.oauth_client).to be_a(VeteranStatus::LighthouseOauthClient)
-      expect(described_class.service_history_client)
+      expect(described_class.verification_client)
         .to be_a(VeteranStatus::LighthouseVerificationClient)
     end
   end
@@ -39,7 +39,7 @@ RSpec.describe VeteranStatus::VaClientFactory do
     expect(IdentityConfig.store).not_to receive(:va_lighthouse_confirmation_mock_enabled)
 
     described_class.oauth_client
-    described_class.service_history_client
+    described_class.verification_client
   end
 
   it 'is mocked by default outside production, and not in production' do
