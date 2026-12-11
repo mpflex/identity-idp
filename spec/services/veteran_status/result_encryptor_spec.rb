@@ -40,6 +40,29 @@ RSpec.describe VeteranStatus::ResultEncryptor do
     end
   end
 
+  describe 'a larger fixed bucket' do
+    subject(:encryptor) { described_class.new(padded_length: 8192) }
+
+    it 'round-trips a history-sized payload with fixed ciphertext length' do
+      long = 'x' * 8192
+
+      expect(encryptor.decrypt(encryptor.encrypt(long))).to eq(long)
+      expect(encryptor.encrypt('{}').bytesize).to eq(encryptor.encrypt(long).bytesize)
+    end
+
+    it 'rejects a payload beyond its bucket' do
+      expect { encryptor.encrypt('x' * 8193) }.to raise_error(ArgumentError)
+    end
+
+    it 'does not change the default bucket or existing ciphertexts' do
+      original = described_class.new
+      ciphertext = original.encrypt(plaintext)
+
+      expect(ciphertext.bytesize).to eq(508)
+      expect(encryptor.decrypt(ciphertext)).to eq(plaintext)
+    end
+  end
+
   describe '#decrypt' do
     it 'round-trips and strips the padding' do
       expect(encryptor.decrypt(encryptor.encrypt(plaintext))).to eq(plaintext)

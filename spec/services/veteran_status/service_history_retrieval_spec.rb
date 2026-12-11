@@ -260,6 +260,89 @@ RSpec.describe VeteranStatus::ServiceHistoryRetrieval do
     end
   end
 
+  describe 'persisting the snapshot' do
+    it 'stores normalized history and reports storage, not just retrieval' do
+      result = call
+      record = VeteranServiceHistoryResult.find_by!(user:)
+
+      expect(result.stored).to eq(true)
+      expect(record.result.to_payload).to eq(result.service_history_result.to_payload)
+      expect(record.checked_at).to eq(checked_at)
+      expect(record.source).to eq(VeteranStatus::ServiceHistoryResult::SOURCE)
+    end
+
+    %w[no_service_history not_identifiable].each do |scenario|
+      it "stores the #{scenario} snapshot" do
+        result = retrieval.call(
+          authorization_request:, state:, code: scenarios.code_for(scenario), error: nil,
+        )
+
+        expect(result).to be_success
+        expect(result.stored).to eq(true)
+        expect(VeteranServiceHistoryResult.find_by!(user:).result.status)
+          .to eq(result.service_history_result.status)
+      end
+    end
+
+    it 'does not store after consent is revoked during the VA request' do
+      allow(service_history_client).to receive(:fetch).and_wrap_original do |original, **kwargs|
+        original.call(**kwargs).tap { VeteranStatus::RevokeRetrieval.new(user:).call }
+      end
+
+      result = call
+
+      expect(result).not_to be_success
+      expect(result.stored).to eq(false)
+      expect(result.error_reason).to eq('consent_required')
+      expect(VeteranServiceHistoryResult.where(user:)).to be_empty
+      expect(oauth_client).to have_received(:revoke).once
+    end
+
+    it 'fails without overwriting a newer stored snapshot' do
+      newer = create(
+        :veteran_service_history_result, :not_found, user:, checked_at: checked_at + 1.day
+      )
+      attributes = newer.attributes
+
+      result = call
+
+      expect(result).not_to be_success
+      expect(result.stored).to eq(false)
+      expect(result.error_reason).to eq('newer_result_kept')
+      expect(newer.reload.attributes).to eq(attributes)
+      expect(oauth_client).to have_received(:revoke).once
+    end
+
+    it 'does not claim a different same-time snapshot was stored' do
+      create(:veteran_service_history_result, :not_found, user:, checked_at:)
+
+      expect(call).not_to be_success
+    end
+
+    it 'revokes the token and emits one failure if persistence raises' do
+      allow(VeteranServiceHistoryResult).to receive(:record!).and_raise(ActiveRecord::StatementInvalid)
+
+      expect(call.error_reason).to eq('unexpected_error')
+      expect(oauth_client).to have_received(:revoke).once
+      expect(logged_events.size).to eq(1)
+      expect(logged_events.first).to include(success: false)
+    end
+
+    it 'keeps a previous snapshot when the VA request fails' do
+      previous = create(:veteran_service_history_result, user:)
+      attributes = previous.attributes
+
+      retrieval.call(
+        authorization_request:,
+        state:,
+        code: scenarios.code_for('service_history_error'),
+        error: nil,
+      )
+
+      expect(previous.reload.attributes).to eq(attributes)
+    end
+  end
+
   context 'with the default clients' do
     subject(:retrieval) { described_class.new(user:, analytics:) }
 

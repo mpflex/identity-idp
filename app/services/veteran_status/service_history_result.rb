@@ -108,6 +108,34 @@ module VeteranStatus
       )
     end
 
+    # Rehydrates a canonical normalized payload, not a raw VA response. Reuses the field
+    # rules and rejects any changed, missing or extra field rather than silently repairing
+    # persisted data. Error outcomes are never storable.
+    #
+    # @raise [ArgumentError] if the payload is not a canonical found or not_found result
+    def self.from_payload(payload, status:, checked_at:)
+      if status == 'not_found' && payload == { 'episodes' => [], 'military_summary' => nil }
+        return not_found(checked_at:)
+      end
+
+      unless status == 'found' && payload.is_a?(Hash) && payload['episodes'].is_a?(Array) &&
+             payload['episodes'].all? { |episode| episode.is_a?(Hash) } &&
+             (payload['military_summary'].nil? || payload['military_summary'].is_a?(Hash))
+        raise ArgumentError, 'invalid service history payload'
+      end
+
+      body = { 'data' => payload['episodes'].map { |episode| { 'attributes' => episode } } }
+      if payload['military_summary']
+        body['military_summary'] = SUMMARY_FIELDS.to_h do |field, va_field|
+          [va_field, payload['military_summary'][field.to_s]]
+        end
+      end
+      result = from_response_body(body, checked_at:)
+      raise ArgumentError, 'invalid service history payload' unless result.to_payload == payload
+
+      result
+    end
+
     # VA could not identify the veteran.
     def self.not_found(checked_at:)
       new(status: :not_found, episodes: [], military_summary: nil, error_reason: nil, checked_at:)

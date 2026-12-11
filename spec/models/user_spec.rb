@@ -21,6 +21,9 @@ RSpec.describe User do
         .dependent(:destroy)
     }
     it { is_expected.to have_one(:veteran_status_result).dependent(:destroy).inverse_of(:user) }
+    it do
+      is_expected.to have_one(:veteran_service_history_result).dependent(:destroy).inverse_of(:user)
+    end
     it {
       is_expected.to have_many(:veteran_status_consents)
         .class_name('UserConsentVeteranStatus')
@@ -1998,11 +2001,13 @@ RSpec.describe User do
 
     it 'are destroyed along with the user' do
       create(:veteran_status_result, user:)
+      create(:veteran_service_history_result, user:)
       create(:user_consent_veteran_status, user:)
       create(:user_consent_veteran_status, :share, user:)
 
       expect { user.destroy! }
         .to change { VeteranStatusResult.count }.by(-1)
+        .and change { VeteranServiceHistoryResult.count }.by(-1)
         .and change { UserConsentVeteranStatus.count }.by(-2)
     end
   end

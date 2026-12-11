@@ -237,13 +237,15 @@ RSpec.describe 'Account veteran status VA authorization', type: :request do
     end
 
     describe 'GET /account/veteran_status/callback' do
-      it 'retrieves the service history after VA approval and redirects to the account page' do
+      it 'stores the service history after VA approval and redirects to the account page' do
         approve_at_mock_va('found')
         follow_redirect!
 
         expect(response).to redirect_to(account_url)
         expect(flash[:success]).to eq(t('account.veteran_status.flash.service_history_checked'))
         expect(retrieved_events).to eq([{ success: true, outcome: 'found' }])
+        record = VeteranServiceHistoryResult.find_by!(user:)
+        expect(record.result.episodes.map(&:branch_of_service)).to eq(['Army', 'Air Force'])
       end
 
       it 'uses the authorization request once' do

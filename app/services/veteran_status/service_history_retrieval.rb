@@ -2,7 +2,7 @@
 
 module VeteranStatus
   # Completes VA's consent flow when the user returns to the callback: checks the state,
-  # handles a denial, exchanges the code, fetches the service history and revokes the token.
+  # handles a denial, exchanges the code, fetches and stores history, then revokes the token.
   #
   # Contract:
   # - The state is checked first, so a forged callback (including a forged denial) fails
@@ -11,9 +11,10 @@ module VeteranStatus
   #   at VA stops the retrieval. This never grants consent.
   # - Unexpected exceptions become unexpected_error, so exactly one event is always logged.
   # - Once a token is issued it is always revoked, even if the fetch raises.
-  # - Logs veteran_status_service_history_retrieved exactly once per call. Neither the event
-  #   nor the Result carries the code, the token, VA's error text or any service history data.
-  # - Nothing is stored yet.
+  # - Logs veteran_status_service_history_retrieved exactly once per call. The event never
+  #   carries history data. Result carries normalized history on success, never code or token.
+  # - Success means this snapshot is stored, not merely retrieved. The network request runs
+  #   before the storage transaction; callers must not wrap #call in a transaction.
   class ServiceHistoryRetrieval
     UNEXPECTED_ERROR_REASON = 'unexpected_error'
     ERROR_REASONS = [
@@ -23,16 +24,17 @@ module VeteranStatus
       'authorization_request_expired',
       'state_mismatch',
       'consent_required',
+      'newer_result_kept',
       'missing_code',
       UNEXPECTED_ERROR_REASON,
       *OauthTokenResult::ERROR_REASONS,
       *ServiceHistoryResult::ERROR_REASONS,
     ].uniq.freeze
 
-    Result = Data.define(:status, :service_history_result, :error_reason) do
-      # @return [Boolean] whether VA returned a service history result
+    Result = Data.define(:status, :service_history_result, :stored, :error_reason) do
+      # @return [Boolean] whether VA returned a result and this snapshot is stored
       def success?
-        status == :retrieved
+        status == :retrieved && stored
       end
     end
 
@@ -86,16 +88,20 @@ module VeteranStatus
       token = oauth_client.exchange_code(code:, authorization_request:)
       return failed(token.error_reason) unless token.success?
 
-      fetch(token.access_token)
+      fetch_and_store(token.access_token)
     end
 
-    def fetch(access_token)
+    def fetch_and_store(access_token)
       service_history_result = service_history_client.fetch(access_token:)
       if service_history_result.status == :error
         return failed(service_history_result.error_reason)
       end
 
-      Result.new(status: :retrieved, service_history_result:, error_reason: nil)
+      record = VeteranServiceHistoryResult.record!(user:, result: service_history_result)
+      return failed('consent_required') unless record
+      return failed('newer_result_kept') unless stored?(record, service_history_result)
+
+      Result.new(status: :retrieved, service_history_result:, stored: true, error_reason: nil)
     rescue StandardError
       # The exception is dropped: it can carry the token.
       failed(UNEXPECTED_ERROR_REASON)
@@ -103,12 +109,26 @@ module VeteranStatus
       oauth_client.revoke(access_token:)
     end
 
+    # PostgreSQL timestamps have microsecond precision. Compare the normalized content too:
+    # an equal-time, different snapshot was deliberately not substituted by .record!.
+    def stored?(record, result)
+      return false unless record.checked_at.floor(6) == result.checked_at.floor(6)
+
+      saved = record.result
+      saved.status == result.status && saved.to_payload == result.to_payload
+    end
+
     def denied
-      Result.new(status: :denied, service_history_result: nil, error_reason: 'access_denied')
+      Result.new(
+        status: :denied,
+        service_history_result: nil,
+        stored: false,
+        error_reason: 'access_denied',
+      )
     end
 
     def failed(reason)
-      Result.new(status: :failed, service_history_result: nil, error_reason: reason)
+      Result.new(status: :failed, service_history_result: nil, stored: false, error_reason: reason)
     end
 
     def log(result)

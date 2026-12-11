@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module VeteranStatus
-  # Encrypts the small JSON payload stored in VeteranStatusResult#encrypted_result.
+  # Encrypts normalized veteran status and service history JSON payloads.
   #
   # - Uses Encryption::Encryptors::AesEncryptorV2 (AES-256-GCM plus an HMAC fingerprint that
   #   is verified on decrypt), which AesCipher recommends for new code over the legacy cipher
@@ -9,8 +9,9 @@ module VeteranStatus
   # - Reuses the attribute encryption keys: encrypts with attribute_encryption_key and
   #   decrypts with the current key, then each attribute_encryption_key_queue entry. stale?
   #   is true when an old key was needed.
-  # - Pads the plaintext to PADDED_LENGTH bytes with trailing spaces, because AES-GCM keeps
-  #   the plaintext length and the length would otherwise reveal the status.
+  # - Pads plaintext to a fixed bucket with trailing spaces, because AES-GCM keeps the
+  #   plaintext length. The default remains 256 bytes for existing status results; service
+  #   history callers explicitly select a larger bucket.
   # - Returns strict Base64 because the column is text.
   #
   # AesCipherV2 fixes its associated data to 'PII', so the ciphertext is not bound to a row.
@@ -19,12 +20,17 @@ module VeteranStatus
     PADDED_LENGTH = 256
     PADDING = ' '
 
-    def initialize
+    def initialize(padded_length: PADDED_LENGTH)
+      unless padded_length.is_a?(Integer) && padded_length.positive?
+        raise ArgumentError, 'padded_length must be a positive integer'
+      end
+
+      @padded_length = padded_length
       @encryptor = Encryption::Encryptors::AesEncryptorV2.new
       @stale = false
     end
 
-    # @param [String] plaintext at most PADDED_LENGTH bytes, with no trailing spaces
+    # @param [String] plaintext at most padded_length bytes, with no trailing spaces
     # @return [String] strict Base64 ciphertext
     def encrypt(plaintext)
       Base64.strict_encode64(encryptor.encrypt(pad(plaintext), current_key))
@@ -52,11 +58,11 @@ module VeteranStatus
 
     private
 
-    attr_reader :encryptor
+    attr_reader :encryptor, :padded_length
 
     def pad(plaintext)
-      padding = PADDED_LENGTH - plaintext.bytesize
-      raise ArgumentError, "plaintext exceeds #{PADDED_LENGTH} bytes" if padding.negative?
+      padding = padded_length - plaintext.bytesize
+      raise ArgumentError, "plaintext exceeds #{padded_length} bytes" if padding.negative?
 
       plaintext + (PADDING * padding)
     end

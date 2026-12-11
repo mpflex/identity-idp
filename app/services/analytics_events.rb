@@ -9729,7 +9729,7 @@ module AnalyticsEvents
     track_event(:veteran_status_retrieve_consent_revoked)
   end
 
-  # @param [Boolean] success Whether VA returned a service history result
+  # @param [Boolean] success Whether the returned VA service history snapshot is stored
   # @param [String] outcome found, not_found, denied or error. Never carries service history data.
   # @param [String, nil] error_reason Normalized reason, only when unsuccessful. One of
   #   VeteranStatus::ServiceHistoryRetrieval::ERROR_REASONS

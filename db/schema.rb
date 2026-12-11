@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_02_174918) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_11_123730) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "pg_catalog.plpgsql"
@@ -806,6 +806,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_174918) do
     t.text "entry_multi_region", comment: "sensitive=false"
   end
 
+  create_table "veteran_service_history_results", comment: "Latest VA service history snapshot per user", force: :cascade do |t|
+    t.bigint "user_id", null: false, comment: "sensitive=false"
+    t.text "encrypted_result", null: false, comment: "Encrypted normalized service history and outcome sensitive=true"
+    t.string "source", null: false, comment: "Source of the service history snapshot sensitive=false"
+    t.datetime "checked_at", null: false, comment: "When the service history was requested sensitive=false"
+    t.datetime "created_at", null: false, comment: "sensitive=false"
+    t.datetime "updated_at", null: false, comment: "sensitive=false"
+    t.index ["user_id"], name: "index_veteran_service_history_results_on_user_id", unique: true
+  end
+
   create_table "veteran_status_results", comment: "Latest veteran status check result per user", force: :cascade do |t|
     t.bigint "user_id", null: false, comment: "sensitive=false"
     t.text "encrypted_result", null: false, comment: "Encrypted JSON of veteran status and reason sensitive=true"
@@ -853,5 +863,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_174918) do
   add_foreign_key "partner_accounts", "partner_account_statuses"
   add_foreign_key "user_consent_sts", "users"
   add_foreign_key "user_consent_veteran_status", "users"
+  add_foreign_key "veteran_service_history_results", "users"
   add_foreign_key "veteran_status_results", "users"
 end

@@ -350,6 +350,60 @@ RSpec.describe VeteranStatus::ServiceHistoryResult do
     end
   end
 
+  describe '.from_payload' do
+    it 'rehydrates a canonical found snapshot with dates and summary totals' do
+      restored = described_class.from_payload(result.to_payload, status: 'found', checked_at:)
+
+      expect(restored.status).to eq(:found)
+      expect(restored.episodes).to eq(result.episodes)
+      expect(restored.military_summary).to eq(result.military_summary)
+      expect(restored.checked_at).to eq(checked_at)
+    end
+
+    it 'rehydrates empty history and not_found as distinct outcomes' do
+      payload = { 'episodes' => [], 'military_summary' => nil }
+
+      expect(described_class.from_payload(payload, status: 'found', checked_at:)).to be_found
+      expect(described_class.from_payload(payload, status: 'not_found', checked_at:).status)
+        .to eq(:not_found)
+    end
+
+    it 'rejects unsupported statuses and noncanonical top-level shapes' do
+      ['error', nil, 1].each do |status|
+        expect { described_class.from_payload(result.to_payload, status:, checked_at:) }
+          .to raise_error(ArgumentError, 'invalid service history payload')
+      end
+      [nil, [], {}, { 'episodes' => ['not an object'] }].each do |payload|
+        expect { described_class.from_payload(payload, status: 'found', checked_at:) }
+          .to raise_error(ArgumentError, 'invalid service history payload')
+      end
+    end
+
+    it 'rejects extra fields, invalid values and oversized lists instead of repairing them' do
+      episode = result.to_payload['episodes'].first
+      summary = result.to_payload['military_summary']
+      [
+        episode.merge('first_name' => 'synthetic'),
+        episode.merge('pay_grade' => 'invalid'),
+        episode.merge('start_date' => 'not a date'),
+        episode.merge('deployments' => 'not a list'),
+        episode.merge(
+          'deployments' => [{ 'start_date' => nil, 'end_date' => nil, 'location' => 'X' }],
+        ),
+      ].each do |attributes|
+        payload = { 'episodes' => [attributes], 'military_summary' => summary }
+        expect { described_class.from_payload(payload, status: 'found', checked_at:) }
+          .to raise_error(ArgumentError, 'invalid service history payload')
+      end
+      payload = {
+        'episodes' => Array.new(described_class::MAX_EPISODES + 1) { episode },
+        'military_summary' => summary,
+      }
+      expect { described_class.from_payload(payload, status: 'found', checked_at:) }
+        .to raise_error(ArgumentError, 'invalid service history payload')
+    end
+  end
+
   describe '#to_payload' do
     it 'is a JSON-friendly payload of only the kept fields' do
       expect(result.to_payload).to eq(
