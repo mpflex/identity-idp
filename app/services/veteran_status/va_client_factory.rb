@@ -12,9 +12,9 @@ module VeteranStatus
 
     def self.service_history_client(clock: -> { Time.zone.now })
       if mock?
-        Mock::ServiceHistoryMockClient.new(clock:)
+        Mock::VerificationMockClient.new(clock:)
       else
-        LighthouseServiceHistoryClient.new(clock:)
+        LighthouseVerificationClient.new(clock:)
       end
     end
 

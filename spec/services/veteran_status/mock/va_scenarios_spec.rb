@@ -3,7 +3,8 @@ require 'rails_helper'
 RSpec.describe VeteranStatus::Mock::VaScenarios do
   it 'lists the approve scenarios the mock VA page offers' do
     expect(described_class::SCENARIOS).to eq(
-      %w[found no_service_history not_identifiable service_history_error missing_scope
+      %w[found no_service_history not_identifiable service_history_error status_error
+         not_title_38 more_research_required not_confirmed_error missing_scope
          invalid_id_token token_error],
     )
   end

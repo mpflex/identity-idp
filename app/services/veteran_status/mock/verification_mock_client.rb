@@ -2,11 +2,11 @@
 
 module VeteranStatus
   module Mock
-    # Stands in for VeteranStatus::LighthouseServiceHistoryClient. The result is chosen by the
+    # Stands in for VeteranStatus::LighthouseVerificationClient. The result is chosen by the
     # scenario in a token from VeteranStatus::Mock::OauthMockClient (see VaScenarios). The
     # found scenario's synthetic response goes through the real marker rules in
     # VeteranStatus::ServiceHistoryResult. It makes no HTTP call and holds no real data.
-    class ServiceHistoryMockClient
+    class VerificationMockClient
       # Synthetic, in VA's response shape, including fields the marker rules drop.
       FOUND_BODY = {
         'data' => [
@@ -78,7 +78,8 @@ module VeteranStatus
         end
 
         case VaScenarios.scenario_for_token(access_token)
-        when VaScenarios::FOUND
+        when VaScenarios::FOUND, VaScenarios::STATUS_ERROR, VaScenarios::NOT_TITLE_38,
+             VaScenarios::MORE_RESEARCH_REQUIRED, VaScenarios::NOT_CONFIRMED_ERROR
           ServiceHistoryResult.from_response_body(FOUND_BODY, checked_at:)
         when VaScenarios::NO_SERVICE_HISTORY
           ServiceHistoryResult.from_response_body({ 'data' => [] }, checked_at:)
@@ -89,6 +90,49 @@ module VeteranStatus
         else
           ServiceHistoryResult.error(reason: 'unauthorized', checked_at:)
         end
+      end
+      alias_method :service_history, :fetch
+
+      def status(access_token:)
+        checked_at = @clock.call
+        reason = if !IdentityConfig.store.enable_test_routes
+                   'not_configured'
+                 elsif access_token.blank?
+                   'missing_token'
+                 end
+        return status_error(reason, checked_at:) if reason
+
+        scenario = VaScenarios.scenario_for_token(access_token)
+        reasons = {
+          VaScenarios::NOT_IDENTIFIABLE => 'PERSON_NOT_FOUND',
+          VaScenarios::NOT_TITLE_38 => 'NOT_TITLE_38',
+          VaScenarios::MORE_RESEARCH_REQUIRED => 'MORE_RESEARCH_REQUIRED',
+          VaScenarios::NOT_CONFIRMED_ERROR => 'ERROR',
+        }
+        if reasons.key?(scenario)
+          ConfirmationResult.new(
+            status: :not_confirmed, reason: reasons[scenario],
+            source: LighthouseVerificationClient::STATUS_SOURCE, checked_at:
+          )
+        elsif [VaScenarios::FOUND, VaScenarios::NO_SERVICE_HISTORY,
+               VaScenarios::SERVICE_HISTORY_ERROR].include?(scenario)
+          ConfirmationResult.new(
+            status: :confirmed, reason: nil,
+            source: LighthouseVerificationClient::STATUS_SOURCE, checked_at:
+          )
+        else
+          status_error(
+            scenario == VaScenarios::STATUS_ERROR ? 'server_error' : 'unauthorized',
+            checked_at:,
+          )
+        end
+      end
+
+      private
+
+      def status_error(reason, checked_at:)
+        ConfirmationResult.error(reason:, checked_at:)
+          .with(source: LighthouseVerificationClient::STATUS_SOURCE)
       end
     end
   end

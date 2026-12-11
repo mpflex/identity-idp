@@ -8,7 +8,7 @@ FactoryBot.define do
     transient do
       result do
         VeteranStatus::ServiceHistoryResult.from_response_body(
-          VeteranStatus::Mock::ServiceHistoryMockClient::FOUND_BODY,
+          VeteranStatus::Mock::VerificationMockClient::FOUND_BODY,
           checked_at:,
         )
       end

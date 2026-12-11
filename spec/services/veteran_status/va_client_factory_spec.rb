@@ -12,7 +12,7 @@ RSpec.describe VeteranStatus::VaClientFactory do
     it 'builds the mock OAuth and service history clients' do
       expect(described_class.oauth_client).to be_a(VeteranStatus::Mock::OauthMockClient)
       expect(described_class.service_history_client)
-        .to be_a(VeteranStatus::Mock::ServiceHistoryMockClient)
+        .to be_a(VeteranStatus::Mock::VerificationMockClient)
     end
 
     it 'forwards the clock' do
@@ -30,7 +30,7 @@ RSpec.describe VeteranStatus::VaClientFactory do
     it 'builds the Lighthouse clients' do
       expect(described_class.oauth_client).to be_a(VeteranStatus::LighthouseOauthClient)
       expect(described_class.service_history_client)
-        .to be_a(VeteranStatus::LighthouseServiceHistoryClient)
+        .to be_a(VeteranStatus::LighthouseVerificationClient)
     end
   end
 

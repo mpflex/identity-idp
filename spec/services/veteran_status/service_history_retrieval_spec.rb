@@ -7,7 +7,7 @@ RSpec.describe VeteranStatus::ServiceHistoryRetrieval do
   let(:checked_at) { Time.zone.parse('2026-12-10T12:00:00Z') }
   let(:oauth_client) { VeteranStatus::Mock::OauthMockClient.new }
   let(:service_history_client) do
-    VeteranStatus::Mock::ServiceHistoryMockClient.new(clock: -> { checked_at })
+    VeteranStatus::Mock::VerificationMockClient.new(clock: -> { checked_at })
   end
   let(:authorization_request) { VeteranStatus::OauthAuthorizationRequest.generate }
   let(:state) { authorization_request.state }

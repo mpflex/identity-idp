@@ -1,6 +1,6 @@
 require 'rails_helper'
 
-RSpec.describe VeteranStatus::LighthouseServiceHistoryClient do
+RSpec.describe VeteranStatus::LighthouseVerificationClient do
   let(:base_url) { 'https://va.example.test/services/veteran_verification/v2' }
   let(:service_history_url) { "#{base_url}/service_history" }
   let(:access_token) { 'fake-va-access-token' }
@@ -36,6 +36,122 @@ RSpec.describe VeteranStatus::LighthouseServiceHistoryClient do
       stub_service_history
 
       expect(described_class.new.fetch(access_token:)).to be_found
+    end
+  end
+
+  describe '#status' do
+    let(:status_url) { "#{base_url}/status" }
+    let(:body) do
+      { data: { id: 'synthetic-icn',
+                type: 'veteran_status_confirmations',
+                attributes: {
+                  veteran_status: 'confirmed', first_name: 'Droppedname'
+                } } }
+    end
+
+    def stub_status(status: 200, response: body)
+      stub_request(:get, status_url).to_return(
+        status:, headers: { 'Content-Type' => 'application/json' }, body: response.to_json,
+      )
+    end
+
+    it 'normalizes the v2 envelope and drops identifiers and unapproved attributes' do
+      stub_status
+
+      result = client.status(access_token:)
+
+      expect(result).to be_confirmed
+      expect(result.checked_at).to eq(checked_at)
+      expect(result.source).to eq('va_lighthouse_veteran_verification')
+      expect(result.inspect).not_to include('synthetic-icn', 'Droppedname', access_token)
+      expect(
+        a_request(:get, status_url).with do |request|
+          request.headers['Authorization'] == "Bearer #{access_token}" &&
+            request.uri.query.nil? && request.body.blank?
+        end,
+      ).to have_been_made.once
+    end
+
+    %w[PERSON_NOT_FOUND NOT_TITLE_38 MORE_RESEARCH_REQUIRED ERROR].each do |reason|
+      it "keeps a not-confirmed #{reason} outcome without inferring not-a-veteran" do
+        body[:data][:attributes] = { veteran_status: 'not_confirmed', not_confirmed_reason: reason }
+        stub_status
+
+        result = client.status(access_token:)
+
+        expect(result.status).to eq(:not_confirmed)
+        expect(result.reason).to eq(reason)
+        expect(result.fields).to eq(is_veteran: nil)
+      end
+    end
+
+    it 'accepts the schema spelling of not confirmed' do
+      body[:data][:attributes] =
+        { veteran_status: 'not confirmed', not_confirmed_reason: 'NOT_TITLE_38' }
+      stub_status
+
+      expect(client.status(access_token:).reason).to eq('NOT_TITLE_38')
+    end
+
+    it 'requires the v2 envelope rather than guessing a flat or malformed response' do
+      [nil, [], {}, { veteran_status: 'confirmed' },
+       { data: { attributes: [] } }].each do |response|
+        stub_status(response:)
+        expect(client.status(access_token:).reason).to eq('unexpected_response')
+      end
+    end
+
+    it 'recognizes only the documented unidentified-person 404 bodies' do
+      [
+        { errors: [{ title: 'System Error', detail: 'No data found for ID or demographics.' }] },
+        { errors: [{ title: 'Veteran not identifiable.' }] },
+      ].each do |response|
+        stub_status(status: 404, response:)
+        result = client.status(access_token:)
+        expect(result.status).to eq(:not_confirmed)
+        expect(result.reason).to eq('PERSON_NOT_FOUND')
+      end
+    end
+
+    it 'does not turn a generic 404 or other request error into a person result' do
+      { 404 => 'not_found',
+        401 => 'unauthorized',
+        403 => 'forbidden',
+        429 => 'rate_limited',
+        500 => 'server_error' }.each do |status, reason|
+        stub_status(status:, response: { errors: [{ title: 'Not Found' }] })
+        result = client.status(access_token:)
+        expect(result.status).to eq(:error)
+        expect(result.reason).to eq(reason)
+      end
+    end
+
+    it 'returns a fixed timeout reason without retaining the request' do
+      stub_request(:get, status_url).to_timeout
+
+      expect(client.status(access_token:).reason).to eq('timeout')
+    end
+
+    it 'does not request anything without a token or base URL' do
+      expect(client.status(access_token: '').reason).to eq('missing_token')
+      expect(described_class.new(base_url: '').status(access_token:).reason).to eq('not_configured')
+      expect(a_request(:any, /va\.example\.test/)).not_to have_been_made
+    end
+
+    it 'shares a connection without retaining bearer tokens in its default headers' do
+      stub_service_history
+      stub_status
+      expect(Faraday).to receive(:new).once.and_call_original
+
+      client.fetch(access_token:)
+      client.status(access_token: 'a-different-synthetic-token')
+
+      expect(
+        a_request(:get, status_url).with(
+          headers: { 'Authorization' => 'Bearer a-different-synthetic-token' },
+        ),
+      ).to have_been_made.once
+      expect(client.inspect).not_to include(access_token, 'a-different-synthetic-token')
     end
   end
 

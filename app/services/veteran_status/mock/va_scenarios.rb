@@ -12,6 +12,10 @@ module VeteranStatus
       NO_SERVICE_HISTORY = 'no_service_history'
       NOT_IDENTIFIABLE = 'not_identifiable'
       SERVICE_HISTORY_ERROR = 'service_history_error'
+      STATUS_ERROR = 'status_error'
+      NOT_TITLE_38 = 'not_title_38'
+      MORE_RESEARCH_REQUIRED = 'more_research_required'
+      NOT_CONFIRMED_ERROR = 'not_confirmed_error'
       MISSING_SCOPE = 'missing_scope'
       INVALID_ID_TOKEN = 'invalid_id_token'
       TOKEN_ERROR = 'token_error'
@@ -21,6 +25,10 @@ module VeteranStatus
         NO_SERVICE_HISTORY,
         NOT_IDENTIFIABLE,
         SERVICE_HISTORY_ERROR,
+        STATUS_ERROR,
+        NOT_TITLE_38,
+        MORE_RESEARCH_REQUIRED,
+        NOT_CONFIRMED_ERROR,
         MISSING_SCOPE,
         INVALID_ID_TOKEN,
         TOKEN_ERROR,

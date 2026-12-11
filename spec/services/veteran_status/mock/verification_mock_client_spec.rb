@@ -1,6 +1,6 @@
 require 'rails_helper'
 
-RSpec.describe VeteranStatus::Mock::ServiceHistoryMockClient do
+RSpec.describe VeteranStatus::Mock::VerificationMockClient do
   let(:checked_at) { Time.zone.parse('2026-12-10T12:00:00Z') }
   let(:client) { described_class.new(clock: -> { checked_at }) }
   let(:scenarios) { VeteranStatus::Mock::VaScenarios }
@@ -59,6 +59,48 @@ RSpec.describe VeteranStatus::Mock::ServiceHistoryMockClient do
     allow(IdentityConfig.store).to receive(:enable_test_routes).and_return(false)
 
     expect(fetch('found').error_reason).to eq('not_configured')
+  end
+
+  describe '#status' do
+    %w[found no_service_history service_history_error].each do |scenario|
+      it "confirms status independently of history for #{scenario}" do
+        result = client.status(access_token: scenarios.token_for(scenario))
+
+        expect(result).to be_confirmed
+        expect(result.source).to eq(VeteranStatus::LighthouseVerificationClient::STATUS_SOURCE)
+        expect(result.checked_at).to eq(checked_at)
+      end
+    end
+
+    {
+      'not_identifiable' => 'PERSON_NOT_FOUND',
+      'not_title_38' => 'NOT_TITLE_38',
+      'more_research_required' => 'MORE_RESEARCH_REQUIRED',
+      'not_confirmed_error' => 'ERROR',
+    }.each do |scenario, reason|
+      it "returns the #{reason} not-confirmed outcome" do
+        result = client.status(access_token: scenarios.token_for(scenario))
+
+        expect(result.status).to eq(:not_confirmed)
+        expect(result.reason).to eq(reason)
+        expect(result.fields).to eq(is_veteran: nil)
+      end
+    end
+
+    it 'can fail status while returning history' do
+      token = scenarios.token_for('status_error')
+
+      expect(client.status(access_token: token).reason).to eq('server_error')
+      expect(client.service_history(access_token: token)).to be_found
+    end
+
+    it 'rejects unknown or absent tokens and works only with test routes' do
+      expect(client.status(access_token: 'unknown').reason).to eq('unauthorized')
+      expect(client.status(access_token: '').reason).to eq('missing_token')
+      allow(IdentityConfig.store).to receive(:enable_test_routes).and_return(false)
+      expect(client.status(access_token: scenarios.token_for('found')).reason)
+        .to eq('not_configured')
+    end
   end
 
   it 'returns missing_token for a blank token' do

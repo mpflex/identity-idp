@@ -34,7 +34,7 @@ end
 RSpec.shared_examples 'a VA service history client' do
   it 'has the same #fetch parameters as the Lighthouse client' do
     expect(described_class.instance_method(:fetch).parameters)
-      .to eq(VeteranStatus::LighthouseServiceHistoryClient.instance_method(:fetch).parameters)
+      .to eq(VeteranStatus::LighthouseVerificationClient.instance_method(:fetch).parameters)
   end
 
   it 'accepts an injected clock' do

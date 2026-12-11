@@ -5,7 +5,7 @@ module VeteranStatus
     # Stands in for VeteranStatus::LighthouseOauthClient. Instead of VA, it sends the user to
     # the mock VA consent page (Test::VaOauthController) on this host, which returns to the
     # callback with a scenario code. Exchanging that code issues a mock token that
-    # VeteranStatus::Mock::ServiceHistoryMockClient understands. See VaScenarios.
+    # VeteranStatus::Mock::VerificationMockClient understands. See VaScenarios.
     #
     # It makes no HTTP call, holds no real data, and works only where test routes exist.
     # Routes are drawn at boot, so #configured? also checks the route helper exists.
