@@ -37,6 +37,62 @@ RSpec.describe AccountsController do
       end
     end
 
+    describe 'form-action CSP for the VA consent flow' do
+      # Browsers check the account page's form-action against every redirect the
+      # veteran status form leads to, so VA's origins must be allowed there.
+      # Read directives: calling #form_action without arguments deletes the directive.
+      let(:user) { create(:user, :fully_registered) }
+
+      before { stub_sign_in(user) }
+
+      context 'when veteran status uses the real VA client' do
+        before do
+          allow(IdentityConfig.store).to receive_messages(
+            va_lighthouse_verification_enabled: true,
+            va_lighthouse_verification_mock_enabled: false,
+          )
+        end
+
+        it 'allows VA authorization and issuer origins' do
+          get :show
+
+          expect(response.request.content_security_policy.directives['form-action']).to eq(
+            ["'self'", 'https://va.example.test', 'https://va-issuer.example.test'],
+          )
+        end
+      end
+
+      context 'when veteran status uses the mock VA client' do
+        before do
+          allow(IdentityConfig.store).to receive_messages(
+            va_lighthouse_verification_enabled: true,
+            va_lighthouse_verification_mock_enabled: true,
+          )
+        end
+
+        it 'leaves the form action as self' do
+          get :show
+
+          expect(response.request.content_security_policy.directives['form-action'])
+            .to eq(["'self'"])
+        end
+      end
+
+      context 'when veteran status is disabled' do
+        before do
+          allow(IdentityConfig.store).to receive(:va_lighthouse_verification_enabled)
+            .and_return(false)
+        end
+
+        it 'leaves the form action as self' do
+          get :show
+
+          expect(response.request.content_security_policy.directives['form-action'])
+            .to eq(["'self'"])
+        end
+      end
+    end
+
     describe 'pii fetching' do
       let(:pii_cacher) { Pii::Cacher.new(user, {}) }
       let(:active_profile) { create(:profile, :active) }

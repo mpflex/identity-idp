@@ -40,6 +40,12 @@ RSpec.describe VeteranStatus::Mock::OauthMockClient do
     end
   end
 
+  describe '#form_action_origins' do
+    it 'is empty, since the mock consent page is on this host' do
+      expect(client.form_action_origins).to eq([])
+    end
+  end
+
   describe '#exchange_code' do
     def exchange(code)
       client.exchange_code(code:, authorization_request:)

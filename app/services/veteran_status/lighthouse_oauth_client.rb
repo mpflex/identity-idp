@@ -46,6 +46,14 @@ module VeteranStatus
       [@base_url, @client_id, @client_secret, @issuer, @redirect_uri].all?(&:present?)
     end
 
+    # Origins the consent redirect passes through: VA's authorization endpoint, then its
+    # identity provider (the issuer). The page with the consent form must allow them as
+    # form-action sources, since browsers check that CSP against every redirect.
+    # @return [Array<String>]
+    def form_action_origins
+      [@base_url, @issuer].filter_map { |url| origin(url) }.uniq
+    end
+
     # @param [VeteranStatus::OauthAuthorizationRequest] authorization_request
     # @return [String] the VA authorization URL to redirect the user to
     # @raise [NotConfiguredError]
@@ -115,6 +123,15 @@ module VeteranStatus
 
     def endpoint(name)
       "#{@base_url}/#{name}"
+    end
+
+    def origin(url)
+      uri = URI.parse(url.to_s)
+      return if uri.scheme.blank? || uri.host.blank?
+
+      "#{uri.scheme}://#{uri.host}#{":#{uri.port}" if uri.port != uri.default_port}"
+    rescue URI::InvalidURIError
+      nil
     end
 
     def request_token(code:, code_verifier:)

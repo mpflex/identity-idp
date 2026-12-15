@@ -2,9 +2,11 @@
 
 class AccountsController < ApplicationController
   include RememberDeviceConcern
+  include SecureHeadersConcern
   before_action :confirm_two_factor_authenticated
   before_action :confirm_user_is_not_suspended
   before_action :confirm_password_change_not_required
+  before_action :allow_veteran_status_form_action, only: :show
 
   layout 'account_side_nav'
 
@@ -48,5 +50,16 @@ class AccountsController < ApplicationController
 
   def delete_session_timeout_flash_if_present
     flash.delete(:session_timed_out)
+  end
+
+  # The veteran status card's form starts VA's consent flow, which ends in redirects to VA.
+  # Browsers check those redirects against this page's form-action CSP.
+  def allow_veteran_status_form_action
+    return unless IdentityConfig.store.va_lighthouse_verification_enabled
+
+    origins = VeteranStatus::VaClientFactory.oauth_client.form_action_origins
+    return if origins.empty?
+
+    override_form_action_csp(["'self'", *origins])
   end
 end

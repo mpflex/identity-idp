@@ -150,6 +150,28 @@ RSpec.describe VeteranStatus::LighthouseOauthClient do
     end
   end
 
+  describe '#form_action_origins' do
+    it 'lists the authorization and issuer origins the consent redirect passes through' do
+      expect(client.form_action_origins)
+        .to eq(['https://va.example.test', 'https://va-issuer.example.test'])
+    end
+
+    it 'keeps a non-default port and lists a shared origin once' do
+      client = described_class.new(
+        base_url: 'https://va.example.test:8443/oauth2',
+        issuer: 'https://va.example.test:8443/issuer',
+      )
+
+      expect(client.form_action_origins).to eq(['https://va.example.test:8443'])
+    end
+
+    it 'skips blank or invalid URLs' do
+      client = described_class.new(base_url: '', issuer: 'not a url')
+
+      expect(client.form_action_origins).to eq([])
+    end
+  end
+
   describe '#exchange_code' do
     context 'with a valid token response and id_token' do
       before do

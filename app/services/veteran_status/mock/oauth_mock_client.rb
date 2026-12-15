@@ -20,6 +20,11 @@ module VeteranStatus
       # @param [VeteranStatus::OauthAuthorizationRequest] authorization_request
       # @return [String] the path of the mock VA consent page
       # @raise [VeteranStatus::LighthouseOauthClient::NotConfiguredError]
+      # The mock consent page is on this host, so 'self' already covers it.
+      def form_action_origins
+        []
+      end
+
       def authorization_url(authorization_request)
         raise LighthouseOauthClient::NotConfiguredError unless configured?
 
