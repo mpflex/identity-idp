@@ -732,10 +732,12 @@ doc_auth.headings.document_capture_subheader_selfie_review: 自拍照
 doc_auth.headings.front: 驾照或州政府颁发身份证件的正面
 doc_auth.headings.how_to_verify: 选择如何验证你的身份证件
 doc_auth.headings.interstitial: 我们正在处理您的信息。
+doc_auth.headings.itin: 请输入您的个人纳税识别号
 doc_auth.headings.lets_go: 你的身份是如何验证的
 doc_auth.headings.mailing_address: 输入你的邮寄地址
 doc_auth.headings.mdl_capture: 添加您的移动驾驶证 （mDL） 信息
 doc_auth.headings.no_ssn: 没有社会保障号码？
+doc_auth.headings.no_ssn_or_itin: 没有社会安全号码或个人纳税识别号码？
 doc_auth.headings.passport: 你的护照
 doc_auth.headings.passport_capture: 添加一张你护照的照片
 doc_auth.headings.passport_card: 你的护照卡
@@ -783,8 +785,9 @@ doc_auth.info.image_loading: 图像加载中
 doc_auth.info.image_updated: 图像已上传
 doc_auth.info.interstitial_eta: 可能需要一分钟时间这一步完成后，我们会自动加载下一步。
 doc_auth.info.interstitial_thanks: 感谢你的耐心！
+doc_auth.info.itin: 我们需要您的个人纳税识别号来核实您的姓名、出生日期和地址。
 doc_auth.info.keep_window_open: 请勿关闭此窗口。
-doc_auth.info.learn_more: 对于我们如何保护你的敏感信息获得更多了解
+doc_auth.info.learn_more: 了解更多关于我们如何保护您的敏感信息。
 doc_auth.info.lets_go: 身份验证包括两部分：
 doc_auth.info.link_sent: 请查看你的手机并按照说明拍一张你身份证件的照片。
 doc_auth.info.link_sent_complete_no_polling: 照好以后，在这里点击“继续”，完成验证身份。
@@ -792,6 +795,7 @@ doc_auth.info.link_sent_complete_polling: 你在手机上验证身份后，下�
 doc_auth.info.mailing_address: 我们会将包含验证码的信件邮寄到这个地址。
 doc_auth.info.manual_capture_mode: 请自己拍照。
 doc_auth.info.no_ssn: 你必须有社会保障号码才能完成身份验证。
+doc_auth.info.no_ssn_or_itin: 您必须拥有社会安全号码（SSN）或个人纳税识别号码（ITIN）才能完成身份验证。
 doc_auth.info.passport_capture: 拍摄一张你护照本的数据页的照片。数据页上有你的护照照片和个人信息。
 doc_auth.info.passport_capture_help_1: 将护照本的数据页与各个引导线对齐。
 doc_auth.info.passport_capture_help_2: 拿稳相机，等待工具拍照。
@@ -1060,6 +1064,7 @@ forms.buttons.verify_with_clear1: Verify with CLEAR
 forms.confirmation.show_hdr: 设一个强密码
 forms.email.buttons.delete: 删除电邮地址
 forms.example: 举例：
+forms.itin.show: 显示个人纳税人识别号
 forms.messages.public_shared_device_html: 选择这个可在得到支持的网站上跳过身份证实。如果你使用的是公共或共享设备，<strong>请勿</strong>选择“记住此浏览器”。
 forms.messages.remember_device: 记住这个浏览器
 forms.password: 密码
@@ -1188,6 +1193,7 @@ help_text.requested_attributes.intro_html: 我们会与 %{sp_html} 分享这些�
 help_text.requested_attributes.phone: 电话号码
 help_text.requested_attributes.select_email_link: 选择电邮
 help_text.requested_attributes.social_security_number: 社会保障号码
+help_text.requested_attributes.stepped_down_html: '我们无法验证您的身份。这意味着您的 %{app_name} 账户将保持未验证状态。您可以继续在 %{sp_html} 进行申请。'
 help_text.requested_attributes.verified_at: 更新是在
 help_text.requested_attributes.x509_issuer: PIV/CAC 发放方
 help_text.requested_attributes.x509_subject: PIV/CAC 身份
@@ -1234,6 +1240,8 @@ idv.cancel.headings.prompt.standard: 取消验证身份？
 idv.cancel.headings.prompt.start_over: 重新开始验证身份?
 idv.cancel.headings.start_over: 重新开始验证身份
 idv.errors.incorrect_password: 你输入的密码不对。
+idv.errors.pattern_mismatch.itin: 输入九位数的个人纳税人识别号码
+idv.errors.pattern_mismatch.itin_start: 个人纳税人识别号码必须以 9 开头
 idv.errors.pattern_mismatch.ssn: 输入 9 位数的社会保障号码
 idv.errors.pattern_mismatch.zipcode: 输入 5 或 9 位的邮编
 idv.errors.pattern_mismatch.zipcode_five: 输入 5 位的邮编
@@ -1274,6 +1282,7 @@ idv.failure.phone.warning.gpo.how_long_it_takes_html: 这需要<strong>五到十
 idv.failure.phone.warning.heading: 我们无法将你与该号码匹配。
 idv.failure.phone.warning.learn_more_link: 了解有关使用什么号码的更多信息。
 idv.failure.phone.warning.next_steps_html: 尝试 <strong>另一个</strong> 你经常使用并用了很久的号码。 工作或住宅号码都行。
+idv.failure.phone.warning.stepdown_attempts_html: 你可以再试<strong>1次。</strong>如果我们无法匹配某个号码，我们会将你以及你输入的信息转至 %{sp_name}，而不验证你的身份。
 idv.failure.phone.warning.try_again_button: 尝试另一个号码
 idv.failure.phone.warning.you_entered_html: "我们找不到你使用: <strong class='text-no-wrap'>%{formatted_phone}</strong> 电话号码的记录"
 idv.failure.sessions.exception: 处理你的请求时内部出错。
@@ -1304,6 +1313,7 @@ idv.form.dob: 生日
 idv.form.first_name: 名
 idv.form.id_number: 身份证件号
 idv.form.issuing_state: 颁发州
+idv.form.itin_label: 個人納稅識別號碼（ITIN）
 idv.form.last_name: 姓
 idv.form.password: 密码
 idv.form.ssn: 社会保障号码
@@ -1709,6 +1719,10 @@ mfa.second_method_warning.link: 添加第二个身份证实方法。
 mfa.second_method_warning.text: 如果你丢失唯一的身份证实方法，就不得不删除你的账户并从头开始。
 mfa.skip: 现在先跳过
 mfa.webauthn_platform_message: 添加另一个身份证实方法，以防你无法使用第一个方法。
+nds.account_nav.account: 账户
+nds.account_nav.account_menu: 账户菜单
+nds.account_nav.home: 首页
+nds.account_nav.security: 安全
 nds.backup_codes.acknowledgment: 我已将备用代码保存在安全的地方
 nds.backup_codes.info: 如果您失去对手机或其他登录方式的访问权限，备用代码可让您登录。每个代码只能使用一次。请勿分享这些代码。
 nds.backup_codes.title: 保存您的备用代码
@@ -1719,11 +1733,37 @@ nds.choose_id_type.option_passport: 美国护照簿
 nds.choose_id_type.option_passport_card: 美国护照卡
 nds.choose_id_type.or: 或
 nds.choose_id_type.subtitle: 拍摄您的身份证件照片和一张快速自拍，即可在线验证您的身份。
-nds.choose_id_type.title: 选择要验证的身份证件类型
+nds.choose_id_type.title: 选择有效的身份证件类型进行验证
 nds.choose_id_type.verify_in_person: 亲自验证
 nds.completions.heading_idv: 身份已验证
 nds.completions.intro_html: 选择“继续”即表示您同意与 %{sp_html} 共享以下信息并前往其网站。
 nds.completions.nist_alt: 'NIST 徽章：加密。受保护。经验证。美国国家标准与技术研究院'
+nds.dashboard_account.change: 更改
+nds.dashboard_account.delete_account_info: 所有相关数据、设置和活动都将被清除。
+nds.dashboard_account.delete_email_heading: 删除 %{email}？
+nds.dashboard_account.delete_email_info: 删除这一电邮地址后，你将无法使用它登录 %{app_name} 或任何与你账户关联的政府应用程序，也不会再在这一地址收到账户通知。
+nds.dashboard_account.identity_not_verified: 账户未验证
+nds.dashboard_account.identity_verified: 账户已验证
+nds.dashboard_account.learn_more: 了解更多
+nds.dashboard_account.primary: 主要
+nds.dashboard_account.unconfirmed: 未确认
+nds.dashboard_account.verify: 验证
+nds.dashboard_history.details: 详情
+nds.dashboard_history.signed_in_with: 已使用 %{service_provider}登录
+nds.dashboard_history.signed_in_with_html: 已使用 %{service_provider_link_html}登录
+nds.dashboard_home.connected_services_description: 这些机构和服务使用你的 %{app_name} 账户让你登录。
+nds.dashboard_home.delegation_permission: '%{america_gov_name} 可以开始并提交你的护照更新申请。'
+nds.dashboard_home.delegations_description: '%{america_gov_name} 看不到你的个人信息。%{app_name} 对其进行加密，只有该机构才能读取。你的批准有效期为一年。'
+nds.dashboard_home.delegations_heading: '%{america_gov_name} 可以为你使用的服务'
+nds.dashboard_home.disconnect_delegation: 与 %{sp_name} 切断连接
+nds.dashboard_home.disconnect_delegation_generic: 切断这项 %{america_gov_name} 服务的连接
+nds.dashboard_home.manage_preferences: 管理偏好
+nds.dashboard_home.preferred_email: 首选电邮地址
+nds.dashboard_home.service_options: '%{sp_name}的选项'
+nds.dashboard_security.piv_cac_added_on: 在 %{date}添加
+nds.dashboard_security.webauthn_add: 添加密钥
+nds.dashboard_security.webauthn_nickname: 密钥昵称
+nds.dashboard_security.webauthn_platform_nickname: 通行密钥昵称
 nds.destructive_account_reset.cancel_request.cancel_button: 取消删除账户
 nds.destructive_account_reset.cancel_request.title: 取消删除账户
 nds.destructive_account_reset.confirm_delete_account.create_account: 设立新账户
@@ -1782,6 +1822,12 @@ nds.forgot_password.body_html: 我们向 <strong>%{email}</strong> 发送了一�
 nds.forgot_password.resend: 重新发送链接
 nds.hybrid_handoff.heading: 输入您的电话号码
 nds.hybrid_handoff.subtitle: 我们将向您发送一个链接，以便通过可信的服务提供商验证您的身份证件。
+nds.idv_errors.passport_attempts_html.one: 出于安全考虑，你还可以尝试<strong>1次</strong>。
+nds.idv_errors.passport_attempts_html.other: 出于安全考虑，你还可以尝试<strong>%{count}次</strong>。
+nds.idv_errors.passport_fail: 出于安全考虑，我们限制你在网上尝试验证护照信息的次数。
+nds.idv_errors.passport_heading: 我们找不到与你护照信息匹配的记录
+nds.idv_errors.passport_warning: 请检查一下你输入的信息，然后再试一下。常见错误包括护照号码或过期日期不对。
+nds.idv_errors.try_again_in_html: <strong>%{timeout}后再试。</strong>
 nds.idv_phone.info: 请输入美国电话号码。我们将通过短信或电话向您发送 6 位数验证码。仅支持标准电话线路，不支持 VoIP 或增值号码。可能产生短信和数据费用。
 nds.idv_welcome.consent_html: 勾选此框即表示您允许%{app_name}索取、使用、保存和共享您的个人信息。我们将用它来验证您的身份。请阅读我们的%{link_html}措施。
 nds.idv_welcome.consent_link: 隐私和安全
@@ -1796,6 +1842,7 @@ nds.link_sent.keep_open: 请保持此窗口打开。
 nds.mfa_confirmation.add_method: 添加身份验证方法
 nds.mfa_confirmation.heading: 添加备用身份验证方法
 nds.mfa_confirmation.skip: 跳过
+nds.mfa_options.webauthn_platform_info: 使用您的面容、指纹或 PIN 码登录。
 nds.mfa_setup.badge_passkey: 快速又安全
 nds.mfa_setup.heading: 保护您的账户
 nds.mfa_setup.heading_second: 选择第二种身份验证方法
@@ -1824,6 +1871,9 @@ nds.otp_verification.sms.code_sent_html: '我们已将一次性代码发送至%{
 nds.otp_verification.voice.code_sent_html: '我们已通过电话向%{number_html}提供一次性代码。'
 nds.passwords.new.heading: 创建您的密码
 nds.passwords.new.info: 创建一个强密码来保护您的账户并确保个人信息安全。
+nds.personal_key_verification.invalid_body: 该个人密钥无效。请检查您的密钥，然后重试。
+nds.personal_key_verification.invalid_heading: 个人密钥无效
+nds.personal_key_verification.prompt: 输入您为账户保存的 16 个字符的个人密钥。
 nds.personal_key.acknowledgment: 我已将个人密钥保存在安全的地方
 nds.personal_key.generated_on: 生成于 %{date}
 nds.personal_key.info: 如果您重置密码，个人密钥是访问已验证账户的唯一方式。如果您丢失此密钥并忘记密码，则需要重新验证身份。
@@ -1838,6 +1888,10 @@ nds.piv_cac_setup.step_1: 输入昵称
 nds.piv_cac_setup.step_2: 把 PIV 或 CAC 插入读卡器
 nds.piv_cac_setup.step_3: 添加 PIV 或 CAC
 nds.piv_cac_setup.step_3_info: 点击继续按钮后，系统会要求你选择一个证书并输入你的 PIN。
+nds.piv_cac_verification.error.bullet_2: 使用另一种身份验证方法。
+nds.piv_cac_verification.error.bullet_3: 联系为您签发 PIV/CAC 的机构管理员。
+nds.piv_cac_verification.error.contact_support_html: '%{link_html}以获得更多帮助。'
+nds.piv_cac_verification.error.contact_support_link: 联系 %{app_name} 支持
 nds.post_office.prepare.intro: 完成以下步骤来生成你带去邮局的条形码。
 nds.post_office.prepare.step_details: 提供一些信息：你的姓名、生日、州政府颁发的身份证件号、地址以及社会保障号码。
 nds.post_office.prepare.step_phone: 添加你的美国电话号码。
@@ -1849,6 +1903,9 @@ nds.post_office.search.hours_sunday: 周日：%{hours}
 nds.post_office.search.hours_weekday: 周一到周五：%{hours}
 nds.post_office.search.subtitle: 我们会找到你附近参与本项目的美国邮局，你可以在那里亲身验证身份。
 nds.post_office.search.zipcode_label: 邮编
+nds.protocol_errors.sign_in_heading: 我们无法让您登录
+nds.protocol_errors.sign_out_heading: 我们无法让您退出登录
+nds.reactivate_account.info: 您在创建账户并验证身份时，收到了一个由 16 个字符组成的唯一代码。
 nds.request_letter.heading: 改为通过邮寄验证
 nds.request_letter.info: 为验证您的身份，我们会向您的地址邮寄一封包含验证码和说明的信件，预计 5 到 10 天内送达。请按照信中的说明完成身份验证。
 nds.reset_password.email_heading: 输入您的电子邮件
@@ -1858,6 +1915,8 @@ nds.reset_password.personal_key_info: 如果您验证过身份，则需要使用
 nds.reset_password.request_new_link: 输入您的电子邮件以获取新链接。
 nds.reset_password.token_expired_heading: 您的重置密码链接已过期。
 nds.second_mfa_reminder.skip: 跳过
+nds.sign_in.piv_cac: 使用政府雇员身份证件登录
+nds.sign_up.create_account_with_sp: 为 %{sp} 设立你的 %{app_name} 账户
 nds.socure_errors.in_person_heading: 或者，尝试亲身去验证身份证件
 nds.socure_errors.rate_limit_html.one: 您可以再试<strong>1次。</strong>然后，您必须等6个小时才能再试。
 nds.socure_errors.rate_limit_html.other: 您可以再试<strong>%{count}次。</strong>然后，您必须等6个小时才能再试。
@@ -1873,11 +1932,20 @@ nds.totp_setup.new.step_2: 打开您首选的身份验证应用程序
 nds.totp_setup.new.step_3: 扫描二维码或在身份验证应用程序中手动输入设置代码
 nds.totp_verification.invalid_code_body: 该代码无效。请输入身份验证应用程序中的当前代码。
 nds.verify_info.address: 地址
+nds.verify_password.heading: 输入您的密码
+nds.verify_personal_key.info: 输入后，您将获得一个新的密钥。
 nds.webauthn_platform_recommended.cta: 添加通行密钥
 nds.webauthn_platform_recommended.description: 以解锁设备的相同方式进行身份验证，无论是使用您的面容或指纹、密码还是其他方法。
 nds.webauthn_platform_recommended.heading: 设置通行密钥以更安全地登录
 nds.webauthn_platform_recommended.info_html: 通行密钥%{phishing_resistant_html}，而且我们不会存储任何面容或指纹记录，因此您的信息会保持私密。
 nds.webauthn_platform_recommended.phishing_resistant: 可防范网络钓鱼
+nds.webauthn_setup.platform_heading: 添加通行密钥
+nds.webauthn_verification.platform_button: 使用通行密钥
+nds.webauthn_verification.platform_error_heading: 通行密钥验证不成功
+nds.webauthn_verification.platform_heading: 使用您的通行密钥
+nds.webauthn_verification.platform_intro: 以解锁设备的相同方式进行身份验证，无论是使用您的面容或指纹、密码还是其他方法。
+nds.webauthn_verification.roaming_error_heading: 检测安全密钥时出现问题
+nds.webauthn_verification.roaming_intro: 使用与您账户关联的安全密钥。
 notices.account_reactivation: 好！你有个人密钥。
 notices.authenticated_successfully: 成功验证。
 notices.backup_codes_configured: 备用代码加到了你账户。
@@ -2036,17 +2104,13 @@ step_indicator.status.complete: 完成了
 step_indicator.status.current: 目前步骤
 step_indicator.status.not_complete: 未完成
 step_indicator.substep: 子步骤 %{current} / %{total}
-sts_consent.about_description: Use MyTravelGov to apply for, renew, or track a U.S. passport online
 sts_consent.about_heading: About
 sts_consent.allow_and_continue: Allow and continue
 sts_consent.cancel_and_return: Cancel and return to %{america_gov_name}
 sts_consent.content: '%{america_gov_name}’s Super Intelligence will do this task for you. It only uses the services you approve, and it doesn’t store your personal information.'
 sts_consent.heading: Let %{america_gov_name} act for you
-sts_consent.learn_more: Learn more about MyTravelGov
-sts_consent.permissions_description: See and change your passport applications. See your uploaded documents （but not change them）.
+sts_consent.learn_more: Learn more about
 sts_consent.permissions_heading: What %{america_gov_name} can do
-sts_consent.service_permission: Start and submit your passport renewal
-sts_consent.shared_information_description: Full name, date of birth, Social Security number, mailing address
 sts_consent.shared_information_heading: Information shared with %{america_gov_name}
 time.am: 上午
 time.formats.event_date: '%Y年%B%-d日'
@@ -2120,6 +2184,7 @@ titles.sign_up.completion_idv: 将您的信息连接到 %{sp}
 titles.sign_up.completion_new_attributes: '%{sp} 在要求新信息'
 titles.sign_up.completion_new_sp: 你现在正在首次登入
 titles.sign_up.completion_reverified_consent: 与 %{sp}分享你更新后的信息
+titles.sign_up.completion_stepped_down: 与 %{sp}共享您的信息
 titles.sign_up.confirmation: 继续登录
 titles.sts_consent: Let %{america_gov_name} act for you
 titles.totp_setup.new: 添加身份证实应用程序

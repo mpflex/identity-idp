@@ -84,24 +84,6 @@ export default function SelfieStep({
     setShowHelp(true);
   };
 
-  function TakeSelfieButton() {
-    return (
-      <div className="margin-y-5 ">
-        <SpinnerButton
-          spinOnClick={false}
-          onClick={() => {
-            setShowHelp(false);
-          }}
-          type="button"
-          isBig
-          isWide
-        >
-          {t('doc_auth.buttons.take_picture')}
-        </SpinnerButton>
-      </div>
-    );
-  }
-
   const defaultSideProps: DefaultSideProps = {
     registerField,
     onChange,
@@ -118,7 +100,21 @@ export default function SelfieStep({
         showHelp={showHelp}
         showSelfieHelp={showSelfieHelp}
       />
-      {showHelp && <TakeSelfieButton />}
+      {showHelp && (
+        <div className="margin-y-5 ">
+          <SpinnerButton
+            spinOnClick={false}
+            onClick={() => {
+              setShowHelp(false);
+            }}
+            type="button"
+            isBig
+            isWide
+          >
+            {t('doc_auth.buttons.take_picture')}
+          </SpinnerButton>
+        </div>
+      )}
       {!showHelp && isLastStep && <FormStepsButton.Submit />}
       {!showHelp && !isLastStep && <FormStepsButton.Continue />}
       <Cancel />

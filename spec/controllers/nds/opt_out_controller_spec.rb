@@ -2,25 +2,22 @@ require 'rails_helper'
 
 RSpec.describe NDS::OptOutController do
   describe '#create' do
-    let(:experiment) { AbTests::NDS_LOOK_AND_FEEL.experiment }
-    let(:discriminator) { controller.send(:nds_experiment_uuid) }
     let(:referer) { 'http://www.example.com/sign_up?source=agency' }
 
     before { request.env['HTTP_REFERER'] = referer }
 
-    it 'persists the opt_out assignment, updates the session, and redirects back' do
-      create(:ab_test_assignment, experiment:, discriminator:, bucket: 'nds')
-
+    it 'persists the opt-out in an httponly cookie and redirects back' do
       post :create
 
-      expect(AbTestAssignment.bucket(experiment:, discriminator:)).to eq(:opt_out)
-      expect(session[:nds_ab_test_bucket]).to eq('opt_out')
+      set_cookie = controller.send(:cookies).instance_variable_get(:@set_cookies)
+      expect(set_cookie['nds_layout'][:value]).to eq('opt_out')
+      expect(set_cookie['nds_layout'][:httponly]).to eq(true)
       expect(response).to redirect_to(referer)
     end
 
-    it 'logs the opt-out event with the previous bucket' do
-      session[:nds_ab_test_bucket] = 'nds'
+    it 'logs the opt-out event' do
       stub_analytics
+      allow(controller).to receive(:nds_layout?).and_return(true)
 
       post :create
 
@@ -28,14 +25,6 @@ RSpec.describe NDS::OptOutController do
         :nds_look_and_feel_opted_out,
         previous_bucket: 'nds',
       )
-    end
-
-    it 'creates the opt_out assignment when none exists' do
-      post :create
-
-      expect(AbTestAssignment.bucket(experiment:, discriminator:)).to eq(:opt_out)
-      expect(session[:nds_ab_test_bucket]).to eq('opt_out')
-      expect(response).to redirect_to(referer)
     end
 
     it 'clears the ui_test_bucket override cookie' do

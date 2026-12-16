@@ -38,7 +38,7 @@ es:
         Alerta de %{app_name}: Otra cuenta que usa su información personal ha iniciado sesión. Hemos restringido el acceso a estas cuentas. Se enviamos un correo electrónico con información sobre qué hacer a continuación.
     error:
       friendly_message:
-        daily_voice_limit_reached: No se pudo enviar su código de un solo uso porque superó el número máximo de llamadas en 24 horas a este número de teléfono. Puede solicitar un código por mensaje de texto o usar un número diferente para recibir una llamada telefónica.
+        daily_voice_limit_reached: No se pudo enviar su código de un solo uso porque superó el número máximo de llamadas en 24 horas a este número de teléfono. Puede solicitar un código por mensaje de texto o usar un número diferente para recibir una llamada telefónica.
         duplicate_endpoint: El número de teléfono ingresado no es válido.
         generic: No se pudo enviar su código de un solo uso.
         invalid_calling_area: No se admiten llamadas a ese número de teléfono. Intente enviar un SMS si tiene un teléfono compatible con SMS.

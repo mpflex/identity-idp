@@ -5,11 +5,33 @@
   "risk_rating": "trusted",
   "summary_risk_score": "-6",
   "tmx_risk_rating": "neutral",
+  "agent_type": "browser_computer",
+  "device_id": "redacted-exact-device-id",
+  "fuzzy_device_id": "WARNING! YOU SHOULD NEVER SEE THIS PII FIELD IN THE LOGS",
+  "input_ip_address": "192.0.2.1",
+  "proxy_ip": "192.0.2.2",
+  "proxy_ip_city": "example city",
+  "proxy_ip_isp": "example proxy isp",
+  "proxy_type": "hidden",
+  "true_ip": "198.51.100.1",
+  "true_ip_geo": "US",
+  "true_ip_isp": "example true ip isp",
+  "true_ip_organization": "example organization",
+  "true_ip_region": "example region",
   "first_name": "WARNING! YOU SHOULD NEVER SEE THIS PII FIELD IN THE LOGS",
   "tmx_summary_reason_code": [
     "Identity_Negative_History"
   ],
   "session_id": "super-cool-test-session-id",
   "account_lex_id": "super-cool-test-lex-id",
-  "fuzzy_device_id": "WARNING! YOU SHOULD NEVER SEE THIS PII FIELD IN THE LOGS"
+  "policy_details_api": {
+    "policy_detail_api": [
+      {
+        "type": "champion",
+        "smartlearning": {
+          "score": "-28"
+        }
+      }
+    ]
+  }
 }

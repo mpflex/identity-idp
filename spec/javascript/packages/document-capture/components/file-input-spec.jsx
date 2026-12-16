@@ -474,6 +474,27 @@ describe('document-capture/components/file-input', () => {
     expect(onError.callCount).to.equal(1);
   });
 
+  it('keeps invalid file type error cleared across re-renders after value changes', async () => {
+    const props = {
+      label: 'File',
+      accept: ['image/*'],
+      invalidTypeText: 'Invalid type',
+    };
+    const { getByLabelText, queryByText, rerender } = render(<FileInput {...props} />);
+
+    const invalidFile = new window.File(['hello'], 'demo.txt', { type: 'text/plain' });
+    await userEvent.upload(getByLabelText('File'), invalidFile, { applyAccept: false });
+    expect(queryByText('Invalid type')).to.be.ok();
+
+    // Value updates to a valid file -> error clears
+    rerender(<FileInput {...props} value={file} />);
+    expect(queryByText('Invalid type')).to.be.null();
+
+    // Subsequent re-render with the same value -> error should stay cleared
+    rerender(<FileInput {...props} value={file} />);
+    expect(queryByText('Invalid type')).to.be.null();
+  });
+
   it('shows an updated state', () => {
     const file2 = new window.File([file], 'file2.jpg');
 

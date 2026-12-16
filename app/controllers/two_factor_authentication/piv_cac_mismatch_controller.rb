@@ -4,6 +4,8 @@ module TwoFactorAuthentication
   class PivCacMismatchController < ApplicationController
     include TwoFactorAuthenticatable
 
+    before_action :confirm_user_is_not_suspended
+
     def show
       analytics.piv_cac_mismatch_visited(
         piv_cac_required: piv_cac_required?,

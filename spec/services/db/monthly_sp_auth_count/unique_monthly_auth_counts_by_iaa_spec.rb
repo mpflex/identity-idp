@@ -194,6 +194,77 @@ RSpec.describe Db::MonthlySpAuthCount::UniqueMonthlyAuthCountsByIaa do
       end
     end
 
+    [1, 2].each do |ial|
+      context "with delegated IAL#{ial} issuances" do
+        let(:user) { create(:user) }
+        let(:issuers) { ['actor-issuer'] }
+        let(:iaa) do
+          {
+            key: key,
+            start_date: Date.new(2020, 9, 1),
+            end_date: Date.new(2020, 10, 31),
+            issuers: issuers,
+          }
+        end
+        let(:actor_return_log) do
+          create(
+            :sp_return_log,
+            user:, issuer: 'actor-issuer', ial:, billable: true,
+            returned_at: Time.zone.local(2020, 9, 30, 12)
+          )
+        end
+
+        before do
+          2.times do
+            target_return_log = create(
+              :sp_return_log,
+              user:, issuer: 'target-issuer', ial:, billable: true,
+              returned_at: Time.zone.local(2020, 10, 1, 12)
+            )
+            create(
+              :delegated_issuance_log,
+              user:, actor_return_log:, target_return_log:,
+              issued_at: target_return_log.returned_at
+            )
+          end
+        end
+
+        it 'excludes the actor even when delegation occurs in a later month' do
+          expect(results).to eq([])
+        end
+
+        context 'when the IAA includes both actor and target' do
+          let(:issuers) { ['actor-issuer', 'target-issuer'] }
+
+          it 'counts target returns without duplicating unique users' do
+            expect(results).to contain_exactly(
+              include(
+                ial: ial, year_month: '202010', total_auth_count: 2,
+                unique_users: 1, new_unique_users: 1
+              ),
+              include(ial: :all, year_month: '202010', unique_users: 1),
+            )
+          end
+        end
+
+        it 'counts a later direct actor return as the first billable month' do
+          create(
+            :sp_return_log,
+            user:, issuer: 'actor-issuer', ial:, billable: true,
+            returned_at: Time.zone.local(2020, 10, 2)
+          )
+
+          expect(results).to contain_exactly(
+            include(
+              ial: ial, year_month: '202010', total_auth_count: 1,
+              unique_users: 1, new_unique_users: 1
+            ),
+            include(ial: :all, year_month: '202010', unique_users: 1),
+          )
+        end
+      end
+    end
+
     context 'with only partial month data' do
       let(:iaa_range) { Date.new(2020, 9, 15)..Date.new(2020, 9, 17) }
       let(:issuer) { 'issuer1' }

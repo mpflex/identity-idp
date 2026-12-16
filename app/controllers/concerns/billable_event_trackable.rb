@@ -26,6 +26,10 @@ module BillableEventTrackable
         current_user.active_profile&.verified_at : nil,
       profile_requested_issuer: ial_context.bill_for_ial_1_or_2 > 1 ?
         current_user.active_profile&.initiating_service_provider_issuer : nil,
+      profile_idv_level: ial_context.bill_for_ial_1_or_2 > 1 ?
+         current_user.active_profile&.idv_level : nil,
+      asserted_aal_acr:,
+      asserted_ial_acr:,
       returned_at: Time.zone.now,
     )
   rescue ActiveRecord::RecordNotUnique
@@ -64,6 +68,16 @@ module BillableEventTrackable
   # OIDC overrides this with the thumbprint a key-bound client named on the authorization request.
   # SAML has no key binding.
   def authorization_dpop_jkt
+    nil
+  end
+
+  # method is overwritten in the SamlIdpController and the OpenidConnect::AuthorizationController
+  def asserted_aal_acr
+    nil
+  end
+
+  # method is overwritten in the SamlIdpController and the OpenidConnect::AuthorizationController
+  def asserted_ial_acr
     nil
   end
 

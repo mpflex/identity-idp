@@ -12,10 +12,10 @@ class StsConsentForm
 
   attr_reader :consent_given
 
-  def initialize(user:, target_app:, actor_app:)
+  def initialize(user:, target_issuer:, actor_issuer:)
     @user = user
-    @target_app = target_app
-    @actor_app = actor_app
+    @target_issuer = target_issuer
+    @actor_issuer = actor_issuer
   end
 
   def submit(params)
@@ -34,7 +34,7 @@ class StsConsentForm
   private
 
   attr_accessor :success
-  attr_reader :user, :target_app, :actor_app
+  attr_reader :user, :target_issuer, :actor_issuer
 
   def validate_consent_given
     return if @consent_given
@@ -48,13 +48,13 @@ class StsConsentForm
 
   def process_successful_submission
     consent = UserConsentSts.active.find_by(
-      user: user, target_app: target_app, actor_app: actor_app,
+      user:, target_issuer:, actor_issuer:,
     )
     if consent
       # Refresh the consent timestamp so a previously expired consent becomes valid again.
       consent.update!(created_at: Time.zone.now)
     else
-      UserConsentSts.create!(user: user, target_app: target_app, actor_app: actor_app)
+      UserConsentSts.create!(user:, target_issuer:, actor_issuer:)
     end
   end
 end

@@ -92,7 +92,7 @@ class ServiceProvider < ApplicationRecord
   end
 
   def token_exchange_actor?
-    IdentityConfig.store.token_exchange_allowed_broker_issuers.include?(issuer)
+    IdentityConfig.store.token_exchange_allowed_actor_issuers.include?(issuer)
   end
 
   def token_exchange_target?

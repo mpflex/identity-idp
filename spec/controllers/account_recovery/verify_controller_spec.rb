@@ -16,8 +16,6 @@ RSpec.describe AccountRecovery::VerifyController do
 
   before do
     allow(IdentityConfig.store).to receive(:account_recovery_v2_enabled).and_return(true)
-    allow(controller).to receive(:ab_test_bucket)
-      .with(:NDS_LOOK_AND_FEEL, any_args).and_return(:default)
     @request.env['devise.mapping'] = Devise.mappings[:user]
   end
 

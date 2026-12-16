@@ -147,17 +147,17 @@ RSpec.describe OpenidConnectTokenForm do
     end
 
     context 'with a token exchange authorization code' do
-      let(:target_app) { 'passport-issuer' }
+      let(:target_issuer) { 'passport-issuer' }
       let(:scope) { 'token_exchange' }
       let(:resource) { 'https://passport.gov' }
       let(:handoff_code) { identity&.session_uuid }
 
       before do
         allow(IdentityConfig.store).to receive(:token_exchange_enabled).and_return(true)
-        allow(IdentityConfig.store).to receive(:token_exchange_allowed_broker_issuers)
+        allow(IdentityConfig.store).to receive(:token_exchange_allowed_actor_issuers)
           .and_return([client_id])
         allow(IdentityConfig.store).to receive(:token_exchange_allowed_targets)
-          .and_return([{ issuer: target_app, scope: 'passport', resource: }])
+          .and_return([{ issuer: target_issuer, scope: 'passport', resource: }])
         TokenExchange::ActorHandoff.store(
           code: handoff_code,
           actor_return_log_id: nil,
@@ -185,7 +185,7 @@ RSpec.describe OpenidConnectTokenForm do
 
       context 'when the user has consented to the target app' do
         before do
-          create(:user_consent_sts, user:, target_app:, actor_app: client_id)
+          create(:user_consent_sts, user:, target_issuer:, actor_issuer: client_id)
         end
 
         it 'is valid' do
@@ -195,7 +195,7 @@ RSpec.describe OpenidConnectTokenForm do
 
       context 'when the actor application is not authorized' do
         before do
-          allow(IdentityConfig.store).to receive(:token_exchange_allowed_broker_issuers)
+          allow(IdentityConfig.store).to receive(:token_exchange_allowed_actor_issuers)
             .and_return([])
         end
 
@@ -223,7 +223,7 @@ RSpec.describe OpenidConnectTokenForm do
     context 'with the token exchange enabled and a client that is not a delegation actor' do
       before do
         allow(IdentityConfig.store).to receive(:token_exchange_enabled).and_return(true)
-        allow(IdentityConfig.store).to receive(:token_exchange_allowed_broker_issuers)
+        allow(IdentityConfig.store).to receive(:token_exchange_allowed_actor_issuers)
           .and_return(['some-other-actor'])
         allow(IdentityConfig.store).to receive(:token_exchange_allowed_targets)
           .and_return([{ issuer: 'passport-issuer',
@@ -563,6 +563,33 @@ RSpec.describe OpenidConnectTokenForm do
 
       before { service_provider.update!(pkce: false) }
 
+      context 'when the partner is on the exclusion list' do
+        let(:code_verifier) { nil }
+        let(:code_challenge) { Digest::SHA256.urlsafe_base64digest('a' * 43) }
+
+        before do
+          allow(IdentityConfig.store).to receive(
+            :openid_connect_private_key_jwt_pkce_enabled,
+          ).and_return(true)
+          allow(IdentityConfig.store).to receive(
+            :openid_connect_private_key_jwt_pkce_excluded_issuers,
+          ).and_return([client_id])
+        end
+
+        it 'still requires the verifier for the previously protected code' do
+          expect(valid?).to eq(false)
+          expect(form.errors[:code_verifier]).to be_present
+        end
+
+        context 'with a legacy code issued while excluded' do
+          let(:private_key_jwt_pkce) { false }
+
+          it 'allows JWT authentication without a verifier' do
+            expect(valid?).to eq(true)
+          end
+        end
+      end
+
       it 'requires both proofs and succeeds even with admission disabled' do
         expect(IdentityConfig.store.openid_connect_private_key_jwt_pkce_enabled).to eq(false)
         expect(valid?).to eq(true)
@@ -785,15 +812,15 @@ RSpec.describe OpenidConnectTokenForm do
 
         before do
           allow(IdentityConfig.store).to receive(:token_exchange_enabled).and_return(true)
-          allow(IdentityConfig.store).to receive(:token_exchange_allowed_broker_issuers)
+          allow(IdentityConfig.store).to receive(:token_exchange_allowed_actor_issuers)
             .and_return([service_provider.issuer])
           allow(IdentityConfig.store).to receive(:token_exchange_allowed_targets)
             .and_return([{ issuer: 'records-issuer',
                            scope: 'records',
                            resource: }])
           create(
-            :user_consent_sts, user:, target_app: 'records-issuer',
-                               actor_app: service_provider.issuer
+            :user_consent_sts, user:, target_issuer: 'records-issuer',
+                               actor_issuer: service_provider.issuer
           )
         end
 
@@ -1015,26 +1042,28 @@ RSpec.describe OpenidConnectTokenForm do
     end
 
     context 'with a token exchange authorization code' do
-      let(:target_app) { 'passport-issuer' }
+      let(:target_issuer) { 'passport-issuer' }
       let(:resource) { 'https://passport.gov' }
       let(:scope) { 'openid token_exchange' }
 
       before do
         identity.update!(ial: 2)
         allow(IdentityConfig.store).to receive(:token_exchange_enabled).and_return(true)
-        allow(IdentityConfig.store).to receive(:token_exchange_allowed_broker_issuers)
+        allow(IdentityConfig.store).to receive(:token_exchange_allowed_actor_issuers)
           .and_return([client_id])
         allow(IdentityConfig.store).to receive(:token_exchange_subject_token_expires_in)
           .and_return(600)
         allow(IdentityConfig.store).to receive(:token_exchange_allowed_targets)
-          .and_return([{ issuer: target_app, scope: 'passport', resource: 'https://passport.gov' }])
+          .and_return([{ issuer: target_issuer,
+                         scope: 'passport',
+                         resource: 'https://passport.gov' }])
         TokenExchange::ActorHandoff.store(
           code:,
           actor_return_log_id: 123,
           resource:,
           expires_in: IdentityConfig.store.openid_connect_authorization_code_expiration_seconds,
         )
-        create(:user_consent_sts, user:, target_app:, actor_app: client_id)
+        create(:user_consent_sts, user:, target_issuer:, actor_issuer: client_id)
       end
 
       it 'returns a subject token response' do
@@ -1068,7 +1097,7 @@ RSpec.describe OpenidConnectTokenForm do
 
       context 'when the service provider is not an allowlisted actor' do
         before do
-          allow(IdentityConfig.store).to receive(:token_exchange_allowed_broker_issuers)
+          allow(IdentityConfig.store).to receive(:token_exchange_allowed_actor_issuers)
             .and_return(['some-other-issuer'])
         end
 

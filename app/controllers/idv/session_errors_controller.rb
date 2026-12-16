@@ -10,6 +10,7 @@ module Idv
     before_action :confirm_idv_session_step_needed
     before_action :set_try_again_path, only: [:warning, :exception, :state_id_warning]
     before_action :ignore_form_step_wait_requests
+    before_action :set_passport, only: [:warning, :failure]
 
     def exception
       log_event
@@ -77,6 +78,17 @@ module Idv
     def confirm_idv_session_step_needed
       return unless user_fully_authenticated?
       redirect_to idv_phone_url if idv_session.verify_info_step_complete?
+    end
+
+    # The passport copy applies when the user chose a passport book, either for online document
+    # capture or for an in-person enrollment. ssn_failure also renders the failure template and
+    # keeps the generic copy, so it is not included above. Hybrid and doc-capture-only visitors
+    # have no IdV session, so only signed-in users are checked for the online choice.
+    def set_passport
+      @passport = !!(
+        (user_fully_authenticated? && document_capture_session&.passport_book_requested?) ||
+        current_user&.establishing_in_person_enrollment&.passport_book?
+      )
     end
 
     def ignore_form_step_wait_requests

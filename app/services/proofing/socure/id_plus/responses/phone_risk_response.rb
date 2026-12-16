@@ -30,12 +30,16 @@ module Proofing
           end
 
           def successful?
-            name_correlation_successful? && phonerisk_successful? && !has_autofail_reason_codes?
+            phone_verified? && !has_autofail_reason_codes?
           end
 
           def dual_vendor_check_eligible?
             has_name_verification_error_reason_codes? &&
               !has_additional_verification_error_reason_codes?
+          end
+
+          def phone_verified?
+            name_correlation_successful? && phonerisk_successful?
           end
 
           private

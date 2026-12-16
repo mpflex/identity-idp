@@ -67,15 +67,13 @@ module UspsInPersonProofing
         IPPAssuranceLevel: '1.5',
       }
 
-      if IdentityConfig.store.usps_opt_in_ipp_applicant_with_document_data
-        doc_info = {
+      if IdentityConfig.store.usps_opt_in_ipp_applicant_with_document_data &&
+         applicant.has_standard_document_expiration_date?
+        request_body[:docInfo] = [{
           docType: applicant.document_type,
           docNumber: applicant.document_number.to_s.gsub(/[^a-zA-Z0-9]/, ''),
-        }
-        if applicant.has_standard_document_expiration_date?
-          doc_info[:docExpiration] = applicant.document_expiration_date
-        end
-        request_body[:docInfo] = [doc_info]
+          docExpiration: applicant.document_expiration_date,
+        }]
       end
 
       if is_enhanced_ipp

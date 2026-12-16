@@ -80,6 +80,10 @@ module Idv
         !!resolution&.dig(:context, :stages, :phone_precheck, :success)
       end
 
+      def phone_verified?
+        !!resolution&.dig(:context, :stages, :phone_precheck, :phone_verified)
+      end
+
       # This hash includes the values that should be merged into the idv_session in order to
       # populate proofing components in the event logs.
       #

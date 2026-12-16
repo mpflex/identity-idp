@@ -2,6 +2,7 @@ require 'rails_helper'
 
 RSpec.feature 'SP return logs' do
   include SamlAuthHelper
+  include OidcAuthHelper
 
   it 'updates user id after user authenticates so we can track any user back to issuer', :email do
     user = create(:user, :with_phone)
@@ -131,6 +132,45 @@ RSpec.feature 'SP return logs' do
 
       expect(SpReturnLog.count).to eq(4)
       expect(SpReturnLog.last.issuer).to eq 'http://localhost:3000'
+    end
+  end
+
+  context 'when returning to an SP with prompt=login after visiting another SP' do
+    # Regression test for the SP handoff bounce misattribution. Returning to an
+    # SP with prompt=login forces re-authentication, which is the only path that
+    # runs the handoff bounce check. Before the fix, the previous SP's handoff
+    # timestamp was still in the session and within the bounce window, so this
+    # legitimate return was treated as a bounce: the request was redirected to
+    # /bounced, no new SP Return log was created, and the event was misattributed
+    # to the previous SP.
+    it 'logs the return against the correct SP rather than bouncing' do
+      user = create(:user, :with_phone)
+
+      visit_idp_from_ial1_oidc_sp(prompt: 'login', client_id: OidcAuthHelper::OIDC_ISSUER)
+      fill_in_credentials_and_submit(user.email, user.password)
+      click_button t('forms.buttons.submit.default')
+      fill_in 'code', with: user.reload.direct_otp
+      click_button t('forms.buttons.submit.default')
+      click_agree_and_continue
+      expect(SpReturnLog.count).to eq(1)
+      expect(SpReturnLog.last.issuer).to eq 'urn:gov:gsa:openidconnect:sp:server'
+
+      visit_idp_from_ial1_oidc_sp
+      click_agree_and_continue
+      expect(SpReturnLog.count).to eq(2)
+      expect(SpReturnLog.last.issuer).to eq 'urn:gov:gsa:openidconnect:sp:server_ial1'
+
+      # Return to the first SP with prompt=login. This forces a re-authentication
+      # rather than a silent return, so the user signs in again before the
+      # handoff is logged.
+      visit_idp_from_ial1_oidc_sp(prompt: 'login', client_id: OidcAuthHelper::OIDC_ISSUER)
+      expect(page).to_not have_current_path(bounced_path)
+      fill_in_credentials_and_submit(user.email, user.password)
+      fill_in 'code', with: user.reload.direct_otp
+      click_button t('forms.buttons.submit.default')
+
+      expect(SpReturnLog.count).to eq(3)
+      expect(SpReturnLog.last.issuer).to eq 'urn:gov:gsa:openidconnect:sp:server'
     end
   end
 end

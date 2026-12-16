@@ -4,7 +4,7 @@ class CreateUserConsentSts < ActiveRecord::Migration[8.1]
                  comment: 'Records of user consent for STS token exchange flows' do |t|
       t.references :user, null: false, foreign_key: true, comment: 'sensitive=false'
       t.string :target_app, null: false,
-                            comment: 'Issuer of the broker SP the user consented to sensitive=false'
+                            comment: 'Issuer of the actor SP the user consented to sensitive=false'
       t.datetime :created_at, null: false, comment: 'sensitive=false'
       t.datetime :updated_at, null: false, comment: 'sensitive=false'
 

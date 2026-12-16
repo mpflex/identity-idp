@@ -34,12 +34,17 @@ class ApplicationController < ActionController::Base
   prepend_before_action :set_session_start_value_if_nil
   prepend_before_action :show_flash_with_redirect_if_session_timeout
   prepend_before_action :set_locale
-  before_action :nds_experiment_uuid
   before_action :disable_caching
   before_action :cache_issuer_in_cookie
   after_action :store_web_locale_in_session
 
   layout :resolve_layout
+
+  # Signed-in account dashboard pages render in the NDS account shell for the NDS bucket,
+  # and in their legacy layout otherwise.
+  def self.account_shell_layout(legacy_layout)
+    layout -> { nds_layout? ? 'nds/account_side_nav' : legacy_layout }
+  end
 
   def set_session_start_value_if_nil
     return if @skip_session_expiration || @skip_session_load
@@ -49,7 +54,7 @@ class ApplicationController < ActionController::Base
   def nds_layout?
     return @nds_layout if defined?(@nds_layout)
 
-    @nds_layout = resolve_nds_bucket
+    @nds_layout = resolve_nds_layout
   end
 
   # for lograge
@@ -165,20 +170,12 @@ class ApplicationController < ActionController::Base
     nds_layout? ? 'nds/application' : 'application'
   end
 
-  def resolve_nds_bucket
-    session[:nds_ab_test_bucket] ||= ab_test_bucket(:NDS_LOOK_AND_FEEL, request:)&.to_s
-    nds_bucket = session[:nds_ab_test_bucket]
+  def resolve_nds_layout
+    return false if cookies[:nds_layout] == 'opt_out'
 
-    return false if nds_bucket == AbTestAssignment::OPT_OUT_BUCKET
+    remember_nds_layout_for_allowed_sp
 
     if IdentityConfig.store.ui_test_bucket_params_enabled
-      # Feature flag enabled override:
-      # ?ui_test_bucket=nds|legacy selects the bucket and persists
-      # it in an httponly cookie so it sticks across navigation without
-      # re-appending the param;
-      # ?ui_test_bucket=clear clears out the cookie.
-      # This is only an override in front of the real A/B assignment (it does not change the
-      # user's actual experiment bucket), so it cannot desync experiment traffic.
       case params[:ui_test_bucket]
       when 'nds', 'legacy'
         cookies[:ui_test_bucket] = { value: params[:ui_test_bucket], httponly: true }
@@ -192,7 +189,16 @@ class ApplicationController < ActionController::Base
       return false if cookies[:ui_test_bucket] == 'legacy'
     end
 
-    nds_bucket == 'nds'
+    cookies[:nds_layout] == 'nds'
+  end
+
+  def remember_nds_layout_for_allowed_sp
+    return if cookies[:nds_layout] == 'nds'
+
+    allowed_issuers = IdentityConfig.store.nds_look_and_feel_allowed_sp_issuers
+    return unless allowed_issuers.include?(current_sp&.issuer)
+
+    cookies.permanent[:nds_layout] = { value: 'nds', httponly: true }
   end
 
   def attempts_api_enabled_for_session?
@@ -605,8 +611,9 @@ class ApplicationController < ActionController::Base
            layout: false, status: :service_unavailable, formats: :html
   end
 
+  # Templates rendered here must handle nds_layout?.
   def render_full_width(template, **opts)
-    render template, **opts, layout: 'application'
+    render template, **opts, layout: resolve_layout
   end
 
   def analytics_exception_info(exception)
@@ -648,22 +655,13 @@ class ApplicationController < ActionController::Base
     redirect_to banned_user_url
   end
 
-  def handle_suspended_user
-    return unless user_signed_in?
-    return unless current_user&.suspended?
-    return if request.path == user_please_call_path
-
-    redirect_to user_please_call_url
+  def confirm_user_is_not_suspended
+    redirect_to user_please_call_url if current_user&.suspended?
   end
 
   def confirm_password_change_not_required
     return unless session[:redirect_to_change_password]
 
     redirect_to manage_password_url
-  end
-
-  def nds_experiment_uuid
-    @nds_experiment_uuid ||= cookies[:nds_experiment_uuid].presence ||
-                             cookies.permanent[:nds_experiment_uuid] = SecureRandom.uuid
   end
 end

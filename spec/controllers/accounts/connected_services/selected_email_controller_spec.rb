@@ -97,6 +97,33 @@ RSpec.describe Accounts::ConnectedServices::SelectedEmailController do
       expect(flash[:email_updated_identity_id]).to eq(identity.id)
     end
 
+    context 'when the selected email is already the shared email' do
+      before { identity.reload.update!(email_address_id: selected_email_id) }
+
+      it 'redirects to connected accounts path with the updated flash message' do
+        expect(response).to redirect_to(account_connected_services_path)
+        expect(flash[:email_updated_identity_id]).to eq(identity.id)
+      end
+
+      context 'with the NDS layout' do
+        before { allow(controller).to receive(:nds_layout?).and_return(true) }
+
+        it 'redirects to connected accounts path without the updated flash message' do
+          expect(response).to redirect_to(account_connected_services_path)
+          expect(flash[:email_updated_identity_id]).to be_nil
+        end
+      end
+    end
+
+    context 'with the NDS layout' do
+      before { allow(controller).to receive(:nds_layout?).and_return(true) }
+
+      it 'redirects to connected accounts path with the updated flash message' do
+        expect(response).to redirect_to(account_connected_services_path)
+        expect(flash[:email_updated_identity_id]).to eq(identity.id)
+      end
+    end
+
     it 'logs analytics event' do
       stub_analytics
 

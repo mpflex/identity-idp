@@ -6,6 +6,7 @@ module TwoFactorAuthentication
     include PivCacConcern
     include NewDeviceConcern
 
+    before_action :confirm_user_is_not_suspended
     before_action :confirm_piv_cac_enabled, only: :show
     before_action :reset_attempt_count_if_user_no_longer_locked_out, only: :show
 

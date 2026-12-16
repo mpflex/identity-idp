@@ -8,7 +8,7 @@ class AccountsController < ApplicationController
   before_action :confirm_password_change_not_required
   before_action :allow_veteran_status_form_action, only: :show
 
-  layout 'account_side_nav'
+  account_shell_layout 'account_side_nav'
 
   def show
     analytics.account_visit
@@ -36,7 +36,7 @@ class AccountsController < ApplicationController
     # This route sends a user through reauthentication and returns them to the account page, since
     # some actions within the account dashboard require a fresh reauthentication (e.g. managing an
     # MFA method or viewing verified profile information).
-    user_session[:stored_location] = account_url(params.permit(:manage_authenticator))
+    user_session[:stored_location] = reauthentication_return_url
     user_session[:context] = 'reauthentication'
 
     redirect_to login_two_factor_options_path
@@ -44,8 +44,16 @@ class AccountsController < ApplicationController
 
   private
 
-  def confirm_user_is_not_suspended
-    redirect_to user_please_call_url if current_user.suspended?
+  # The NDS Security tab manages authenticators in place, so it asks to come back to itself
+  # (with that authenticator's editor open) rather than to the account page. Legacy always
+  # returns to the account page.
+  def reauthentication_return_url
+    url_params = params.permit(:manage_authenticator)
+    if nds_layout? && params[:return_to] == 'two_factor_authentication'
+      account_two_factor_authentication_url(url_params)
+    else
+      account_url(url_params)
+    end
   end
 
   def delete_session_timeout_flash_if_present

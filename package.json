@@ -11,7 +11,7 @@
     "app/javascript/packages/*"
   ],
   "scripts": {
-    "postinstall": "npm run postinstall --workspace=@18f/identity-analytics",
+    "postinstall": "npm run postinstall --workspace=@18f/identity-analytics && (npx --no-install patch-package || true)",
     "typecheck": "tsc",
     "lint": "eslint .",
     "lint:css": "stylelint 'app/assets/stylesheets/**/*.scss' 'app/javascript/**/*.scss' 'app/components/*.scss'",
@@ -54,6 +54,8 @@
   },
   "devDependencies": {
     "@babel/cli": "^7.22.15",
+    "@eslint/compat": "^2.1.1",
+    "@eslint/js": "^10.0.1",
     "@redocly/cli": "^2.51.2",
     "@testing-library/dom": "^8.18.1",
     "@testing-library/react": "^11.2.2",
@@ -71,26 +73,27 @@
     "@types/sinon": "^10.0.13",
     "@types/sinon-chai": "^3.2.8",
     "@types/zxcvbn": "^4.4.4",
-    "@typescript-eslint/eslint-plugin": "^8.0.0",
-    "@typescript-eslint/parser": "^8.0.0",
+    "@typescript-eslint/eslint-plugin": "^8.74.0",
+    "@typescript-eslint/parser": "^8.74.0",
     "chai": "^4.3.10",
     "chai-as-promised": "^7.1.1",
     "clipboard-polyfill": "^4.1.1",
     "dirty-chai": "^2.0.1",
     "dom-accessibility-api": "^0.5.14",
-    "eslint": "^8.57.1",
+    "eslint": "^10.16.0",
     "eslint-plugin-import": "^2.32.0",
     "eslint-plugin-jsx-a11y": "^6.10.2",
     "eslint-plugin-mocha": "^10.5.0",
     "eslint-plugin-prettier": "^5.5.7",
     "eslint-plugin-react": "^7.37.5",
-    "eslint-plugin-react-hooks": "^4.6.2",
-    "eslint-plugin-testing-library": "^6.5.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-testing-library": "^7.16.3",
     "jsdom": "^25.0.1",
     "json-schema-to-ts": "^3.1.1",
     "mocha": "^11.7.0",
     "mq-polyfill": "^1.1.8",
     "msw": "^2.6.5",
+    "patch-package": "^8.0.1",
     "prettier": "^3.1.0",
     "quibble": "^0.9.1",
     "react-test-renderer": "^17.0.2",
@@ -115,13 +118,7 @@
   },
   "overrides": {
     "glob": "^14.0.3",
-    "eslint": {
-      "file-entry-cache": {
-        "flat-cache": {
-          "rimraf": "^6.1.4"
-        }
-      }
-    },
+    "eslint": "$eslint",
     "@babel/plugin-transform-modules-systemjs": "7.29.4",
     "fast-uri": "^3.1.6",
     "fast-xml-builder": "1.1.9",
@@ -133,8 +130,11 @@
     "undici": "6.28.0",
     "@faker-js/faker": "10.5.0",
     "dompurify": "3.4.13",
+    "mocha": {
+      "minimatch": "11.0.12"
+    },
     "@typescript-eslint/typescript-estree": {
-      "minimatch": "^11.0.1"
+      "minimatch": "11.0.12"
     }
   }
 }

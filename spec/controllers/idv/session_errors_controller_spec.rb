@@ -123,6 +123,58 @@ RSpec.describe Idv::SessionErrorsController do
     end
   end
 
+  shared_examples_for 'an idv session errors action that assigns passport' do
+    let(:user) { create(:user, :fully_registered) }
+
+    it 'is false when the user did not choose a passport' do
+      get action
+
+      expect(assigns(:passport)).to eq(false)
+    end
+
+    context 'when the user requested a passport book for online document capture' do
+      before do
+        document_capture_session = create(:document_capture_session, :passport_requested, user:)
+        controller.idv_session.document_capture_session_uuid = document_capture_session.uuid
+      end
+
+      it 'is true' do
+        get action
+
+        expect(assigns(:passport)).to eq(true)
+      end
+    end
+
+    context 'when the user requested a state ID for online document capture' do
+      before do
+        document_capture_session = create(
+          :document_capture_session,
+          user:,
+          document_type_requested: Idp::Constants::DocumentTypes::STATE_ID_CARD,
+        )
+        controller.idv_session.document_capture_session_uuid = document_capture_session.uuid
+      end
+
+      it 'is false' do
+        get action
+
+        expect(assigns(:passport)).to eq(false)
+      end
+    end
+
+    context 'when the establishing in-person enrollment is for a passport book' do
+      before do
+        create(:in_person_enrollment, :establishing, user:, document_type: :passport_book)
+      end
+
+      it 'is true' do
+        get action
+
+        expect(assigns(:passport)).to eq(true)
+      end
+    end
+  end
+
   let(:verify_info_step_complete) { false }
   let(:user) { nil }
 
@@ -163,6 +215,7 @@ RSpec.describe Idv::SessionErrorsController do
 
     it_behaves_like 'an idv session errors controller action'
     it_behaves_like 'non-authenticated idv session errors controller action'
+    it_behaves_like 'an idv session errors action that assigns passport'
 
     context 'with rate limit attempts' do
       let(:user) { create(:user) }
@@ -302,6 +355,7 @@ RSpec.describe Idv::SessionErrorsController do
 
     it_behaves_like 'an idv session errors controller action'
     it_behaves_like 'non-authenticated idv session errors controller action'
+    it_behaves_like 'an idv session errors action that assigns passport'
 
     context 'while rate limited' do
       let(:user) { create(:user) }
@@ -341,6 +395,21 @@ RSpec.describe Idv::SessionErrorsController do
     let(:template) { 'idv/session_errors/failure' }
 
     it_behaves_like 'an idv session errors controller action'
+
+    context 'when the user requested a passport book' do
+      let(:user) { create(:user, :fully_registered) }
+
+      before do
+        document_capture_session = create(:document_capture_session, :passport_requested, user:)
+        controller.idv_session.document_capture_session_uuid = document_capture_session.uuid
+      end
+
+      it 'does not assign passport, so the page keeps the generic copy' do
+        get action
+
+        expect(assigns(:passport)).to be_nil
+      end
+    end
 
     context 'while rate limited' do
       let(:user) { build(:user) }

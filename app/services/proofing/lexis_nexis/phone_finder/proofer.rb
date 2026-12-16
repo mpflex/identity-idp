@@ -24,6 +24,7 @@ module Proofing
             errors: {},
             exception: exception,
             vendor_name: 'lexisnexis:phone_finder',
+            phone_verified: false,
           )
         end
 
@@ -51,38 +52,45 @@ module Proofing
         end
 
         def build_result_from_response(verification_response)
+          status = verification_response.verification_status
+          errors = verification_response.verification_errors
+
           AddressResult.new(
-            success: successful?(verification_response),
-            errors: parse_verification_errors(verification_response),
+            success: phone_verified?(status) ||
+              bypass_errors?(errors),
+            errors: parse_errors(errors),
             exception: nil,
             vendor_name: 'lexisnexis:phone_finder',
             transaction_id: verification_response.conversation_id,
             reference: verification_response.reference,
             vendor_workflow: config.phone_finder_workflow,
+            phone_verified: phone_verified?(status),
           )
         end
 
-        def successful?(verification_response)
-          return true if verification_response.verification_status == 'passed'
-          return false unless config.bypasses_enabled
-
-          !has_name_verification_error?(verification_response) &&
-            only_bypassed_items_failed?(verification_response)
+        def phone_verified?(verification_status)
+          verification_status == 'passed'
         end
 
-        def has_name_verification_error?(response)
-          !!response
-            .verification_errors
+        def bypass_errors?(verification_errors)
+          return false unless config.bypasses_enabled
+
+          !has_name_error?(verification_errors) &&
+            only_bypassed_items_failed?(verification_errors)
+        end
+
+        def has_name_error?(verification_errors)
+          !!verification_errors
             .dig(:'PhoneFinder Checks', 'ProductReason', 'Description')
             &.match?(NOT_VERIFIED_TO_NAME)
         end
 
-        def only_bypassed_items_failed?(response)
-          return false unless response.verification_errors.dig(
+        def only_bypassed_items_failed?(verification_errors)
+          return false unless verification_errors.dig(
             :PhoneFinder, 'ProductStatus'
           ) == 'fail'
 
-          items = Array(response.verification_errors.dig(:PhoneFinder, 'Items'))
+          items = Array(verification_errors.dig(:PhoneFinder, 'Items'))
           failed_items = items.select { |item| item['ItemStatus'] == 'fail' }
 
           failed_items.any? && failed_items.all? do |item|
@@ -94,9 +102,9 @@ module Proofing
           IdentityConfig.store.idv_proofing_agent_lexisnexis_phone_finder_bypassed_items
         end
 
-        def parse_verification_errors(verification_response)
+        def parse_errors(verification_errors)
           errors = Hash.new { |h, k| h[k] = [] }
-          verification_response.verification_errors.each do |key, value|
+          verification_errors.each do |key, value|
             errors[key] << value
           end
           errors

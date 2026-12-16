@@ -518,9 +518,10 @@ RSpec.feature 'document capture step', :js, driver: :headless_chrome_mobile do
           expect(profile.active).to be(true)
           # mDL is a digital ID / "superior evidence" document type
           expect(profile.idv_level).to eq('unsupervised_with_digital_id')
-          expect(profile.proofing_components).to eq(
+          expect(profile.proofing_components).to match(
             'document_check' => 'socure',
             'document_type_received' => 'mobile_drivers_license',
+            'document_capture_session_uuid' => an_instance_of(String),
             'resolution_check' => 'ResolutionMock',
             'residential_resolution_check' => 'ResidentialAddressNotRequired',
             'address_check' => 'lexis_nexis_address',
@@ -534,6 +535,7 @@ RSpec.feature 'document capture step', :js, driver: :headless_chrome_mobile do
             dob: '2002-01-01',
             ssn: Idp::Constants::MOCK_IDV_APPLICANT_WITH_SSN[:ssn],
             phone: phone_number,
+            phone_verified: true,
             address1: '123 Example Street',
             address2: 'Baltimore MD 21201',
             city: 'Baltimore',

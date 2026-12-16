@@ -1062,6 +1062,7 @@ RSpec.describe Proofing::Resolution::ProgressiveProofer do
 
   describe '#state_id_address_plugin' do
     let(:proofing_vendor) { nil }
+    let(:applicant_pii) { { uuid: user.uuid }.merge(Idp::Constants::MOCK_IDV_APPLICANT_WITH_PHONE) }
 
     before do
       allow(progressive_proofer).to receive(:proofing_vendor).and_return(proofing_vendor)
@@ -1070,28 +1071,153 @@ RSpec.describe Proofing::Resolution::ProgressiveProofer do
     context 'when proofing_vendor is :instant_verify' do
       let(:proofing_vendor) { :instant_verify }
 
-      it 'returns StateIdAddressPlugin with an InstantVerify proofer' do
-        expect(progressive_proofer.state_id_address_plugin).to be_an_instance_of(
-          Proofing::Resolution::Plugins::StateIdAddressPlugin,
-        )
+      context 'when mdl bypasses are enabled' do
+        before do
+          allow(IdentityConfig.store)
+            .to receive(:idv_lexis_nexis_instant_verify_mdl_bypass_error_codes)
+            .and_return({ 'InstantVerifyCheck' => ['Unverified'] })
+        end
 
-        expect(progressive_proofer.state_id_address_plugin.proofer).to be_an_instance_of(
-          Proofing::LexisNexis::InstantVerify::Proofer,
-        )
+        context 'when the applicant is not mdl_bypasses_eligible' do
+          let(:plugin) do
+            progressive_proofer.state_id_address_plugin(mdl_bypasses_eligible: false)
+          end
+
+          it 'returns StateIdAddressPlugin with an InstantVerify proofer' do
+            expect(plugin)
+              .to be_an_instance_of(Proofing::Resolution::Plugins::StateIdAddressPlugin)
+
+            expect(plugin.proofer)
+              .to be_an_instance_of(Proofing::LexisNexis::InstantVerify::Proofer)
+          end
+        end
+
+        context 'when the applicant is mdl_bypasses_eligible' do
+          let(:plugin) do
+            progressive_proofer.state_id_address_plugin(mdl_bypasses_eligible: true)
+          end
+
+          it 'returns StateIdAddressPlugin with a mdl overridden InstantVerify proofer' do
+            expect(plugin)
+              .to be_an_instance_of(Proofing::Resolution::Plugins::StateIdAddressPlugin)
+
+            expect(plugin.proofer).to be_an_instance_of(
+              Proofing::LexisNexis::Decorators::InstantVerify::WithMdlBypasses,
+            )
+          end
+        end
+      end
+
+      context 'when mdl bypasses are disabled' do
+        before do
+          allow(IdentityConfig.store)
+            .to receive(:idv_lexis_nexis_instant_verify_mdl_bypass_error_codes).and_return({})
+        end
+
+        context 'when the applicant is not mdl_bypasses_eligible' do
+          let(:plugin) do
+            progressive_proofer.state_id_address_plugin(mdl_bypasses_eligible: false)
+          end
+
+          it 'returns StateIdAddressPlugin with an InstantVerify proofer' do
+            expect(plugin)
+              .to be_an_instance_of(Proofing::Resolution::Plugins::StateIdAddressPlugin)
+
+            expect(plugin.proofer)
+              .to be_an_instance_of(Proofing::LexisNexis::InstantVerify::Proofer)
+          end
+        end
+
+        context 'when the applicant is mdl_bypasses_eligible' do
+          let(:plugin) do
+            progressive_proofer.state_id_address_plugin(mdl_bypasses_eligible: true)
+          end
+
+          it 'returns StateIdAddressPlugin with an InstantVerify proofer' do
+            expect(plugin)
+              .to be_an_instance_of(Proofing::Resolution::Plugins::StateIdAddressPlugin)
+
+            expect(plugin.proofer)
+              .to be_an_instance_of(Proofing::LexisNexis::InstantVerify::Proofer)
+          end
+        end
       end
     end
 
     context 'when proofing_vendor is :instant_verify_ddp' do
       let(:proofing_vendor) { :instant_verify_ddp }
 
-      it 'returns StateIdAddressPlugin with an InstantVerify proofer' do
-        expect(progressive_proofer.state_id_address_plugin).to be_an_instance_of(
-          Proofing::Resolution::Plugins::StateIdAddressPlugin,
-        )
+      context 'when mdl bypasses are enabled' do
+        before do
+          allow(IdentityConfig.store)
+            .to receive(:idv_lexis_nexis_instant_verify_mdl_bypass_error_codes)
+            .and_return({ 'InstantVerifyCheck' => ['Unverified'] })
+        end
 
-        expect(progressive_proofer.state_id_address_plugin.proofer).to be_an_instance_of(
-          Proofing::LexisNexis::Ddp::Proofers::InstantVerifyProofer,
-        )
+        context 'when the applicant is not mdl_bypasses_eligible' do
+          let(:plugin) do
+            progressive_proofer.state_id_address_plugin(mdl_bypasses_eligible: false)
+          end
+
+          it 'returns StateIdAddressPlugin with an InstantVerify proofer' do
+            expect(plugin)
+              .to be_an_instance_of(Proofing::Resolution::Plugins::StateIdAddressPlugin)
+
+            expect(plugin.proofer)
+              .to be_an_instance_of(Proofing::LexisNexis::Ddp::Proofers::InstantVerifyProofer)
+          end
+        end
+
+        context 'when the applicant is mdl_bypasses_eligible' do
+          let(:plugin) do
+            progressive_proofer.state_id_address_plugin(mdl_bypasses_eligible: true)
+          end
+
+          it 'returns StateIdAddressPlugin with a mdl overridden InstantVerify proofer' do
+            expect(plugin)
+              .to be_an_instance_of(Proofing::Resolution::Plugins::StateIdAddressPlugin)
+
+            expect(plugin.proofer)
+              .to be_an_instance_of(
+                Proofing::LexisNexis::Decorators::InstantVerify::WithMdlBypasses,
+              )
+          end
+        end
+      end
+
+      context 'when mdl bypasses are disabled' do
+        before do
+          allow(IdentityConfig.store)
+            .to receive(:idv_lexis_nexis_instant_verify_mdl_bypass_error_codes).and_return({})
+        end
+
+        context 'when the applicant is not mdl_bypasses_eligible' do
+          let(:plugin) do
+            progressive_proofer.state_id_address_plugin(mdl_bypasses_eligible: false)
+          end
+
+          it 'returns StateIdAddressPlugin with an InstantVerify proofer' do
+            expect(plugin)
+              .to be_an_instance_of(Proofing::Resolution::Plugins::StateIdAddressPlugin)
+
+            expect(plugin.proofer)
+              .to be_an_instance_of(Proofing::LexisNexis::Ddp::Proofers::InstantVerifyProofer)
+          end
+        end
+
+        context 'when the applicant is mdl_bypasses_eligible' do
+          let(:plugin) do
+            progressive_proofer.state_id_address_plugin(mdl_bypasses_eligible: true)
+          end
+
+          it 'returns StateIdAddressPlugin with an InstantVerify proofer' do
+            expect(plugin)
+              .to be_an_instance_of(Proofing::Resolution::Plugins::StateIdAddressPlugin)
+
+            expect(plugin.proofer)
+              .to be_an_instance_of(Proofing::LexisNexis::Ddp::Proofers::InstantVerifyProofer)
+          end
+        end
       end
     end
 

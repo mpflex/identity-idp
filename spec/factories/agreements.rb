@@ -31,7 +31,7 @@ FactoryBot.define do
   end
 
   factory :integration_status, class: Agreements::IntegrationStatus do
-    name { Faker::Types.rb_string(words: 2) }
+    sequence(:name) { |n| "Integration status #{n}" }
     order { Faker::Types.rb_integer(to: 1_000_000) }
   end
 

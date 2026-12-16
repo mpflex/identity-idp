@@ -46,6 +46,10 @@ class SocureShadowModePhoneRiskJob < ApplicationJob
       socure_result: socure_result,
       phone_source: applicant[:phone_source],
       user_id: user.uuid,
+      pii_like_keypaths: [
+        [:phone_result, :phone_verified],
+        [:socure_result, :phone_verified],
+      ],
     )
   end
 

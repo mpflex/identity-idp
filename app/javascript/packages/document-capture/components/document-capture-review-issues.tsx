@@ -47,18 +47,14 @@ function DocumentCaptureReviewIssues({
     onError,
   };
 
-  function ReviewDocumentImagesSubheader() {
-    const heading = idIsPassport
-      ? t('doc_auth.headings.passport_capture')
-      : t('doc_auth.headings.document_capture');
-
-    return <h2>{heading}</h2>;
-  }
+  const reviewImagesHeading = idIsPassport
+    ? t('doc_auth.headings.passport_capture')
+    : t('doc_auth.headings.document_capture');
 
   return (
     <>
       <PageHeading>{pageHeading}</PageHeading>
-      {isSelfieCaptureEnabled && <ReviewDocumentImagesSubheader />}
+      {isSelfieCaptureEnabled && <h2>{reviewImagesHeading}</h2>}
       <GeneralError
         unknownFieldErrors={unknownFieldErrors}
         isFailedDocType={isFailedDocType}

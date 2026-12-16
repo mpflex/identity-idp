@@ -210,6 +210,7 @@ RSpec.describe Idv::OtpVerificationController do
         code_matches: true,
         otp_delivery_preference: :sms,
         second_factor_attempts_count: 0,
+        proofing_components: { document_type_received: 'drivers_license' },
       )
     end
   end

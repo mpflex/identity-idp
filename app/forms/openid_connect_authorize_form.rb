@@ -177,7 +177,11 @@ class OpenidConnectAuthorizeForm
   end
 
   def private_key_jwt_pkce_enabled?
-    IdentityConfig.store.openid_connect_private_key_jwt_pkce_enabled && private_key_jwt_sp?
+    return false unless IdentityConfig.store.openid_connect_private_key_jwt_pkce_enabled
+    return false unless private_key_jwt_sp?
+
+    IdentityConfig.store.openid_connect_private_key_jwt_pkce_excluded_issuers
+      .exclude?(client_id)
   end
 
   def pkce_parameters_provided?

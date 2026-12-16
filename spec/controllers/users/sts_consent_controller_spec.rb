@@ -6,15 +6,32 @@ RSpec.describe Users::StsConsentController do
   let(:issuer) { sp.issuer }
   let(:sp_request_url) { 'http://example.com/request/url' }
   let(:sp_request_id) { '123abc' }
-  let(:target_app) { 'passport-issuer' }
-  let(:actor_app) { 'urn:gov:gsa:openidconnect:sp:broker' }
+  let(:target_issuer) { 'passport-issuer' }
+  let(:actor_issuer) { 'urn:gov:gsa:openidconnect:sp:actor' }
+  let(:resource) { 'https://state.example.gov/api/receive-token' }
+  let(:other_resource) { 'https://state.example.gov/api/other-token' }
+  let(:target_config) do
+    {
+      issuer: target_issuer,
+      resource:,
+      consent_i18n_key: 'state_passport',
+    }
+  end
+  let(:other_target_config) do
+    {
+      issuer: target_issuer,
+      resource: other_resource,
+      consent_i18n_key: 'other',
+    }
+  end
   let(:sp_session) do
     {
       issuer: issuer,
       request_url: sp_request_url,
       request_id: sp_request_id,
-      sts_target_app: target_app,
-      sts_actor_app: actor_app,
+      sts_target_issuer: target_issuer,
+      sts_actor_issuer: actor_issuer,
+      sts_resource: resource,
     }
   end
   let(:token_exchange_enabled) { true }
@@ -22,33 +39,45 @@ RSpec.describe Users::StsConsentController do
   before do
     allow(IdentityConfig.store).to receive(:token_exchange_enabled)
       .and_return(token_exchange_enabled)
+    allow(IdentityConfig.store).to receive(:token_exchange_allowed_targets)
+      .and_return([other_target_config, target_config])
     stub_analytics
     stub_sign_in(user)
     controller.session[:sp] = sp_session
   end
 
   describe '#new' do
+    before { get :new, params: { resource: } }
     it 'renders for a signed in user with an SP in session' do
-      get :new
-
       expect(response).to render_template(:new)
       expect(@analytics).to have_logged_event(:sts_consent_visited)
     end
 
-    it 'redirects for a user without an SP request url' do
-      controller.session[:sp] = {}
+    context 'when there is no STS resource in the sp session' do
+      let(:resource) { nil }
+      it 'redirects for a user without an STS resource' do
+        expect(response).to redirect_to(account_url)
+      end
+    end
 
-      get :new
+    context 'when there the STS resource is a blank string' do
+      let(:resource) { '' }
+      it 'redirects redirects to the account view' do
+        expect(response).to redirect_to(account_url)
+      end
+    end
 
-      expect(response).to redirect_to(account_url)
+    context 'for a user without an sp request' do
+      let(:sp_session) { {} }
+      it 'redirects to the account view' do
+        expect(response).to redirect_to(account_url)
+      end
     end
 
     context 'when token exchange is disabled' do
       let(:token_exchange_enabled) { false }
 
       it 'redirects to the account page' do
-        get :new
-
         expect(response).to redirect_to(account_url)
       end
     end
@@ -63,8 +92,8 @@ RSpec.describe Users::StsConsentController do
 
         consent = UserConsentSts.last
         expect(consent.user).to eq(user)
-        expect(consent.target_app).to eq(target_app)
-        expect(consent.actor_app).to eq(actor_app)
+        expect(consent.target_issuer).to eq(target_issuer)
+        expect(consent.actor_issuer).to eq(actor_issuer)
 
         expect(response).to redirect_to(sp_request_url)
         expect(@analytics).to have_logged_event(
@@ -101,9 +130,8 @@ RSpec.describe Users::StsConsentController do
   end
 
   describe '#cancel' do
+    before { get :cancel }
     it 'redirects to the service provider and logs analytics' do
-      get :cancel
-
       expect(response).to redirect_to(sp.return_to_sp_url)
       expect(@analytics).to have_logged_event(
         :sts_consent_cancelled,
@@ -111,20 +139,17 @@ RSpec.describe Users::StsConsentController do
       )
     end
 
-    it 'redirects for a user without an SP request url' do
-      controller.session[:sp] = {}
-
-      get :cancel
-
-      expect(response).to redirect_to(account_url)
+    context 'when there is no sp_session' do
+      let(:sp_session) { {} }
+      it 'redirects for a user without an SP request url' do
+        expect(response).to redirect_to(account_url)
+      end
     end
 
     context 'when token exchange is disabled' do
       let(:token_exchange_enabled) { false }
 
       it 'redirects to the account page' do
-        get :cancel
-
         expect(response).to redirect_to(account_url)
       end
     end

@@ -2,14 +2,18 @@ require 'rails_helper'
 
 RSpec.describe 'users/sts_consent/new.html.erb' do
   let(:user) { build_stubbed(:user, :fully_registered) }
-  let(:target_app) { 'urn:gov:gsa:openidconnect:sp:broker' }
+  let(:target_issuer) { 'urn:gov:gsa:openidconnect:sp:target' }
   let(:nds_layout) { false }
-  let(:actor_app) { 'urn:gov:gsa:openidconnect:sp:target' }
+  let(:actor_issuer) { 'urn:gov:gsa:openidconnect:sp:actor' }
 
   before do
     allow(view).to receive(:current_user).and_return(user)
     allow(view).to receive(:nds_layout?).and_return(nds_layout)
-    @sts_consent_form = StsConsentForm.new(user: user, target_app: target_app, actor_app: actor_app)
+    @translation_key = 'state_passport'
+    @sts_consent_form = StsConsentForm.new(
+      user: user, target_issuer: target_issuer,
+      actor_issuer: actor_issuer
+    )
   end
 
   it 'has a localized title' do

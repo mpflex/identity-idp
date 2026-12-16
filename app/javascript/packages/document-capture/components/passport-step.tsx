@@ -104,24 +104,6 @@ export default function PassportStep({
     onError,
   };
 
-  function TakePassportButton() {
-    return (
-      <div className="margin-y-5 ">
-        <SpinnerButton
-          spinOnClick={false}
-          onClick={() => {
-            setShowHelp(false);
-          }}
-          type="button"
-          isBig
-          isWide
-        >
-          {t('doc_auth.buttons.take_picture')}
-        </SpinnerButton>
-      </div>
-    );
-  }
-
   return (
     <>
       {flowPath === 'hybrid' && <HybridDocCaptureWarning className="margin-bottom-4" />}
@@ -157,7 +139,21 @@ export default function PassportStep({
         showHelp={showHelp}
         isReviewStep={false}
       />
-      {showHelp && <TakePassportButton />}
+      {showHelp && (
+        <div className="margin-y-5 ">
+          <SpinnerButton
+            spinOnClick={false}
+            onClick={() => {
+              setShowHelp(false);
+            }}
+            type="button"
+            isBig
+            isWide
+          >
+            {t('doc_auth.buttons.take_picture')}
+          </SpinnerButton>
+        </div>
+      )}
       {!showHelp && (isLastStep ? <FormStepsButton.Submit /> : <FormStepsButton.Continue />)}
       <Cancel />
     </>

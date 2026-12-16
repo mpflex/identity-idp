@@ -4,8 +4,8 @@ module TwoFactorAuthentication
   # The WebauthnVerificationController class is responsible webauthn verification at sign in
   class WebauthnVerificationController < ApplicationController
     include TwoFactorAuthenticatable
-    include NewDeviceConcern
 
+    before_action :confirm_user_is_not_suspended
     before_action :confirm_webauthn_enabled, only: :show
 
     def show
@@ -40,8 +40,6 @@ module TwoFactorAuthentication
         auth_method:,
         extra_analytics: {
           **analytics_properties,
-          multi_factor_auth_method_created_at:
-            webauthn_configuration_or_latest.created_at.strftime('%s%L'),
           webauthn_auth_duration: platform_auth_verification_duration,
         },
       )
@@ -173,10 +171,6 @@ module TwoFactorAuthentication
       else
         platform_authenticator_param?
       end
-    end
-
-    def webauthn_configuration_or_latest
-      form.webauthn_configuration || webauthn_configurations.first
     end
 
     def webauthn_configurations

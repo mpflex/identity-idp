@@ -732,10 +732,12 @@ doc_auth.headings.document_capture_subheader_selfie_review: Selfi
 doc_auth.headings.front: Frente de su licencia de conducir o identificación estatal
 doc_auth.headings.how_to_verify: Elija cómo desea verificar su identidad
 doc_auth.headings.interstitial: Estamos procesando su información.
+doc_auth.headings.itin: Ingrese su número de identificación personal del contribuyente del IRS (ITIN)
 doc_auth.headings.lets_go: Cómo funciona la verificación de su identidad
 doc_auth.headings.mailing_address: Ingrese su dirección postal
 doc_auth.headings.mdl_capture: Añada la información de su licencia de conducir móvil (mDL)
 doc_auth.headings.no_ssn: '¿No tiene un número de Seguro Social?'
+doc_auth.headings.no_ssn_or_itin: '¿No tienes número de seguro social (SSN) ni número de identificación fiscal (ITIN)?'
 doc_auth.headings.passport: Su pasaporte
 doc_auth.headings.passport_capture: Agregue una foto de su pasaporte
 doc_auth.headings.passport_card: Su tarjeta de pasaporte
@@ -771,7 +773,7 @@ doc_auth.info.capture_status_tap_to_capture: Tocar para capturar
 doc_auth.info.choose_id_type: Seleccione el tipo de documento que tenga. Tendrá que tomar fotografías de su identificación para verificar su identidad.
 doc_auth.info.dob_ssn: Necesitamos esta información para vincular de forma segura esta cuenta con la identidad que acaba de verificar en persona.
 doc_auth.info.dos_passport_api_down_message: No podemos aceptar pasaportes por ahora. Puede usar una licencia de conducir o identificación estatal, o bien vuelva a intentarlo más tarde.
-doc_auth.info.exit.with_sp: Salir de %{app_name} y volver a %{sp_name}
+doc_auth.info.exit.with_sp: Salga de %{app_name} y regrese a %{sp_name}
 doc_auth.info.exit.without_sp: Salga de la verificación de identidad y vaya a la página de su cuenta
 doc_auth.info.getting_started_html: '%{sp_name} necesita asegurarse de que se trata de usted y no de alguien que se hace pasar por usted. %{link_html}'
 doc_auth.info.getting_started_learn_more: Obtenga más información sobre la verificación de su identidad
@@ -783,6 +785,7 @@ doc_auth.info.image_loading: Cargando la imagen
 doc_auth.info.image_updated: Imagen actualizada
 doc_auth.info.interstitial_eta: Esto podría tardar hasta un minuto. Cargaremos el siguiente paso automáticamente cuando esté terminado.
 doc_auth.info.interstitial_thanks: Gracias por su paciencia
+doc_auth.info.itin: Necesitamos su número de identificación fiscal individual para verificar su nombre, fecha de nacimiento y dirección.
 doc_auth.info.keep_window_open: No cierre esta ventana.
 doc_auth.info.learn_more: Obtenga más información sobre cómo protegemos su información confidencial
 doc_auth.info.lets_go: 'La verificación de la identidad se efectúa en dos partes:'
@@ -792,6 +795,7 @@ doc_auth.info.link_sent_complete_polling: El siguiente paso se cargará automát
 doc_auth.info.mailing_address: Enviaremos la carta con un código de verificación a esta dirección.
 doc_auth.info.manual_capture_mode: Tome la foto usted mismo.
 doc_auth.info.no_ssn: Debe tener un número de Seguro Social para finalizar la verificación de su identidad.
+doc_auth.info.no_ssn_or_itin: Debe tener un SSN o ITIN para finalizar la verificación de su identidad.
 doc_auth.info.passport_capture: Tome una fotografía de la página de datos de su pasaporte, es decir, de la página que muestra su foto y su información personal.
 doc_auth.info.passport_capture_help_1: Alinee la página de datos de su pasaporte con las líneas de guía.
 doc_auth.info.passport_capture_help_2: Manténgalo fijo y espere a que la cámara tome la foto.
@@ -1060,6 +1064,7 @@ forms.buttons.verify_with_clear1: Verify with CLEAR
 forms.confirmation.show_hdr: Crear una contraseña segura
 forms.email.buttons.delete: Eliminar dirección de correo electrónico
 forms.example: 'Ejemplo:'
+forms.itin.show: Mostrar número de identificación personal del contribuyente (ITIN)
 forms.messages.public_shared_device_html: Marque esta casilla para omitir la autenticación en los sitios compatibles. Si está usando un dispositivo público o compartido, <strong>NO</strong> seleccione “Recordar este navegador”.
 forms.messages.remember_device: Recuerde este navegador
 forms.password: Contraseña
@@ -1186,6 +1191,7 @@ help_text.requested_attributes.intro_html: 'Divulgaremos esta información a %{s
 help_text.requested_attributes.phone: Número de teléfono
 help_text.requested_attributes.select_email_link: Seleccionar correo electrónico
 help_text.requested_attributes.social_security_number: Número de Seguro Social
+help_text.requested_attributes.stepped_down_html: 'No pudimos verificar su identidad. Esto significa que su cuenta de %{app_name} permanecerá sin verificar. Puede continuar con su solicitud en %{sp_html}.'
 help_text.requested_attributes.verified_at: Actualizado en
 help_text.requested_attributes.x509_issuer: Emisor de la tarjeta PIV o CAC
 help_text.requested_attributes.x509_subject: Identidad de la tarjeta PIV o CAC
@@ -1232,6 +1238,8 @@ idv.cancel.headings.prompt.standard: '¿Cancelar la verificación de su identida
 idv.cancel.headings.prompt.start_over: '¿Empezar de nuevo a verificar su identidad?'
 idv.cancel.headings.start_over: Empiece de nuevo a verificar su identidad
 idv.errors.incorrect_password: La contraseña que ingresó no es la correcta.
+idv.errors.pattern_mismatch.itin: Ingrese un número de Identificación Personal del Contribuyente de nueve dígitos
+idv.errors.pattern_mismatch.itin_start: El número de Identificación Personal del Contribuyente debe comenzar con un 9
 idv.errors.pattern_mismatch.ssn: Ingrese un número de Seguro Social de nueve dígitos.
 idv.errors.pattern_mismatch.zipcode: Ingrese un código postal de 5 o 9 dígitos.
 idv.errors.pattern_mismatch.zipcode_five: Ingrese un código postal de 5 dígitos.
@@ -1272,6 +1280,7 @@ idv.failure.phone.warning.gpo.how_long_it_takes_html: Esto tarda de <strong>5 a 
 idv.failure.phone.warning.heading: No pudimos asociarlo a este número
 idv.failure.phone.warning.learn_more_link: Obtenga más información sobre el número de teléfono que debe usar
 idv.failure.phone.warning.next_steps_html: Intente con <strong>otro</strong> número que use a menudo y haya usado por mucho tiempo. Puede ser el número del trabajo o de casa.
+idv.failure.phone.warning.stepdown_attempts_html: Puede intentarlo <strong>una vez más.</strong> Si no podemos encontrar una coincidencia para un número, le enviaremos a %{sp_name} junto con la información que ingresó, sin verificar su identidad.
 idv.failure.phone.warning.try_again_button: Intentar con otro número
 idv.failure.phone.warning.you_entered_html: "No pudimos encontrar su registro con este número: <strong class='text-no-wrap'>%{formatted_phone}</strong>"
 idv.failure.sessions.exception: Hubo un error interno al procesar su solicitud.
@@ -1302,6 +1311,7 @@ idv.form.dob: Fecha de nacimiento
 idv.form.first_name: Nombre
 idv.form.id_number: Número de identificación
 idv.form.issuing_state: Estado emisor
+idv.form.itin_label: Número de identificación personal del contribuyente (ITIN)
 idv.form.last_name: Apellido
 idv.form.password: Contraseña
 idv.form.ssn: Número de Seguro Social
@@ -1707,6 +1717,10 @@ mfa.second_method_warning.link: Agregue un segundo método de autenticación.
 mfa.second_method_warning.text: Deberá eliminar su cuenta y comenzar de nuevo si pierde su único método de autenticación.
 mfa.skip: Omitir por ahora
 mfa.webauthn_platform_message: Agregue otro método de autenticación en caso de que pierda el acceso al primero.
+nds.account_nav.account: Cuenta
+nds.account_nav.account_menu: Menú de la cuenta
+nds.account_nav.home: Inicio
+nds.account_nav.security: Seguridad
 nds.backup_codes.acknowledgment: Guardé mis códigos de recuperación en un lugar seguro
 nds.backup_codes.info: Los códigos de recuperación le permiten iniciar sesión si alguna vez pierde el acceso a su teléfono u otros métodos de inicio de sesión. Cada código funciona solo una vez. No comparta estos códigos.
 nds.backup_codes.title: Guarde sus códigos de recuperación
@@ -1717,11 +1731,37 @@ nds.choose_id_type.option_passport: Libreta de pasaporte de los EE. UU.
 nds.choose_id_type.option_passport_card: Tarjeta de pasaporte de los EE. UU.
 nds.choose_id_type.or: o
 nds.choose_id_type.subtitle: Tome una foto de su identificación y una selfie rápida para verificar su identidad en línea.
-nds.choose_id_type.title: Elija el tipo de identificación para verificar
+nds.choose_id_type.title: Elija un tipo de identificación válido para verificar
 nds.choose_id_type.verify_in_person: Verificar en persona
 nds.completions.heading_idv: Identidad verificada
 nds.completions.intro_html: Al seleccionar Continuar, acepta compartir la siguiente información con %{sp_html} e ir a su sitio.
 nds.completions.nist_alt: 'Sello del NIST: Cifrado. Protegido. Comprobado. Instituto Nacional de Estándares y Tecnología'
+nds.dashboard_account.change: Cambiar
+nds.dashboard_account.delete_account_info: Se borrarán todos los datos, la configuración y la actividad asociados.
+nds.dashboard_account.delete_email_heading: ¿Eliminar %{email}?
+nds.dashboard_account.delete_email_info: Una vez que elimine esta dirección de correo electrónico, no podrá usarla para iniciar sesión en %{app_name} ni en ninguna de las aplicaciones gubernamentales vinculadas a su cuenta, y dejará de recibir notificaciones de la cuenta en esta dirección.
+nds.dashboard_account.identity_not_verified: Cuenta no verificada
+nds.dashboard_account.identity_verified: Cuenta verificada
+nds.dashboard_account.learn_more: Más información
+nds.dashboard_account.primary: Principal
+nds.dashboard_account.unconfirmed: Sin confirmar
+nds.dashboard_account.verify: Verificar
+nds.dashboard_history.details: Detalles
+nds.dashboard_history.signed_in_with: Sesión iniciada con %{service_provider}
+nds.dashboard_history.signed_in_with_html: Sesión iniciada con %{service_provider_link_html}
+nds.dashboard_home.connected_services_description: Estas agencias y servicios usan su cuenta de %{app_name} para iniciar su sesión.
+nds.dashboard_home.delegation_permission: '%{america_gov_name} puede iniciar y enviar la renovación de su pasaporte.'
+nds.dashboard_home.delegations_description: '%{america_gov_name} no puede ver su información personal. %{app_name} la cifra para que solo la agencia pueda leerla. Sus aprobaciones duran un año.'
+nds.dashboard_home.delegations_heading: 'Servicios que %{america_gov_name} puede usar en su nombre'
+nds.dashboard_home.disconnect_delegation: Desconectarse de %{sp_name}
+nds.dashboard_home.disconnect_delegation_generic: Desconectar este servicio de %{america_gov_name}
+nds.dashboard_home.manage_preferences: Administrar preferencias
+nds.dashboard_home.preferred_email: Correo electrónico preferido
+nds.dashboard_home.service_options: Opciones para %{sp_name}
+nds.dashboard_security.piv_cac_added_on: Agregada el %{date}
+nds.dashboard_security.webauthn_add: Agregar clave
+nds.dashboard_security.webauthn_nickname: Alias de la clave
+nds.dashboard_security.webauthn_platform_nickname: Alias de la clave de acceso
 nds.destructive_account_reset.cancel_request.cancel_button: Cancelar la eliminación de la cuenta
 nds.destructive_account_reset.cancel_request.title: Cancelar la eliminación de la cuenta
 nds.destructive_account_reset.confirm_delete_account.create_account: Crear una cuenta nueva
@@ -1780,6 +1820,12 @@ nds.forgot_password.body_html: Le enviamos un vínculo a <strong>%{email}</stron
 nds.forgot_password.resend: Volver a enviar el vínculo
 nds.hybrid_handoff.heading: Ingrese su número de teléfono
 nds.hybrid_handoff.subtitle: Le enviaremos un enlace para verificar su identificación con un proveedor de servicios de confianza.
+nds.idv_errors.passport_attempts_html.one: Por motivos de seguridad, le queda <strong>1 intento</strong>.
+nds.idv_errors.passport_attempts_html.other: Por motivos de seguridad, le quedan <strong>%{count} intentos</strong>.
+nds.idv_errors.passport_fail: Por su seguridad, limitamos el número de veces que puede intentar verificar la información del pasaporte en línea.
+nds.idv_errors.passport_heading: No encontramos registros que coincidan con la información de su pasaporte
+nds.idv_errors.passport_warning: Revise la información que ingresó y vuelva a intentarlo. Los errores más comunes suelen ser un número de pasaporte o una fecha de vencimiento incorrectos.
+nds.idv_errors.try_again_in_html: <strong>Vuelva a intentarlo en %{timeout}.</strong>
 nds.idv_phone.info: Ingrese un número de teléfono de EE. UU. Le enviaremos un mensaje de texto o lo llamaremos con un código de 6 dígitos. Solo líneas telefónicas estándar; no se admiten números VoIP ni premium. Pueden aplicarse tarifas de mensajes y datos.
 nds.idv_welcome.consent_html: Al marcar esta casilla, usted permite que %{app_name} solicite, use, conserve y comparta su información personal. La usaremos para verificar su identidad. Lea sobre nuestras medidas de %{link_html}.
 nds.idv_welcome.consent_link: privacidad y seguridad
@@ -1794,6 +1840,7 @@ nds.link_sent.keep_open: Mantenga esta ventana abierta.
 nds.mfa_confirmation.add_method: Agregar método de autenticación
 nds.mfa_confirmation.heading: Agregue un método de autenticación de respaldo
 nds.mfa_confirmation.skip: Omitir
+nds.mfa_options.webauthn_platform_info: Use su rostro, huella digital o un PIN para iniciar sesión.
 nds.mfa_setup.badge_passkey: Rápido y seguro
 nds.mfa_setup.heading: Proteja su cuenta
 nds.mfa_setup.heading_second: Elija un segundo método de autenticación
@@ -1822,6 +1869,9 @@ nds.otp_verification.sms.code_sent_html: 'Le enviamos un código de un solo uso 
 nds.otp_verification.voice.code_sent_html: 'Lo llamamos con un código de un solo uso al %{number_html}.'
 nds.passwords.new.heading: Cree su contraseña
 nds.passwords.new.info: Cree una contraseña segura para proteger su cuenta y mantener a salvo su información personal.
+nds.personal_key_verification.invalid_body: Esa clave personal no es válida. Revise su clave e inténtelo de nuevo.
+nds.personal_key_verification.invalid_heading: Clave personal no válida
+nds.personal_key_verification.prompt: Ingrese la clave personal de 16 caracteres que guardó para su cuenta.
 nds.personal_key.acknowledgment: Guardé mi clave personal en un lugar seguro
 nds.personal_key.generated_on: Generada el %{date}
 nds.personal_key.info: Su clave personal es la única forma de acceder a su cuenta verificada si restablece su contraseña. Si pierde esta clave y olvida su contraseña, tendrá que verificar su identidad de nuevo.
@@ -1836,6 +1886,10 @@ nds.piv_cac_setup.step_1: Ingrese un alias
 nds.piv_cac_setup.step_2: Inserte su tarjeta PIV o CAC en su lector de tarjetas
 nds.piv_cac_setup.step_3: Agregue su tarjeta PIV o CAC
 nds.piv_cac_setup.step_3_info: Se le pedirá que elija un certificado e ingrese su PIN después de hacer clic en el botón de continuar.
+nds.piv_cac_verification.error.bullet_2: Use otro método de autenticación.
+nds.piv_cac_verification.error.bullet_3: Contacte con el administrador de la agencia que emitió su tarjeta PIV o CAC.
+nds.piv_cac_verification.error.contact_support_html: '%{link_html} para obtener más ayuda.'
+nds.piv_cac_verification.error.contact_support_link: Contacte con el servicio de asistencia de %{app_name}
 nds.post_office.prepare.intro: Siga los siguientes pasos para generar el código de barras que llevará a la oficina de correos.
 nds.post_office.prepare.step_details: 'Comparta algunos datos: su nombre, fecha de nacimiento, número de identificación emitida por el estado, dirección y número de Seguro Social.'
 nds.post_office.prepare.step_phone: Agregue su número de teléfono de EE. UU.
@@ -1847,6 +1901,9 @@ nds.post_office.search.hours_sunday: 'Domingo: %{hours}'
 nds.post_office.search.hours_weekday: 'De lunes a viernes: %{hours}'
 nds.post_office.search.subtitle: Buscaremos oficinas de correos participantes de los Estados Unidos cercanas donde pueda verificar su identidad en persona.
 nds.post_office.search.zipcode_label: Código postal
+nds.protocol_errors.sign_in_heading: No pudimos iniciar su sesión
+nds.protocol_errors.sign_out_heading: No pudimos cerrar su sesión
+nds.reactivate_account.info: Cuando creó su cuenta y verificó su identidad, recibió un código único de 16 caracteres.
 nds.request_letter.heading: Verifique por correo postal
 nds.request_letter.info: Para verificar su identidad, le enviaremos por correo una carta con un código de verificación e instrucciones a su dirección. Debería llegar en 5 a 10 días. Siga las instrucciones de la carta para terminar de verificar su identidad.
 nds.reset_password.email_heading: Ingrese su correo electrónico
@@ -1856,6 +1913,8 @@ nds.reset_password.personal_key_info: Si verificó su identidad, necesitará su 
 nds.reset_password.request_new_link: Ingrese su correo electrónico para recibir un nuevo vínculo.
 nds.reset_password.token_expired_heading: Su vínculo para restablecer la contraseña venció.
 nds.second_mfa_reminder.skip: Omitir
+nds.sign_in.piv_cac: Inicie sesión con su identificación de empleado gubernamental
+nds.sign_up.create_account_with_sp: Cree su cuenta de %{app_name} para %{sp}
 nds.socure_errors.in_person_heading: O, intente verificar su identidad en persona
 nds.socure_errors.rate_limit_html.one: Puede intentarlo <strong>una vez más.</strong> Luego, debe esperar 6 horas antes de volver a intentarlo.
 nds.socure_errors.rate_limit_html.other: Puede intentarlo <strong>%{count} veces más.</strong> Luego, debe esperar 6 horas antes de volver a intentarlo.
@@ -1871,11 +1930,20 @@ nds.totp_setup.new.step_2: Abra su aplicación de autenticación preferida
 nds.totp_setup.new.step_3: Escanee el código QR o ingrese el código de configuración manualmente en su aplicación de autenticación
 nds.totp_verification.invalid_code_body: Ese código no es válido. Ingrese el código actual de su aplicación de autenticación.
 nds.verify_info.address: Dirección
+nds.verify_password.heading: Ingrese su contraseña
+nds.verify_personal_key.info: Después de ingresarla, recibirá una nueva clave.
 nds.webauthn_platform_recommended.cta: Agregar clave de acceso
 nds.webauthn_platform_recommended.description: Autentíquese de la misma forma que desbloquea su dispositivo, sea con su rostro o huella dactilar, contraseña u otro método.
 nds.webauthn_platform_recommended.heading: Configure una clave de acceso para un inicio de sesión más seguro
 nds.webauthn_platform_recommended.info_html: Las claves de acceso están %{phishing_resistant_html} y no almacenamos ninguna grabación de su rostro ni de su huella dactilar, así que su información se mantiene privada.
 nds.webauthn_platform_recommended.phishing_resistant: protegidas contra el phishing
+nds.webauthn_setup.platform_heading: Agregar clave de acceso
+nds.webauthn_verification.platform_button: Usar clave de acceso
+nds.webauthn_verification.platform_error_heading: No se pudo usar la clave de acceso
+nds.webauthn_verification.platform_heading: Use su clave de acceso
+nds.webauthn_verification.platform_intro: Autentíquese de la misma forma que desbloquea su dispositivo, sea con su rostro o huella dactilar, contraseña u otro método.
+nds.webauthn_verification.roaming_error_heading: Problemas para detectar la clave de seguridad
+nds.webauthn_verification.roaming_intro: Use la clave de seguridad asociada con su cuenta.
 notices.account_reactivation: Qué bien. Tiene su clave personal.
 notices.authenticated_successfully: Logró autenticarse.
 notices.backup_codes_configured: Los códigos de recuperación se agregaron a su cuenta.
@@ -2035,17 +2103,13 @@ step_indicator.status.complete: Completado
 step_indicator.status.current: Este paso
 step_indicator.status.not_complete: No completado
 step_indicator.substep: Subpaso %{current} de %{total}
-sts_consent.about_description: Use MyTravelGov to apply for, renew, or track a U.S. passport online
 sts_consent.about_heading: About
 sts_consent.allow_and_continue: Allow and continue
 sts_consent.cancel_and_return: Cancel and return to %{america_gov_name}
 sts_consent.content: '%{america_gov_name}’s Super Intelligence will do this task for you. It only uses the services you approve, and it doesn’t store your personal information.'
 sts_consent.heading: Let %{america_gov_name} act for you
-sts_consent.learn_more: Learn more about MyTravelGov
-sts_consent.permissions_description: See and change your passport applications. See your uploaded documents (but not change them).
+sts_consent.learn_more: Learn more about
 sts_consent.permissions_heading: What %{america_gov_name} can do
-sts_consent.service_permission: Start and submit your passport renewal
-sts_consent.shared_information_description: Full name, date of birth, Social Security number, mailing address
 sts_consent.shared_information_heading: Information shared with %{america_gov_name}
 time.am: a. m.
 time.formats.event_date: '%-d de %B de %Y'
@@ -2119,6 +2183,7 @@ titles.sign_up.completion_idv: Conecte su información a %{sp}
 titles.sign_up.completion_new_attributes: '%{sp} está solicitando nueva información'
 titles.sign_up.completion_new_sp: Está iniciando sesión por primera vez
 titles.sign_up.completion_reverified_consent: Comunique su información actualizada a %{sp}
+titles.sign_up.completion_stepped_down: Comparta su información con %{sp}
 titles.sign_up.confirmation: Continuar para iniciar sesión
 titles.sts_consent: Let %{america_gov_name} act for you
 titles.totp_setup.new: Agregar aplicación de autenticación

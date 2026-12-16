@@ -8,8 +8,9 @@ module Proofing
           private
 
           def build_result_from_response(verification_response)
+            response_body = verification_response.response_body
             parsed_response =
-              Proofing::LexisNexis::Ddp::ParsedResponse.new(raw_response(verification_response))
+              Proofing::LexisNexis::Ddp::ParsedResponse.new(raw_response(response_body))
             instant_verify_ddp_product = find_instant_verify_ddp_product(parsed_response)
 
             Proofing::Resolution::Result.new(
@@ -18,6 +19,8 @@ module Proofing
               exception: nil,
               vendor_name: 'lexisnexis:instant_verify_ddp',
               transaction_id: parsed_response.conversation_id,
+              request_id: parsed_response.request_id,
+              response_description: parsed_response.response_description,
               failed_result_can_pass_with_additional_verification:
                 failed_result_can_pass_with_additional_verification?(
                   parsed_response,
@@ -77,8 +80,8 @@ module Proofing
               .map_failed_checks_to_attributes
           end
 
-          def raw_response(verification_response)
-            service_block = instant_verify_service_block(verification_response.response_body)
+          def raw_response(response_body)
+            service_block = instant_verify_service_block(response_body)
             raw = service_block.dig('tps_vendor_raw_response')
             return raw if raw
 

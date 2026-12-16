@@ -369,6 +369,40 @@ describe('document-capture/components/acuant-capture', () => {
       expect(document.activeElement).to.equal(button);
     });
 
+    it('keeps capture error cleared across re-renders after value changes', async () => {
+      const renderCapture = (value) => (
+        <DeviceContext.Provider value={{ isMobile: true }}>
+          <AcuantContextProvider sdkSrc="about:blank" cameraSrc="about:blank">
+            <AcuantCapture
+              label="Image"
+              name="test"
+              value={value}
+              requestedAcuantDocumentType={AcuantDocumentType.ID}
+            />
+          </AcuantContextProvider>
+        </DeviceContext.Provider>
+      );
+
+      const { getByLabelText, findByText, queryByText, rerender } = render(renderCapture(null));
+
+      initialize({
+        start: async ({ onError }) => {
+          await onError('Camera not supported.', 'start-fail-code');
+        },
+      });
+
+      await userEvent.click(getByLabelText('Image'));
+      await findByText('doc_auth.errors.camera.failed');
+
+      const nextValue =
+        'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVQYV2NgYAAAAAMAAWgmWQ0AAAAASUVORK5CYII=';
+      rerender(renderCapture(nextValue));
+      expect(queryByText('doc_auth.errors.camera.failed')).to.be.null();
+
+      rerender(renderCapture(nextValue));
+      expect(queryByText('doc_auth.errors.camera.failed')).to.be.null();
+    });
+
     it('shows sequence break error: latest version of SDK', async () => {
       const trackEvent = sinon.spy();
       const { container, getByLabelText, findByText } = render(

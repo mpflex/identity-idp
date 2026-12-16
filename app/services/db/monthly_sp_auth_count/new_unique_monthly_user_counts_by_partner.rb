@@ -124,6 +124,7 @@ module Db
       # @param [Array<Range<Date>>] months ranges of dates by month that are included in this iaa,
       #  the first and last may be partial months
       # @return [Array<String>]
+      # Bill delegated targets, excluding their actors' returns.
       def build_queries(issuers:, months:)
         months.map do |month_range| # rubocop:disable Metrics/BlockLength
           params = {
@@ -154,6 +155,10 @@ module Db
                 AND sp_return_logs.returned_at::date BETWEEN %{range_start} AND %{range_end}
                 AND sp_return_logs.issuer IN %{issuers}
                 AND sp_return_logs.billable = true
+                AND NOT EXISTS (
+                  SELECT 1 FROM delegated_issuance_logs
+                  WHERE delegated_issuance_logs.actor_return_log_id = sp_return_logs.id
+                )
             ) subq
             GROUP BY
               subq.user_id

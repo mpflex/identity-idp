@@ -25,6 +25,8 @@ RSpec.describe ProofingAgent::InstantVerify::ResolutionFailureBypass do
       exception: resolution_exception,
       vendor_name: 'lexisnexis:instant_verify',
       transaction_id: 'resolution-tx',
+      request_id: 'request-123',
+      response_description: 'Required combination of checks not passed',
       vendor_workflow: 'workflow',
     )
   end
@@ -114,6 +116,13 @@ RSpec.describe ProofingAgent::InstantVerify::ResolutionFailureBypass do
 
     it 'keeps the original errors' do
       expect(result.errors).to eq(resolution_errors)
+    end
+
+    it 'keeps the vendor response metadata' do
+      expect(result).to have_attributes(
+        request_id: 'request-123',
+        response_description: 'Required combination of checks not passed',
+      )
     end
 
     it 'does not mutate the original resolution result' do

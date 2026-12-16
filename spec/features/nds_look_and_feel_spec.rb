@@ -1,72 +1,64 @@
 require 'rails_helper'
 
-RSpec.feature 'NDS look and feel experiment' do
+RSpec.feature 'NDS look and feel for allowlisted service providers' do
+  include SamlAuthHelper
+  include OidcAuthHelper
+
+  let(:cookie_jar) { page.driver.browser.rack_mock_session.cookie_jar }
+  let(:allowed_issuers) do
+    [
+      OidcAuthHelper::OIDC_IAL1_ISSUER,
+      SamlAuthHelper::SP_ISSUER,
+    ]
+  end
+
   before do
-    allow(SecureRandom).to receive(:uuid).and_return('experiment-uuid')
-
-    # The experiment UUID cookie is permanent and short-circuits generation, so a
-    # cookie left over from an earlier example in this shard would mask the
-    # stubbed UUID. Reset Capybara and clear it from the active RackTest jar.
     Capybara.reset_sessions!
-    page.driver.browser.rack_mock_session.cookie_jar.delete('nds_experiment_uuid')
-    allow(IdentityConfig.store).to receive(:nds_look_and_feel_percent).and_return(50)
-    reload_ab_tests
-    stub_const(
-      'AbTests::NDS_LOOK_AND_FEEL',
-      instance_double(
-        AbTest,
-        bucket:,
-        experiment: 'NDS Look and Feel Phase 1',
-        include_in_analytics_event?: true,
-      ),
-    )
+    allow(IdentityConfig.store).to receive(:nds_look_and_feel_allowed_sp_issuers)
+      .and_return(allowed_issuers)
   end
 
-  context 'when the generated experiment UUID is in the NDS bucket' do
-    let(:bucket) { :nds }
+  scenario 'an allowed OIDC integration uses the NDS layout' do
+    visit_idp_from_sp_with_ial1(:oidc)
 
-    scenario 'the first page load uses the NDS layout and stores the UUID' do
-      visit root_path
-
-      expect(page).to have_css('link[href*="nds_application"]', visible: :all)
-      expect(page.driver.browser.rack_mock_session.cookie_jar[:nds_experiment_uuid])
-        .to eq('experiment-uuid')
-    end
+    expect(page).to have_css('link[href*="nds_application"]', visible: :all)
   end
 
-  context 'when the generated experiment UUID is in the legacy bucket' do
-    let(:bucket) { :default }
+  scenario 'an allowed SAML integration uses the NDS layout' do
+    visit_idp_from_sp_with_ial1(:saml)
 
-    scenario 'the first page load uses the legacy layout and stores the UUID' do
-      visit root_path
-
-      expect(page).to have_css('.site-wrap.bg-primary-lighter')
-      expect(page).not_to have_css('link[href*="nds_application"]', visible: :all)
-      expect(page.driver.browser.rack_mock_session.cookie_jar[:nds_experiment_uuid])
-        .to eq('experiment-uuid')
-    end
+    expect(page).to have_css('link[href*="nds_application"]', visible: :all)
   end
 
-  context 'when a user in the NDS bucket opts out via the footer' do
-    let(:bucket) { :nds }
+  scenario 'a browser arriving through another SP keeps the legacy layout' do
+    allow(IdentityConfig.store).to receive(:nds_look_and_feel_allowed_sp_issuers)
+      .and_return([OidcAuthHelper::OIDC_IAL1_ISSUER])
 
-    scenario 'switches to the legacy layout and persists the opt-out' do
-      visit root_path
-      expect(page).to have_css('link[href*="nds_application"]', visible: :all)
+    visit_idp_from_sp_with_ial1(:saml)
 
-      click_button t('nds.footer.switch_to_legacy')
+    expect(page).not_to have_css('link[href*="nds_application"]', visible: :all)
+  end
 
-      expect(page).to have_current_path(root_path)
-      expect(page).not_to have_css('link[href*="nds_application"]', visible: :all)
-      expect(
-        AbTestAssignment.bucket(
-          experiment: 'NDS Look and Feel Phase 1',
-          discriminator: 'experiment-uuid',
-        ),
-      ).to eq(:opt_out)
+  scenario 'a browser moved to NDS keeps it for another SP until the user opts out' do
+    allow(IdentityConfig.store).to receive(:nds_look_and_feel_allowed_sp_issuers)
+      .and_return([OidcAuthHelper::OIDC_IAL1_ISSUER])
 
-      visit root_path
-      expect(page).not_to have_css('link[href*="nds_application"]', visible: :all)
-    end
+    visit_idp_from_sp_with_ial1(:oidc)
+    visit_idp_from_sp_with_ial1(:saml)
+
+    expect(page).to have_css('link[href*="nds_application"]', visible: :all)
+
+    click_button t('nds.footer.switch_to_legacy')
+    visit_idp_from_sp_with_ial1(:oidc)
+
+    expect(page).not_to have_css('link[href*="nds_application"]', visible: :all)
+  end
+
+  scenario 'an allowlisted SP does not override a user opt-out' do
+    cookie_jar[:nds_layout] = 'opt_out'
+
+    visit_idp_from_sp_with_ial1(:oidc)
+
+    expect(page).not_to have_css('link[href*="nds_application"]', visible: :all)
   end
 end

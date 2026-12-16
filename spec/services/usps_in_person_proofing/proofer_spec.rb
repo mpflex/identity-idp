@@ -493,7 +493,7 @@ RSpec.describe UspsInPersonProofing::Proofer do
         end
       end
 
-      context 'when the document has no standard expiration date (LG-17733)' do
+      context 'when the document has no standard expiration date' do
         let(:applicant) do
           double(
             'applicant',
@@ -530,10 +530,6 @@ RSpec.describe UspsInPersonProofing::Proofer do
               zipCode: applicant.zip_code,
               emailAddress: applicant.email,
               IPPAssuranceLevel: '1.5',
-              docInfo: [{
-                docType: applicant.document_type,
-                docNumber: 'A3d9',
-              }],
             })
             .to_return(
               status: 200,
@@ -542,7 +538,7 @@ RSpec.describe UspsInPersonProofing::Proofer do
             )
         end
 
-        it 'omits docExpiration from the enroll request' do
+        it 'omits docInfo from the enroll request' do
           response = subject.request_enroll(applicant, is_enhanced_ipp)
           expect(response).to be_instance_of(UspsInPersonProofing::Response::RequestEnrollResponse)
           expect(response.enrollment_code).to eq(JSON.parse(usps_mock_response)['enrollmentCode'])

@@ -23,6 +23,7 @@
   "homepage": "https://github.com/18f/identity-idp",
   "dependencies": {
     "@aduth/is-dependency": "^1.0.0",
+    "@eslint/compat": "^2.1.1",
     "eslint-plugin-import": "^2.32.0",
     "globals": "^13.24.0"
   },

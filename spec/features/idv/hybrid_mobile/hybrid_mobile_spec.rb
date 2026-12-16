@@ -212,9 +212,10 @@ RSpec.describe 'Hybrid Flow', :allow_net_connect_on_start do
         profile = user.reload.active_profile
         expect(profile.active).to be(true)
         expect(profile.idv_level).to eq('unsupervised_with_selfie')
-        expect(profile.proofing_components).to eq(
+        expect(profile.proofing_components).to match(
           'document_check' => 'mock',
           'document_type_received' => 'drivers_license',
+          'document_capture_session_uuid' => an_instance_of(String),
           'source_check' => 'StateIdMock',
           'resolution_check' => 'ResolutionMock',
           'residential_resolution_check' => 'ResidentialAddressNotRequired',

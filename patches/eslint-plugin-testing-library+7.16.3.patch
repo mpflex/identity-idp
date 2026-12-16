@@ -1,0 +1,61 @@
+diff --git a/node_modules/eslint-plugin-testing-library/dist/index.cjs b/node_modules/eslint-plugin-testing-library/dist/index.cjs
+index be2c79e..2737b85 100644
+--- a/node_modules/eslint-plugin-testing-library/dist/index.cjs
++++ b/node_modules/eslint-plugin-testing-library/dist/index.cjs
+@@ -1280,6 +1280,7 @@ var await_async_events_default = createTestingLibraryRule({
+ 	defaultOptions: [{ eventModule: USER_EVENT_NAME$1 }],
+ 	create(context, [options], helpers) {
+ 		const functionWrappersNames = [];
++		const functionsWithAsyncFix = /* @__PURE__ */ new WeakSet();
+ 		const userEventSetupVars = /* @__PURE__ */ new Set();
+ 		const setupFunctions = /* @__PURE__ */ new Map();
+ 		function reportUnhandledNode({ node, closestCallExpression, messageId = "awaitAsyncEvent", fix }) {
+@@ -1343,11 +1344,9 @@ var await_async_events_default = createTestingLibraryRule({
+ 								if (functionExpression) {
+ 									if (getDeepestIdentifierNode(functionExpression.parent)?.name === "forEach") return null;
+ 									const memberExpressionFixer = fixer.insertTextBefore(node.parent, "await ");
+-									if (functionExpression.async) return memberExpressionFixer;
+-									else {
+-										functionExpression.async = true;
+-										return [memberExpressionFixer, fixer.insertTextBefore(functionExpression, "async ")];
+-									}
++									if (functionExpression.async || functionsWithAsyncFix.has(functionExpression)) return memberExpressionFixer;
++									functionsWithAsyncFix.add(functionExpression);
++									return [memberExpressionFixer, fixer.insertTextBefore(functionExpression, "async ")];
+ 								}
+ 							}
+ 							return null;
+@@ -1368,11 +1367,9 @@ var await_async_events_default = createTestingLibraryRule({
+ 							const functionExpression = findClosestFunctionExpressionNode(node);
+ 							if (functionExpression) {
+ 								const nodeFixer = fixer.insertTextBefore(node, "await ");
+-								if (functionExpression.async) return nodeFixer;
+-								else {
+-									functionExpression.async = true;
+-									return [nodeFixer, fixer.insertTextBefore(functionExpression, "async ")];
+-								}
++								if (functionExpression.async || functionsWithAsyncFix.has(functionExpression)) return nodeFixer;
++								functionsWithAsyncFix.add(functionExpression);
++								return [nodeFixer, fixer.insertTextBefore(functionExpression, "async ")];
+ 							}
+ 							return null;
+ 						}
+@@ -1384,13 +1381,12 @@ var await_async_events_default = createTestingLibraryRule({
+ });
+ //#endregion
+ //#region src/utils/add-async-to-function-fix.ts
++const functionsWithAsyncFixShared = /* @__PURE__ */ new WeakSet();
+ const addAsyncToFunctionFix = (fixer, ruleFix, functionExpression) => {
+-	if (functionExpression && !functionExpression.async) {
+-		/**
+-		* Mutate the actual node so if other nodes exist in this
+-		* function expression body they don't also try to fix it.
+-		*/
+-		functionExpression.async = true;
++	if (functionExpression && !functionExpression.async && !functionsWithAsyncFixShared.has(functionExpression)) {
++		// Track the insertion without mutating the shared AST, so other rules
++		// (e.g. require-await) don't observe a phantom `async` flag.
++		functionsWithAsyncFixShared.add(functionExpression);
+ 		return [ruleFix, fixer.insertTextBefore(functionExpression, "async ")];
+ 	}
+ 	return ruleFix;

@@ -11,9 +11,11 @@ class SpHandoffBouncer
     sp_session[:sp_handoff_start_time] = now
   end
 
-  def bounced?(now = Time.zone.now)
+  def bounced?(now = Time.zone.now, issuer: nil)
     start_time = sp_session[:sp_handoff_start_time]
     return false if start_time.blank?
+    return false if issuer.present? && issuer != sp_session[:issuer]
+
     start_time = Time.zone.parse(start_time) if start_time.instance_of?(String)
     now <= (start_time + IdentityConfig.store.sp_handoff_bounce_max_seconds.seconds)
   end

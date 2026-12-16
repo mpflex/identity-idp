@@ -99,7 +99,7 @@ RSpec.describe AttributeAsserter do
 
             it 'includes all requested attributes + uuid' do
               expect(user.asserted_attributes.keys)
-                .to eq(%i[uuid email phone first_name verified_at aal ial])
+                .to eq(%i[uuid email phone_verified phone first_name verified_at aal ial])
             end
 
             it 'creates getter function' do
@@ -140,7 +140,7 @@ RSpec.describe AttributeAsserter do
 
               it 'includes all requested attributes + uuid' do
                 expect(user.asserted_attributes.keys)
-                  .to eq(%i[uuid email phone first_name verified_at aal ial])
+                  .to eq(%i[uuid email phone_verified phone first_name verified_at aal ial])
               end
             end
           end
@@ -166,7 +166,7 @@ RSpec.describe AttributeAsserter do
 
             it 'skips ascii as an attribute' do
               expect(user.asserted_attributes.keys)
-                .to eq(%i[uuid email phone first_name verified_at aal ial])
+                .to eq(%i[uuid email phone_verified phone first_name verified_at aal ial])
             end
 
             it 'transliterates attributes to ASCII' do
@@ -194,7 +194,10 @@ RSpec.describe AttributeAsserter do
 
               it 'uses authn request bundle' do
                 expect(user.asserted_attributes.keys)
-                  .to eq(%i[uuid email first_name last_name ssn phone verified_at aal ial])
+                  .to eq(
+                    %i[uuid email first_name last_name ssn phone_verified phone verified_at
+                       aal ial],
+                  )
               end
             end
           end

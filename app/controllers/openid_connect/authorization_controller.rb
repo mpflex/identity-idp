@@ -73,7 +73,7 @@ module OpenidConnect
     end
 
     def check_sp_handoff_bounced
-      return unless sp_handoff_bouncer.bounced?
+      return unless sp_handoff_bouncer.bounced?(issuer: issuer)
       analytics.sp_handoff_bounced_detected
       redirect_to bounced_url
       true
@@ -122,12 +122,13 @@ module OpenidConnect
       return false unless IdentityConfig.store.token_exchange_enabled
       return false unless token_exchange_scope_requested?
 
-      !UserConsentSts.consent_valid?(user: current_user, target_app:, actor_app: issuer)
+      !UserConsentSts.consent_valid?(user: current_user, target_issuer:, actor_issuer: issuer)
     end
 
     def redirect_to_sts_consent
-      sp_session[:sts_target_app] = target_app
-      sp_session[:sts_actor_app] = issuer
+      sp_session[:sts_target_issuer] = target_issuer
+      sp_session[:sts_actor_issuer] = issuer
+      sp_session[:sts_resource] = token_exchange_resource
       redirect_to sts_consent_url
     end
 
@@ -135,7 +136,7 @@ module OpenidConnect
       @authorize_form.scope.include?('token_exchange')
     end
 
-    def target_app
+    def target_issuer
       IdentityConfig.store.token_exchange_allowed_targets
         .find { |target| target[:resource] == token_exchange_resource }[:issuer]
     end
@@ -279,6 +280,8 @@ module OpenidConnect
         sign_in_flow: session[:sign_in_flow],
         acr_values: sp_session[:acr_values],
         asserted_ial_acr:,
+        asserted_aal_acr:,
+        idv_resolution_stepdown: request_has_stepped_down?,
         sign_in_duration_seconds:,
       )
 
@@ -321,10 +324,6 @@ module OpenidConnect
         .join(' ').presence
     end
 
-    def confirm_user_is_not_suspended
-      redirect_to user_please_call_url if current_user.suspended?
-    end
-
     def needs_to_reproof?
       reproofing_policy.needs_to_reproof?
     end
@@ -346,11 +345,19 @@ module OpenidConnect
     end
 
     def asserted_ial_acr
-      AuthnContextResolver.new(
+      resolved_authn_context.asserted_ial_acr
+    end
+
+    def asserted_aal_acr
+      resolved_authn_context.asserted_aal_acr
+    end
+
+    def resolved_authn_context
+      @resolved_authn_context ||= AuthnContextResolver.new(
         user: current_user,
         service_provider: service_provider,
         acr_values: sp_session[:acr_values],
-      ).asserted_ial_acr
+      )
     end
   end
 end

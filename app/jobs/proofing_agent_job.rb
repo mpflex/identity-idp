@@ -97,14 +97,15 @@ class ProofingAgentJob < ApplicationJob
       failure_email_users.remove(user.uuid)
       verified_at = document_capture_session.load_agent_proofed_user&.verified_at
       ProofingAgent::SuccessEmailSender.new(
-        user: user, analytics: analytics,
-        service_provider: current_sp
+        user:,
+        analytics:,
+        service_provider: current_sp,
       ).call(
-        verified_at: verified_at,
-        proofing_agent_id: proofing_agent_id,
-        proofing_location_id: proofing_location_id,
-        correlation_id: correlation_id,
-        transaction_id: transaction_id,
+        verified_at:,
+        proofing_agent_id:,
+        proofing_location_id:,
+        correlation_id:,
+        transaction_id:,
       )
       # Queue a reminder email for the user if they have not confirmed their account; only
       # when the confirmation email was actually sent (verified_at present).
@@ -293,10 +294,16 @@ class ProofingAgentJob < ApplicationJob
             [:proofing_results, :biographical_info, :ipp_current_address_matches_id],
             [:proofing_results, :biographical_info, :phone],
             [:proofing_results, :context, :stages, :phone_precheck, :errors, :phone],
+            [:proofing_results, :context, :stages, :phone_precheck, :phone_verified],
+            [:proofing_results, :context, :stages, :phone_precheck, :alternate_result,
+             :phone_verified],
             [:proofing_results, :context, :stages, :phone_precheck, :alternate_result, :errors,
              :phone],
             [:proofing_results, :context, :stages, :phone_precheck, :result, :phonerisk, :signals,
              :phone],
+            [:proofing_results, :context, :stages, :phone_precheck, :phone_verified],
+            [:proofing_results, :context, :stages, :phone_precheck, :alternate_result,
+             :phone_verified],
             [:proofing_results, :context, :stages, :phone_precheck, :alternate_result, :phonerisk,
              :signals, :phone],
             [:proofing_results, :context, :stages, :resolution, :errors, :ssn],
@@ -333,14 +340,18 @@ class ProofingAgentJob < ApplicationJob
             proofing_agent:,
             proofing_components: proofing_components.dup,
             alternate_result: alternate_result&.to_h,
+            idv_resolution_stepdown: false,
           }.to_h.merge(
             pii_like_keypaths: [
               [:errors, :phone],
               [:vendor, :errors, :phone],
+              [:vendor, :phone_verified],
               [:vendor, :result, :phonerisk, :signals, :phone],
               [:vendor, :alternate_result, :errors, :phone],
+              [:vendor, :alternate_result, :phone_verified],
               [:vendor, :alternate_result, :result, :phonerisk, :signals, :phone],
               [:alternate_result, :errors, :phone],
+              [:alternate_result, :phone_verified],
               [:alternate_result, :result, :phonerisk, :signals, :phone],
             ],
           ),

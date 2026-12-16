@@ -35,8 +35,8 @@ RSpec.describe Users::StsConsentRevokeController do
 
       expect(@analytics).to have_logged_event(
         :sts_revoke_consent_visited,
-        target_issuer: consent.target_app,
-        actor_issuer: consent.actor_app,
+        target_issuer: consent.target_issuer,
+        actor_issuer: consent.actor_issuer,
       )
     end
 
@@ -88,8 +88,8 @@ RSpec.describe Users::StsConsentRevokeController do
 
       expect(@analytics).to have_logged_event(
         :sts_revoke_consent_revoked,
-        target_issuer: consent.target_app,
-        actor_issuer: consent.actor_app,
+        target_issuer: consent.target_issuer,
+        actor_issuer: consent.actor_issuer,
       )
     end
 

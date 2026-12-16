@@ -33,17 +33,60 @@ RSpec.feature 'Sign in' do
       .to have_link t('devise.failure.not_found_in_database_link_text', href: link_url)
   end
 
-  scenario 'user is suspended before 2fa' do
-    user = create(:user, :fully_registered, :suspended)
-    service_provider = ServiceProvider.find_by(issuer: OidcAuthHelper::OIDC_IAL1_ISSUER)
-    IdentityLinker.new(user, service_provider).link_identity(
-      verified_attributes: %w[openid email],
-    )
+  context 'when the user is suspended' do
+    let(:user) { create(:user, :fully_registered, :suspended) }
 
-    visit_idp_from_sp_with_ial1(:oidc)
-    fill_in_credentials_and_submit(user.email, user.password)
+    before do
+      service_provider = ServiceProvider.find_by(issuer: OidcAuthHelper::OIDC_IAL1_ISSUER)
+      IdentityLinker.new(user, service_provider).link_identity(
+        verified_attributes: %w[openid email],
+      )
+    end
 
-    expect(page).to have_current_path(user_please_call_path)
+    context 'when the user signs in' do
+      it 'redirects the user to the please_call url' do
+        visit_idp_from_sp_with_ial1(:oidc)
+        fill_in_credentials_and_submit(user.email, user.password)
+
+        expect(page).to have_current_path(user_please_call_path)
+      end
+
+      context 'when the user tries to directly access MFA verification' do
+        it 'redirects the user to the please_call url' do
+          visit_idp_from_sp_with_ial1(:oidc)
+          fill_in_credentials_and_submit(user.email, user.password)
+          visit login_two_factor_path(otp_delivery_preference: 'sms')
+          expect(page).to have_current_path(user_please_call_path)
+        end
+      end
+    end
+  end
+
+  context 'when the device is remembered' do
+    let(:user) do
+      user = user_with_2fa
+      sign_in_user(user)
+      check t('forms.messages.remember_device')
+      fill_in_code_with_last_phone_otp
+      click_submit_default
+      first(:button, t('links.sign_out')).click
+      user
+    end
+
+    context 'when the user is subsequently suspended' do
+      before do
+        user.suspend!
+      end
+
+      context 'when the user tries to directly access accounts history' do
+        it 'redirects the user to the please_call url' do
+          visit_idp_from_sp_with_ial1(:oidc)
+          fill_in_credentials_and_submit(user.email, user.password)
+          visit account_history_path
+          expect(page).to have_current_path(user_please_call_path)
+        end
+      end
+    end
   end
 
   scenario 'user with old terms of use can accept and continue to IAL1 SP' do

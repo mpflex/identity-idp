@@ -5,7 +5,7 @@ class CompletionsPresenter
   include ActionView::Helpers::TagHelper
 
   attr_reader :current_user, :current_sp, :decrypted_pii, :requested_attributes,
-              :completion_context, :selected_email_id
+              :completion_context, :selected_email_id, :request_has_stepped_down
 
   SORTED_IDV_ATTRIBUTE_MAPPING = [
     [[:email], :email],
@@ -37,7 +37,8 @@ class CompletionsPresenter
     requested_attributes:,
     idv_requested:,
     completion_context:,
-    selected_email_id:
+    selected_email_id:,
+    request_has_stepped_down:
   )
     @current_user = current_user
     @current_sp = current_sp
@@ -46,6 +47,7 @@ class CompletionsPresenter
     @idv_requested = idv_requested
     @completion_context = completion_context
     @selected_email_id = selected_email_id
+    @request_has_stepped_down = request_has_stepped_down
   end
 
   def idv_requested?
@@ -58,7 +60,9 @@ class CompletionsPresenter
 
   def heading
     if idv_requested?
-      if consent_has_expired?
+      if request_has_stepped_down
+        I18n.t('titles.sign_up.completion_stepped_down', sp: sp_name)
+      elsif consent_has_expired?
         I18n.t('titles.sign_up.completion_consent_expired_idv')
       elsif reverified_after_consent?
         I18n.t(
@@ -80,7 +84,21 @@ class CompletionsPresenter
   end
 
   def intro
-    if consent_has_expired?
+    if request_has_stepped_down
+      safe_join(
+        [
+          t(
+            'help_text.requested_attributes.stepped_down_html',
+            app_name: APP_NAME,
+            sp_html: content_tag(:strong, sp_name),
+          ),
+          t(
+            'help_text.requested_attributes.intro_html',
+            sp_html: content_tag(:strong, sp_name),
+          ),
+        ].map { |text| content_tag(:p, text) },
+      )
+    elsif consent_has_expired?
       safe_join(
         [
           t(
@@ -99,6 +117,10 @@ class CompletionsPresenter
     else
       t('help_text.requested_attributes.intro_html', sp_html: content_tag(:strong, sp_name))
     end
+  end
+
+  def icon_color
+    request_has_stepped_down ? :base : :success
   end
 
   def pii

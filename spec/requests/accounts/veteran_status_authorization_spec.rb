@@ -128,6 +128,28 @@ RSpec.describe 'Account veteran status VA authorization', type: :request do
     end
   end
 
+  context 'when the user is suspended' do
+    before do
+      create_active_profile
+      sign_in_user(user)
+      user.update!(suspended_at: Time.zone.now)
+      analytics.events.clear
+    end
+
+    it 'blocks starting and completing the VA flow' do
+      expect(VeteranStatus::VaClientFactory).not_to receive(:oauth_client)
+
+      start
+      expect(response).to redirect_to(user_please_call_url)
+      expect(user_session).not_to have_key(session_key)
+
+      get account_veteran_status_callback_path, params: { code: 'x', state: 'y' }
+      expect(response).to redirect_to(user_please_call_url)
+      expect(consents).to be_empty
+      expect(retrieved_events).to be_empty
+    end
+  end
+
   context 'when the user is not verified (IAL2 is required)' do
     before { sign_in_user(user) }
 

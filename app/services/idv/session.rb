@@ -35,6 +35,9 @@ module Idv
   # @attr phone_confirmation_manually_reviewed [Boolean, nil]
   # @attr phone_first_flow [Boolean, nil] NDS: hybrid handoff (phone) precedes document capture
   # @attr phone_for_mobile_flow [String, nil]
+  # @attr phone_precheck_phone_verified [Boolean, nil]
+  # @attr phone_precheck_successful [Boolean, nil]
+  # @attr phone_precheck_vendor [String, nil]
   # @attr previous_phone_step_params [Array]
   # @attr previous_ssn [String, nil]
   # @attr profile_id [Integer, nil]
@@ -51,6 +54,7 @@ module Idv
   # @attr skip_hybrid_handoff [Boolean, nil]
   # @attr source_check_vendor [String, nil]
   # @attr ssn [String, nil]
+  # @attr stepdown_attempts [Integer, nil]
   # @attr threatmetrix_review_status [String, nil]
   # @attr threatmetrix_session_id [String, nil]
   # @attr user_phone_confirmation [Boolean, nil]
@@ -100,6 +104,7 @@ module Idv
       personal_key_acknowledged
       phone_first_flow
       phone_for_mobile_flow
+      phone_precheck_phone_verified
       phone_precheck_successful
       phone_precheck_vendor
       precheck_phone
@@ -121,6 +126,7 @@ module Idv
       socure_docv_wait_polling_started_at
       source_check_vendor
       ssn
+      stepdown_attempts
       threatmetrix_review_status
       threatmetrix_session_id
       user_phone_confirmation

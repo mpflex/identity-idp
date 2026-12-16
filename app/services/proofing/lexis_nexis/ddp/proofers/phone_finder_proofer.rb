@@ -22,15 +22,17 @@ module Proofing
                 vendor_raw_response,
                 review_status: review_status,
               )
+            metadata = phone_metadata(response_body, parsed_response)
 
             AddressResult.new(
-              success: successful?(review_status, parsed_response),
+              success: phone_verified?(review_status) || bypass_errors?(parsed_response),
               errors: parse_verification_errors(parsed_response),
               exception: nil,
               vendor_name: 'lexisnexis:phone_finder_ddp',
               transaction_id: parsed_response.conversation_id,
               dual_vendor_check_eligible: dual_vendor_check_eligible?(parsed_response),
-              result: phone_metadata(response_body),
+              result: metadata,
+              phone_verified: phone_verified?(review_status),
             )
           end
 
@@ -46,6 +48,7 @@ module Proofing
               errors: {},
               exception: exception,
               vendor_name: 'lexisnexis:phone_finder_ddp',
+              phone_verified: false,
             )
           end
 
@@ -69,8 +72,15 @@ module Proofing
             raise_missing_raw_response_error(service_block)
           end
 
-          def phone_metadata(response_body)
+          def phone_metadata(response_body, parsed_response)
             {
+              request_id: parsed_response.request_id,
+              carrier: response_body['phonefinder.primary_phone.carrier'],
+              deceased: response_body['phonefinder.deceased_indicators'],
+              consumer_time_last_seen_with_phones:
+                response_body['phonefinder.consumer_time_last_seen_with_phones'],
+              phone_verification_msg: response_body['phonefinder.phone_verification_msg'],
+              phone_status: response_body['phonefinder.primary_phone.status'],
               phone_type: response_body['phonefinder.primary_phone.phone_type'],
               account_telephone_type: response_body['account_telephone_type'],
               risk_indicator_status:
@@ -98,8 +108,11 @@ module Proofing
             raise 'LexisNexis PhoneFinder DDP returned no tps_vendor_raw_response'
           end
 
-          def successful?(review_status, response)
-            return true if review_status == 'pass'
+          def phone_verified?(review_status)
+            review_status == 'pass'
+          end
+
+          def bypass_errors?(response)
             return false unless config.bypasses_enabled
 
             !has_name_verification_error?(response) && only_bypassed_items_failed?(response)

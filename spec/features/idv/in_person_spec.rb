@@ -146,7 +146,7 @@ RSpec.describe 'In Person Proofing', js: true do
     expect(ipp_profile.active).to be(false)
     expect(ipp_profile.in_person_verification_pending_at).to be_present
     expect(ipp_profile.idv_level).to eq('legacy_in_person')
-    expect(ipp_profile.proofing_components).to eq(
+    expect(ipp_profile.proofing_components).to match(
       'document_check' => 'usps',
       'source_check' => 'StateIdMock',
       'resolution_check' => 'ResolutionMock',
@@ -154,6 +154,7 @@ RSpec.describe 'In Person Proofing', js: true do
       'address_check' => 'lexis_nexis_address',
       'threatmetrix' => true,
       'threatmetrix_review_status' => 'pass',
+      'document_capture_session_uuid' => an_instance_of(String),
     )
     expect(ipp_profile.decrypt_pii(user.password)).to have_attributes(
       first_name: InPersonHelper::GOOD_FIRST_NAME,

@@ -6,7 +6,7 @@ module Accounts
   class VeteranStatusController < ApplicationController
     prepend_before_action :render_not_found, unless: :veteran_status_enabled?
     before_action :confirm_two_factor_authenticated
-    before_action :handle_suspended_user
+    before_action :confirm_user_is_not_suspended
     before_action :confirm_password_change_not_required
 
     def show; end

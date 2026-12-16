@@ -5,8 +5,6 @@ RSpec.describe AccountRecovery::StartController do
 
   before do
     allow(IdentityConfig.store).to receive(:account_recovery_v2_enabled).and_return(true)
-    allow(controller).to receive(:ab_test_bucket)
-      .with(:NDS_LOOK_AND_FEEL, any_args).and_return(:default)
   end
 
   context 'with an existing recovery request' do

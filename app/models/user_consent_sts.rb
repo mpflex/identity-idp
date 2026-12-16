@@ -8,16 +8,16 @@ class UserConsentSts < ApplicationRecord
   belongs_to :user, inverse_of: :sts_consents
 
   validates :user, presence: true
-  validates :target_app, presence: true
-  validates :actor_app, presence: true
+  validates :target_issuer, presence: true
+  validates :actor_issuer, presence: true
 
   scope :active, -> { where(is_revoked: false) }
   scope :unexpired, -> { where(created_at: consent_expiration.ago..) }
 
   # Returns true when an unexpired, non-revoked consent exists for the given
-  # user, target_app, and actor_app.
-  def self.consent_valid?(user:, target_app:, actor_app:)
-    consent = active.find_by(user: user, target_app: target_app, actor_app: actor_app)
+  # user, target_issuer, and actor_issuer.
+  def self.consent_valid?(user:, target_issuer:, actor_issuer:)
+    consent = active.find_by(user:, target_issuer:, actor_issuer:)
     return false if consent.blank?
 
     consent.unexpired?

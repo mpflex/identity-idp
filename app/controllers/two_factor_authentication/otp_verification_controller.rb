@@ -4,11 +4,11 @@ module TwoFactorAuthentication
   class OtpVerificationController < ApplicationController
     include TwoFactorAuthenticatable
     include MfaSetupConcern
-    include NewDeviceConcern
 
     before_action :confirm_multiple_factors_enabled
     before_action :redirect_if_blank_phone, only: [:show]
     before_action :confirm_voice_capability, only: [:show]
+    before_action :confirm_user_is_not_suspended
 
     delegate :enabled_mfa_methods_count, to: :mfa_context
     helper_method :in_multi_mfa_selection_flow?, :in_account_creation_flow?,

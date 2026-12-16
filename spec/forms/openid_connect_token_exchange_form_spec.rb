@@ -36,7 +36,7 @@ RSpec.describe OpenidConnectTokenExchangeForm do
     )
   end
   let!(:sts_consent) do
-    create(:user_consent_sts, user:, target_app: target_issuer, actor_app: actor_issuer)
+    create(:user_consent_sts, user:, target_issuer: target_issuer, actor_issuer: actor_issuer)
   end
   let(:scope) { 'openid token_exchange' }
   let(:actor_return_log) do
@@ -71,7 +71,7 @@ RSpec.describe OpenidConnectTokenExchangeForm do
 
   before do
     allow(IdentityConfig.store).to receive(:token_exchange_enabled).and_return(true)
-    allow(IdentityConfig.store).to receive(:token_exchange_allowed_broker_issuers)
+    allow(IdentityConfig.store).to receive(:token_exchange_allowed_actor_issuers)
       .and_return([actor_issuer])
     allow(IdentityConfig.store).to receive(:token_exchange_allowed_targets)
       .and_return([{ issuer: target_issuer, scope: 'passport', resource: }])
@@ -219,7 +219,7 @@ RSpec.describe OpenidConnectTokenExchangeForm do
 
     context 'when the actor is not allowlisted' do
       before do
-        allow(IdentityConfig.store).to receive(:token_exchange_allowed_broker_issuers)
+        allow(IdentityConfig.store).to receive(:token_exchange_allowed_actor_issuers)
           .and_return([])
       end
 
@@ -246,7 +246,7 @@ RSpec.describe OpenidConnectTokenExchangeForm do
       let(:client_id) { other_actor.issuer }
 
       before do
-        allow(IdentityConfig.store).to receive(:token_exchange_allowed_broker_issuers)
+        allow(IdentityConfig.store).to receive(:token_exchange_allowed_actor_issuers)
           .and_return([actor_issuer, other_actor.issuer])
       end
 
@@ -628,7 +628,7 @@ RSpec.describe OpenidConnectTokenExchangeForm do
 
     context 'when the actor is not allowlisted' do
       before do
-        allow(IdentityConfig.store).to receive(:token_exchange_allowed_broker_issuers)
+        allow(IdentityConfig.store).to receive(:token_exchange_allowed_actor_issuers)
           .and_return([])
       end
 

@@ -29,7 +29,10 @@ RSpec.describe 'cancel IdV' do
     expect(page).to have_content(t('idv.cancel.headings.prompt.standard'))
     expect(fake_analytics).to have_logged_event(
       'IdV: cancellation visited',
-      hash_including(step: 'agreement'),
+      hash_including(
+        step: 'agreement',
+        proofing_components: { document_capture_session_uuid: an_instance_of(String) },
+      ),
     )
 
     expect(page).to have_unique_form_landmark_labels
@@ -43,7 +46,10 @@ RSpec.describe 'cancel IdV' do
     expect(page).to have_content(t('doc_auth.headings.lets_go'))
     expect(fake_analytics).to have_logged_event(
       'IdV: cancellation go back',
-      step: 'agreement',
+      hash_including(
+        step: 'agreement',
+        proofing_components: { document_capture_session_uuid: an_instance_of(String) },
+      ),
     )
   end
 
@@ -55,7 +61,10 @@ RSpec.describe 'cancel IdV' do
     expect(page).to have_content(t('idv.cancel.headings.prompt.standard'))
     expect(fake_analytics).to have_logged_event(
       'IdV: cancellation visited',
-      hash_including(step: 'agreement'),
+      hash_including(
+        step: 'agreement',
+        proofing_components: { document_capture_session_uuid: an_instance_of(String) },
+      ),
     )
 
     expect(page).to have_unique_form_landmark_labels
@@ -70,7 +79,10 @@ RSpec.describe 'cancel IdV' do
     expect(page).to have_content(t('doc_auth.instructions.getting_started'))
     expect(fake_analytics).to have_logged_event(
       'IdV: start over',
-      step: 'agreement',
+      hash_including(
+        step: 'agreement',
+        proofing_components: { document_capture_session_uuid: an_instance_of(String) },
+      ),
     )
   end
 
@@ -97,6 +109,7 @@ RSpec.describe 'cancel IdV' do
     expect(fake_analytics).to have_logged_event(
       'IdV: cancellation confirmed',
       step: 'agreement',
+      proofing_components: { document_capture_session_uuid: an_instance_of(String) },
     )
 
     # After visiting /verify, expect to redirect to the first step in the IdV flow.
@@ -125,6 +138,7 @@ RSpec.describe 'cancel IdV' do
         'IdV: cancellation visited',
         proofing_components: { document_check: 'mock',
                                document_type_received: 'drivers_license',
+                               document_capture_session_uuid: an_instance_of(String),
                                source_check: 'StateIdMock' },
         request_came_from: 'idv/ssn#show',
         step: 'ssn',
@@ -143,6 +157,7 @@ RSpec.describe 'cancel IdV' do
         'IdV: cancellation go back',
         proofing_components: { document_check: 'mock',
                                document_type_received: 'drivers_license',
+                               document_capture_session_uuid: an_instance_of(String),
                                source_check: 'StateIdMock' },
         step: 'ssn',
       )
@@ -155,6 +170,7 @@ RSpec.describe 'cancel IdV' do
         'IdV: start over',
         proofing_components: { document_check: 'mock',
                                document_type_received: 'drivers_license',
+                               document_capture_session_uuid: an_instance_of(String),
                                source_check: 'StateIdMock' },
         step: 'ssn',
       )
@@ -169,6 +185,7 @@ RSpec.describe 'cancel IdV' do
         step: 'ssn',
         proofing_components: { document_check: 'mock',
                                document_type_received: 'drivers_license',
+                               document_capture_session_uuid: an_instance_of(String),
                                source_check: 'StateIdMock' },
       )
     end
@@ -211,6 +228,7 @@ RSpec.describe 'cancel IdV' do
       expect(fake_analytics).to have_logged_event(
         'IdV: cancellation confirmed',
         step: 'agreement',
+        proofing_components: { document_capture_session_uuid: an_instance_of(String) },
       )
 
       start_idv_from_sp(sp)

@@ -1,0 +1,11 @@
+es:
+  sts_consent:
+    resources:
+      state_passport:
+        about_description: Use MyTravelGov to apply for, renew, or track a U.S. passport online
+        image_uri: sp-logos/DOS.svg
+        learn_link: https://mytravel.state.gov/s/
+        name: MyTravelGov
+        permissions_description: See and change your passport applications. See your uploaded documents (but not change them).
+        service_permission: Start and submit your passport renewal
+        shared_information_description: Full name, date of birth, Social Security number, mailing address

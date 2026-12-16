@@ -67,7 +67,7 @@ RSpec.feature 'ThreatMetrix in account creation', :js do
     end
 
     context 'when tmx returns a rejected response' do
-      it 'logs repsonse and redirects to profiling failed page' do
+      it 'logs response and redirects to profiling failed page' do
         visit root_url
         click_on t('links.create_account')
         fill_in t('forms.registration.labels.email'), with: Faker::Internet.email

@@ -80,6 +80,7 @@ module Idv
         flow_path: flow_path,
         step: 'verify',
         analytics_id: 'Doc Auth',
+        idv_resolution_stepdown: request_has_stepped_down?,
       }.merge(ab_test_analytics_buckets)
     end
 

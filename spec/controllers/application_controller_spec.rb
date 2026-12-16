@@ -933,6 +933,10 @@ RSpec.describe ApplicationController do
     before { routes.draw { get 'index' => 'anonymous#index' } }
     after { Rails.application.reload_routes! }
     let(:ui_test_bucket_params_enabled) { true }
+    let(:america_gov_issuer) { 'urn:gov:gsa:openidconnect:sp:america-gov' }
+    let(:state_issuer) { 'urn:gov:gsa:openidconnect:sp:state' }
+    let(:other_issuer) { 'urn:gov:gsa:openidconnect:sp:not-allowed' }
+    let(:allowed_issuers) { [state_issuer, america_gov_issuer] }
 
     controller do
       def index
@@ -940,25 +944,80 @@ RSpec.describe ApplicationController do
       end
     end
 
-    # The underlying A/B assignment, overridden per context. nil means the user
-    # is not in the NDS bucket; :nds means they are.
-    let(:nds_ab_bucket) { nil }
-
     before do
       allow(IdentityConfig.store).to receive(
         :ui_test_bucket_params_enabled,
       ).and_return(ui_test_bucket_params_enabled)
-
-      allow(controller).to receive(:ab_test_bucket)
-        .with(:NDS_LOOK_AND_FEEL, any_args)
-        .and_return(nds_ab_bucket)
+      allow(IdentityConfig.store).to receive(:nds_look_and_feel_allowed_sp_issuers)
+        .and_return(allowed_issuers)
     end
 
-    context 'default (no bucket forced)' do
+    context 'without an allowlisted service provider' do
       it 'resolves the legacy application layout' do
         get :index
         expect(controller.send(:resolve_layout)).to eq('application')
         expect(controller.nds_layout?).to eq(false)
+      end
+
+      it 'does not enable NDS for another service provider' do
+        allow(controller).to receive(:current_sp)
+          .and_return(build(:service_provider, issuer: other_issuer))
+
+        get :index
+
+        expect(controller.nds_layout?).to eq(false)
+      end
+    end
+
+    it 'resolves NDS for the America.gov service provider' do
+      allow(controller).to receive(:current_sp)
+        .and_return(build(:service_provider, issuer: america_gov_issuer))
+
+      get :index
+
+      expect(controller.send(:resolve_layout)).to eq('nds/application')
+      expect(controller.nds_layout?).to eq(true)
+    end
+
+    it 'resolves NDS for the State service provider used by America.gov' do
+      allow(controller).to receive(:current_sp)
+        .and_return(build(:service_provider, issuer: state_issuer))
+
+      get :index
+
+      expect(controller.send(:resolve_layout)).to eq('nds/application')
+      expect(controller.nds_layout?).to eq(true)
+    end
+
+    it 'remembers the NDS layout in a permanent httponly cookie for an allowlisted SP' do
+      allow(controller).to receive(:current_sp)
+        .and_return(build(:service_provider, issuer: america_gov_issuer))
+
+      get :index
+      controller.nds_layout?
+
+      controller_set_cookies = controller.send(:cookies).instance_variable_get(:@set_cookies)
+      expect(controller_set_cookies['nds_layout'][:value]).to eq('nds')
+      expect(controller_set_cookies['nds_layout'][:httponly]).to eq(true)
+      expect(controller_set_cookies['nds_layout'][:expires]).to be > 1.year.from_now
+    end
+
+    context 'when the browser was already moved to NDS' do
+      before { cookies[:nds_layout] = 'nds' }
+
+      it 'keeps NDS without a service provider' do
+        get :index
+
+        expect(controller.nds_layout?).to eq(true)
+      end
+
+      it 'keeps NDS for a service provider that is not allowlisted' do
+        allow(controller).to receive(:current_sp)
+          .and_return(build(:service_provider, issuer: other_issuer))
+
+        get :index
+
+        expect(controller.nds_layout?).to eq(true)
       end
     end
 
@@ -978,28 +1037,31 @@ RSpec.describe ApplicationController do
         expect(controller_set_cookies['ui_test_bucket'][:httponly]).to eq(true)
       end
 
-      context 'when the A/B bucket is nds' do
-        let(:nds_ab_bucket) { :nds }
+      it 'switches back to the legacy layout and persists it' do
+        allow(controller).to receive(:current_sp)
+          .and_return(build(:service_provider, issuer: america_gov_issuer))
+        get :index, params: { ui_test_bucket: 'legacy' }
 
-        it 'switches back to the legacy layout and persists it, overriding the A/B bucket' do
-          get :index, params: { ui_test_bucket: 'legacy' }
-
-          expect(controller.nds_layout?).to eq(false)
-          expect(controller.send(:resolve_layout)).to eq('application')
-          controller_set_cookies = controller.send(:cookies).instance_variable_get(:@set_cookies)
-          expect(controller_set_cookies['ui_test_bucket'][:value]).to eq('legacy')
-        end
+        expect(controller.nds_layout?).to eq(false)
+        expect(controller.send(:resolve_layout)).to eq('application')
+        controller_set_cookies = controller.send(:cookies).instance_variable_get(:@set_cookies)
+        expect(controller_set_cookies['ui_test_bucket'][:value]).to eq('legacy')
       end
     end
 
     context 'when the user has opted out of the NDS interface' do
-      let(:nds_ab_bucket) { :opt_out }
+      before do
+        cookies[:nds_layout] = 'opt_out'
+        allow(controller).to receive(:current_sp)
+          .and_return(build(:service_provider, issuer: america_gov_issuer))
+      end
 
-      it 'resolves the legacy layout from the opt_out assignment' do
+      it 'resolves the legacy layout and keeps the opt-out for an allowlisted SP' do
         get :index
 
         expect(controller.nds_layout?).to eq(false)
-        expect(session[:nds_ab_test_bucket]).to eq('opt_out')
+        controller_set_cookies = controller.send(:cookies).instance_variable_get(:@set_cookies)
+        expect(controller_set_cookies).not_to include('nds_layout')
       end
 
       it 'is not overridden by the ui_test_bucket param or cookie' do
@@ -1008,83 +1070,92 @@ RSpec.describe ApplicationController do
 
         expect(controller.nds_layout?).to eq(false)
       end
-
-      it 'resolves the legacy layout from the session without re-evaluating the A/B test' do
-        session[:nds_ab_test_bucket] = 'opt_out'
-        expect(controller).not_to receive(:ab_test_bucket)
-
-        get :index
-
-        expect(controller.nds_layout?).to eq(false)
-      end
-    end
-
-    context 'when the A/B bucket is nds' do
-      let(:nds_ab_bucket) { :nds }
-
-      it 'resolves the nds layout and caches the bucket as a string in the session' do
-        get :index
-
-        expect(controller.nds_layout?).to eq(true)
-        expect(session[:nds_ab_test_bucket]).to eq('nds')
-      end
-    end
-
-    context 'when the A/B test is inactive' do
-      it 'does not cache a bucket, so the test is re-evaluated on the next request' do
-        get :index
-
-        expect(controller.nds_layout?).to eq(false)
-        expect(session[:nds_ab_test_bucket]).to be_nil
-      end
     end
 
     context 'when the ui_test_bucket cookie is set' do
       context 'when there is no param passed' do
-        it 'sticks to nds when the cookie is nds, even if the A/B bucket is not nds' do
+        it 'sticks to NDS when the cookie is nds' do
           cookies[:ui_test_bucket] = 'nds'
           get :index
           expect(controller.nds_layout?).to eq(true)
         end
 
-        context 'when the A/B bucket is nds' do
-          let(:nds_ab_bucket) { :nds }
+        it 'sticks to legacy for an allowlisted service provider' do
+          allow(controller).to receive(:current_sp)
+            .and_return(build(:service_provider, issuer: america_gov_issuer))
+          cookies[:ui_test_bucket] = 'legacy'
+          get :index
 
-          it 'sticks to legacy when the cookie is legacy, even if the A/B bucket is nds' do
-            cookies[:ui_test_bucket] = 'legacy'
-            get :index
-            expect(controller.nds_layout?).to eq(false)
-          end
+          expect(controller.nds_layout?).to eq(false)
         end
       end
     end
 
     context 'when clearing the ui_test_bucket cookie' do
-      let(:nds_ab_bucket) { :nds }
-
-      it 'stops forcing legacy and falls back to the A/B bucket' do
+      it 'stops forcing legacy and falls back to the service provider allowlist' do
+        allow(controller).to receive(:current_sp)
+          .and_return(build(:service_provider, issuer: america_gov_issuer))
         cookies[:ui_test_bucket] = 'legacy'
         get :index, params: { ui_test_bucket: 'clear' }
 
-        # Asserts the override no longer forces a bucket (falls back to A/B). The
-        # raw cookie-delete marker isn't checked here: render plain skips layout,
-        # so this calls nds_layout? directly, and a request-only cookie delete
-        # doesn't round-trip to the integration cookies[] helper.
         expect(controller.nds_layout?).to eq(true)
       end
     end
 
     context 'when ui_tets_bucket_params_enabled is false' do
       let(:ui_test_bucket_params_enabled) { false }
-      it 'does not honor the param and falls back to the A/B bucket' do
+
+      it 'does not honor the param and falls back to the service provider allowlist' do
         get :index, params: { ui_test_bucket: 'nds' }
         expect(controller.nds_layout?).to eq(false)
       end
 
-      it 'does not honor the cookie and falls back to the A/B bucket' do
+      it 'does not honor the cookie and falls back to the service provider allowlist' do
         cookies[:ui_test_bucket] = 'nds'
         get :index
         expect(controller.nds_layout?).to eq(false)
+      end
+    end
+  end
+
+  describe '#render_full_width' do
+    before { routes.draw { get 'index' => 'anonymous#index' } }
+    after { Rails.application.reload_routes! }
+
+    controller do
+      layout 'no_card'
+
+      def index
+        render_full_width('two_factor_authentication/_locked', locals: { presenter: nil })
+      end
+    end
+
+    before do
+      allow(controller).to receive(:nds_layout?).and_return(nds_layout)
+    end
+
+    context 'in the legacy bucket' do
+      let(:nds_layout) { false }
+
+      it 'renders the template in the application layout, overriding the controller layout' do
+        get :index
+
+        expect(response).to render_template('two_factor_authentication/_locked')
+        expect(response).to render_template(layout: 'application')
+        expect(response).to_not render_template(layout: 'nds/application')
+        expect(response).to_not render_template(layout: 'no_card')
+      end
+    end
+
+    context 'in the NDS bucket' do
+      let(:nds_layout) { true }
+
+      it 'renders the template in the NDS application layout, overriding the controller layout' do
+        get :index
+
+        expect(response).to render_template('two_factor_authentication/_locked')
+        expect(response).to render_template(layout: 'nds/application')
+        expect(response).to_not render_template(layout: 'no_card')
       end
     end
   end

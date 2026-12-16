@@ -86,38 +86,32 @@ function ReviewIssuesStep({
   );
   useEffect(() => onFailedSubmissionAttempt(failedImageFingerprints), []);
 
+  // Snapshot, at mount, whether the images being reviewed already matched a previously-failed
+  // fingerprint. This must be captured once in an effect, not derived during render: the
+  // onFailedSubmissionAttempt effect above repopulates failedSubmissionImageFingerprints on this
+  // same mount, so a render-derived value would flip to true and skip the warning screen. Disable
+  // reason: setState gated on the mount-time snapshot, intentionally not re-derived.
   useLayoutEffect(() => {
-    let frontMetaData: { fingerprint: string | null } = { fingerprint: null };
-    try {
-      frontMetaData = JSON.parse(
-        typeof value.front_image_metadata === 'undefined' ? '{}' : value.front_image_metadata,
+    const parseFingerprint = (metadata: string | undefined): string | null => {
+      try {
+        return JSON.parse(typeof metadata === 'undefined' ? '{}' : metadata)?.fingerprint ?? null;
+      } catch {
+        return null;
+      }
+    };
+    const anyHasFailed =
+      !!failedSubmissionImageFingerprints?.front?.includes(
+        parseFingerprint(value.front_image_metadata) ?? '',
+      ) ||
+      !!failedSubmissionImageFingerprints?.back?.includes(
+        parseFingerprint(value.back_image_metadata) ?? '',
+      ) ||
+      !!failedSubmissionImageFingerprints?.passport?.includes(
+        parseFingerprint(value.passport_image_metadata) ?? '',
       );
-    } catch {}
-    const frontHasFailed = !!failedSubmissionImageFingerprints?.front?.includes(
-      frontMetaData?.fingerprint ?? '',
-    );
 
-    let backMetaData: { fingerprint: string | null } = { fingerprint: null };
-    try {
-      backMetaData = JSON.parse(
-        typeof value.back_image_metadata === 'undefined' ? '{}' : value.back_image_metadata,
-      );
-    } catch {}
-    const backHasFailed = !!failedSubmissionImageFingerprints?.back?.includes(
-      backMetaData?.fingerprint ?? '',
-    );
-
-    let passportMetaData: { fingerprint: string | null } = { fingerprint: null };
-    try {
-      passportMetaData = JSON.parse(
-        typeof value.passport_image_metadata === 'undefined' ? '{}' : value.passport_image_metadata,
-      );
-    } catch {}
-    const passportHasFailed = !!failedSubmissionImageFingerprints?.passport?.includes(
-      passportMetaData?.fingerprint ?? '',
-    );
-
-    if (frontHasFailed || backHasFailed || passportHasFailed) {
+    if (anyHasFailed) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setSkipWarning(true);
     }
   }, []);

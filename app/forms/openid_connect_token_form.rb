@@ -262,12 +262,15 @@ class OpenidConnectTokenForm
   def validate_consent
     return if identity.user.blank?
 
-    return if UserConsentSts.consent_valid?(user: identity.user, target_app:, actor_app: client_id)
+    return if UserConsentSts.consent_valid?(
+      user: identity.user, target_issuer:,
+      actor_issuer: client_id
+    )
 
     errors.add(:code, :delegation_consent_required, message: 'Delegation consent required')
   end
 
-  def target_app
+  def target_issuer
     IdentityConfig.store.token_exchange_allowed_targets
       .find { |target| target.fetch(:resource) == token_exchange_resource }
       &.fetch(:issuer)

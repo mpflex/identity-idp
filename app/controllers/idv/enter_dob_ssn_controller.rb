@@ -82,6 +82,7 @@ module Idv
         end
 
         idv_session.applicant = agent_proofed_user&.pii
+        idv_session.applicant[:phone_verified] = agent_proofed_user&.phone_verified?
       else
         redirect_to idv_proofing_agent_expired_url
       end

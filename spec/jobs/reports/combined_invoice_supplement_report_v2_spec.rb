@@ -629,6 +629,107 @@ RSpec.describe Reports::CombinedInvoiceSupplementReportV2 do
     end
   end
 
+  describe '#build_csv with delegated issuances' do
+    let(:actor) { create(:service_provider) }
+    let(:target) { create(:service_provider) }
+    let(:date_range) { Date.new(2026, 11, 1)..Date.new(2026, 11, 30) }
+    let(:returned_at) { Time.zone.local(2026, 11, 15) }
+    let(:profile) { build(:profile, verified_at: returned_at - 1.month) }
+    let(:user) { create(:user, profiles: [profile]) }
+    let(:return_attributes) do
+      {
+        user: user,
+        ial: ial,
+        returned_at: returned_at,
+        billable: true,
+        profile_id: profile.id,
+        profile_verified_at: profile.verified_at,
+        profile_requested_issuer: actor.issuer,
+      }
+    end
+    let(:actor_return_log) do
+      create(:sp_return_log, **return_attributes, issuer: actor.issuer)
+    end
+    let(:iaas) do
+      [actor, target].map do |sp|
+        IaaReportingHelper::IaaConfig.new(
+          gtc_number: sp.issuer, order_number: 1, issuers: [sp.issuer],
+          start_date: date_range.begin, end_date: date_range.end
+        )
+      end
+    end
+    let(:partner_accounts) do
+      [actor, target].map do |sp|
+        IaaReportingHelper::PartnerConfig.new(
+          partner: sp.issuer, issuers: [sp.issuer],
+          start_date: date_range.begin, end_date: date_range.end
+        )
+      end
+    end
+    let(:csv) { CSV.parse(report.build_csv(iaas, partner_accounts), headers: true) }
+
+    before do
+      2.times do
+        target_return_log = create(:sp_return_log, **return_attributes, issuer: target.issuer)
+        create(
+          :delegated_issuance_log,
+          user:, actor_return_log:, target_return_log:,
+          actor_issuer: actor.issuer, target_issuer: target.issuer, issued_at: returned_at
+        )
+      end
+    end
+
+    [1, 2].each do |ial_value|
+      context "at IAL#{ial_value}" do
+        let(:ial) { ial_value }
+
+        it 'bills only the target issuer, IAA, and partner' do
+          expect(csv.length).to eq(1)
+          row = csv.first
+
+          aggregate_failures do
+            expect(row['issuer']).to eq(target.issuer)
+            expect(row['iaa_unique_users']).to eq('1')
+            expect(row['issuer_unique_users']).to eq('1')
+            expect(row["issuer_ial#{ial}_total_auth_count"]).to eq('2')
+            expect(row['iaa_auth_billable']).to eq(ial == 1 ? '1' : '0')
+            expect(row['issuer_auth_billable']).to eq(ial == 1 ? '1' : '0')
+            %w[partner issuer].each do |prefix|
+              expect(row["#{prefix}_ial2_unique_user_events_year1"]).to eq(ial == 2 ? '1' : '0')
+              expect(row["#{prefix}_ial2_new_unique_user_events_year1"]).to eq(ial == 2 ? '1' : '0')
+              expect(row["#{prefix}_ial2_new_unique_user_events_year1_upfront"]).to eq('0')
+              expect(row["#{prefix}_ial2_new_unique_user_events_year1_existing"])
+                .to eq(ial == 2 ? '1' : '0')
+            end
+          end
+        end
+
+        context 'with a separate direct actor return by the same user' do
+          before do
+            create(:sp_return_log, **return_attributes, issuer: actor.issuer)
+          end
+
+          it 'bills the direct actor return in the same month' do
+            expect(csv.length).to eq(2)
+            row = csv.find { |entry| entry['issuer'] == actor.issuer }
+
+            aggregate_failures do
+              expect(row['iaa_unique_users']).to eq('1')
+              expect(row['issuer_unique_users']).to eq('1')
+              expect(row["issuer_ial#{ial}_total_auth_count"]).to eq('1')
+              expect(row['iaa_auth_billable']).to eq(ial == 1 ? '1' : '0')
+              expect(row['issuer_auth_billable']).to eq(ial == 1 ? '1' : '0')
+              %w[partner issuer].each do |prefix|
+                expect(row["#{prefix}_ial2_new_unique_user_events_year1_upfront"])
+                  .to eq(ial == 2 ? '1' : '0')
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+
   describe '#combine_by_iaa_month' do
     let(:service_provider) { create(:service_provider) }
 

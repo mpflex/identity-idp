@@ -282,10 +282,16 @@ function FormSteps({
 
   // Preserve/restore non-blocking errors for each step regardless of field association
   const [previousStepErrors, setPreviousStepErrors] = useState<PreviousStepErrorsLookup>({});
+
+  // Restore a step's saved non-blocking errors when it becomes active. This must react to the
+  // step changing (including browser back/forward via popstate, which doesn't flow through our
+  // own navigation handlers), so it stays an effect. Disable reason: the setState is gated on an
+  // external navigation event, not derivable during render.
   useEffect(() => {
     if (step?.name) {
-      const prevErrs = previousStepErrors[step?.name];
+      const prevErrs = previousStepErrors[step.name];
       if (prevErrs && prevErrs.length > 0) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setActiveErrors(prevErrs);
       }
     }

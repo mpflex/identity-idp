@@ -9,15 +9,27 @@ module NDS
   # no route-map progress helper, so this reuses idp's existing shared/banner
   # partial and exposes progress only as an explicit slot (no auto-progress).
   # Revisit when the NDS progress/step-indicator lands.
+  #
+  # On service-provider-initiated pages, pass agency_logo_url and
+  # agency_name (its alt text) to co-brand the header: the Login.gov logo,
+  # a 1px rule, then the partner's 24px seal (DS .auth-page__logo-banner-agency).
   class PageChromeComponent < BaseComponent
     renders_one :trailing
     renders_one :progress
 
-    attr_reader :hide_logo, :hide_banner
+    attr_reader :hide_logo, :hide_banner, :agency_name, :agency_logo_url
 
-    def initialize(hide_logo: false, hide_banner: false)
+    def initialize(hide_logo: false, hide_banner: false, agency_name: nil, agency_logo_url: nil)
       @hide_logo = hide_logo
       @hide_banner = hide_banner
+      @agency_name = agency_name
+      @agency_logo_url = agency_logo_url
+    end
+
+    # The seal is a meaningful image whose alt names the partner, so it needs both a logo
+    # and a name; without a name it is skipped rather than rendered with an empty alt.
+    def agency?
+      agency_logo_url.present? && agency_name.present?
     end
   end
 end

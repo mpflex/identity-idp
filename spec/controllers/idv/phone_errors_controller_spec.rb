@@ -59,6 +59,7 @@ RSpec.describe Idv::PhoneErrorsController do
               'IdV: phone error visited',
               hash_including(
                 type: action,
+                proofing_components: a_kind_of(Hash),
               ),
             )
           end
@@ -154,7 +155,36 @@ RSpec.describe Idv::PhoneErrorsController do
           'IdV: phone error visited',
           type: action,
           remaining_submit_attempts: 4,
+          proofing_components: a_kind_of(Hash),
         )
+      end
+
+      it 'is not a stepdown retry' do
+        get action
+
+        expect(assigns(:stepdown_retry)).to eq(false)
+      end
+
+      context 'after a failure counted toward stepping down' do
+        before { subject.idv_session.stepdown_attempts = 1 }
+
+        it 'is a stepdown retry with 1 attempt remaining' do
+          get action
+
+          expect(assigns(:stepdown_retry)).to eq(true)
+          expect(assigns(:remaining_submit_attempts)).to eq(1)
+        end
+
+        it 'logs 1 remaining attempt' do
+          get action
+
+          expect(@analytics).to have_logged_event(
+            'IdV: phone error visited',
+            type: action,
+            remaining_submit_attempts: 1,
+            proofing_components: a_kind_of(Hash),
+          )
+        end
       end
     end
   end
@@ -206,6 +236,7 @@ RSpec.describe Idv::PhoneErrorsController do
           'IdV: phone error visited',
           type: action,
           remaining_submit_attempts: 4,
+          proofing_components: a_kind_of(Hash),
         )
       end
     end
@@ -237,6 +268,7 @@ RSpec.describe Idv::PhoneErrorsController do
             'IdV: phone error visited',
             type: action,
             limiter_expires_at: attempted_at + rate_limit_window,
+            proofing_components: a_kind_of(Hash),
           )
         end
       end

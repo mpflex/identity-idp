@@ -23,6 +23,16 @@ RSpec.describe TokenExchange::AccessTokenIssuer do
       )
     end
     let(:user) { create(:user) }
+    let(:profile_sp) { create(:service_provider) }
+    let!(:active_profile) do
+      create(
+        :profile,
+        :active,
+        :verified,
+        user:,
+        initiating_service_provider: profile_sp,
+      )
+    end
     let!(:target) { create(:service_provider, :active, issuer: 'target-issuer') }
     let!(:actor) { create(:service_provider, :active, issuer: 'actor-issuer') }
     let(:target_issuer) { target.issuer }
@@ -136,7 +146,31 @@ RSpec.describe TokenExchange::AccessTokenIssuer do
       expect(issuance.target_return_log).to have_attributes(
         issuer: target_issuer,
         billable: true,
+        ial: 2,
+        profile_id: active_profile.id,
+        profile_idv_level: active_profile.idv_level.to_i,
+        asserted_ial_acr: nil,
+        asserted_aal_acr: nil,
       )
+    end
+
+    context 'when the target has no active profile' do
+      let(:active_profile) { nil }
+
+      it 'creates an IAL1 target return log' do
+        subject
+        issuance = user.delegated_issuance_logs.last
+
+        expect(issuance.target_return_log).to have_attributes(
+          issuer: target_issuer,
+          billable: true,
+          ial: 1,
+          profile_id: nil,
+          profile_idv_level: nil,
+          asserted_ial_acr: nil,
+          asserted_aal_acr: nil,
+        )
+      end
     end
 
     it 'returns the historical issuance delegation id' do

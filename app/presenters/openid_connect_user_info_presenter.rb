@@ -80,9 +80,9 @@ class OpenidConnectUserInfoPresenter
       family_name: stringify_attr(ial2_data.last_name),
       birthdate: dob,
       social_security_number: stringify_attr(ial2_data.ssn),
-      address: address,
-      phone: phone,
-      phone_verified: phone.present? || nil,
+      address:,
+      phone:,
+      phone_verified: ial2_data.phone_verified,
     }.merge(stepdown_attr)
   end
 

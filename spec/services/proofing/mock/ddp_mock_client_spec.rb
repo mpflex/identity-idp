@@ -66,13 +66,20 @@ RSpec.describe Proofing::Mock::DdpMockClient do
 
     context 'with pass' do
       let(:redis_result) { 'pass' }
+      let(:response_body) { result.response_body }
+      let(:redacted_response_body) { result.to_h[:response_body] }
 
       it 'has a pass status' do
         expect(result.review_status).to eq('pass')
-        expect(result.response_body['review_status']).to eq('pass')
+        expect(response_body['review_status']).to eq('pass')
       end
+
       it 'does not have an error on result' do
         expect(result.errors).to eql({})
+      end
+
+      it 'does not include the ThreatMetrix SmartID' do
+        expect(redacted_response_body).not_to have_key('fuzzy_device_id')
       end
     end
 

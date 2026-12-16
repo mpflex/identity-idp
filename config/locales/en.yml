@@ -721,10 +721,12 @@ doc_auth.headings.document_capture_subheader_selfie_review: Selfie
 doc_auth.headings.front: Front of your driver’s license or state ID
 doc_auth.headings.how_to_verify: Choose how to verify your ID
 doc_auth.headings.interstitial: We are processing your information
+doc_auth.headings.itin: Enter your Individual Taxpayer Identification Number
 doc_auth.headings.lets_go: How verifying your identity works
 doc_auth.headings.mailing_address: Enter your mailing address
 doc_auth.headings.mdl_capture: Add your mobile driver’s license (mDL) information
 doc_auth.headings.no_ssn: Don’t have a Social Security number?
+doc_auth.headings.no_ssn_or_itin: Don’t have a SSN or ITIN?
 doc_auth.headings.passport: Your passport
 doc_auth.headings.passport_capture: Add a photo of your passport
 doc_auth.headings.passport_card: Your passport card
@@ -772,6 +774,7 @@ doc_auth.info.image_loading: Image loading
 doc_auth.info.image_updated: Image updated
 doc_auth.info.interstitial_eta: This might take up to a minute. We’ll load the next step automatically when it’s done.
 doc_auth.info.interstitial_thanks: Thanks for your patience!
+doc_auth.info.itin: We need your Individual Taxpayer Identification Number to verify your name, date of birth and address.
 doc_auth.info.keep_window_open: Do not close this window.
 doc_auth.info.learn_more: Learn more about how we protect your sensitive information
 doc_auth.info.lets_go: 'Identity verification happens in two parts:'
@@ -781,6 +784,7 @@ doc_auth.info.link_sent_complete_polling: The next step will load automatically 
 doc_auth.info.mailing_address: We’ll mail the letter with a verification code to this address.
 doc_auth.info.manual_capture_mode: Take the photo yourself.
 doc_auth.info.no_ssn: You must have a Social Security number to finish verifying your identity.
+doc_auth.info.no_ssn_or_itin: You must have a SSN or ITIN to finish verifying your identity.
 doc_auth.info.passport_capture: Take a photo of the data page of your passport book. This page has your passport photo and personal information.
 doc_auth.info.passport_capture_help_1: Line up the data page of your passport book with the guide lines.
 doc_auth.info.passport_capture_help_2: Hold still and wait for the tool to capture a photo.
@@ -1049,6 +1053,7 @@ forms.buttons.verify_with_clear1: Verify with CLEAR
 forms.confirmation.show_hdr: Create a strong password
 forms.email.buttons.delete: Delete email address
 forms.example: 'Example:'
+forms.itin.show: Show Individual Taxpayer Identification Number
 forms.messages.public_shared_device_html: Select this to skip authentication on supported sites. <strong>DO NOT</strong> select “Remember this browser” if you are on a public or shared device.
 forms.messages.remember_device: Remember this browser
 forms.password: Password
@@ -1175,6 +1180,7 @@ help_text.requested_attributes.intro_html: 'We’ll share this information with 
 help_text.requested_attributes.phone: Phone number
 help_text.requested_attributes.select_email_link: Select email
 help_text.requested_attributes.social_security_number: Social Security number
+help_text.requested_attributes.stepped_down_html: 'We couldn’t verify your identity. This means your %{app_name} account will stay unverified. You can continue your application with %{sp_html}.'
 help_text.requested_attributes.verified_at: Updated on
 help_text.requested_attributes.x509_issuer: PIV/CAC Issuer
 help_text.requested_attributes.x509_subject: PIV/CAC Identity
@@ -1221,6 +1227,8 @@ idv.cancel.headings.prompt.standard: Cancel verifying your identity?
 idv.cancel.headings.prompt.start_over: Start over verifying your identity?
 idv.cancel.headings.start_over: Start over verifying your identity
 idv.errors.incorrect_password: The password you entered is not correct.
+idv.errors.pattern_mismatch.itin: Enter a nine-digit Individual Taxpayer Identification Number
+idv.errors.pattern_mismatch.itin_start: Individual Taxpayer Identification Number must start with a 9
 idv.errors.pattern_mismatch.ssn: Enter a nine-digit Social Security number
 idv.errors.pattern_mismatch.zipcode: Enter a 5 or 9 digit ZIP Code
 idv.errors.pattern_mismatch.zipcode_five: Enter a 5 digit ZIP Code
@@ -1261,6 +1269,7 @@ idv.failure.phone.warning.gpo.how_long_it_takes_html: This takes <strong>5 to 10
 idv.failure.phone.warning.heading: We couldn’t match you to this number
 idv.failure.phone.warning.learn_more_link: Learn more about what phone number to use
 idv.failure.phone.warning.next_steps_html: Try <strong>another</strong> number that you use often and have used for a long time. This can be a work or home number.
+idv.failure.phone.warning.stepdown_attempts_html: You can try <strong>1 more time.</strong> If we can’t match a number, we’ll send you and the information you entered to %{sp_name} without verifying your identity.
 idv.failure.phone.warning.try_again_button: Try another number
 idv.failure.phone.warning.you_entered_html: "We couldn’t find a record of you using this number: <strong class='text-no-wrap'>%{formatted_phone}</strong>"
 idv.failure.sessions.exception: There was an internal error processing your request.
@@ -1291,6 +1300,7 @@ idv.form.dob: Date of birth
 idv.form.first_name: First name
 idv.form.id_number: ID number
 idv.form.issuing_state: Issuing state
+idv.form.itin_label: Individual Taxpayer Identification Number
 idv.form.last_name: Last name
 idv.form.password: Password
 idv.form.ssn: Social Security number
@@ -1696,6 +1706,10 @@ mfa.second_method_warning.link: Add a second authentication method.
 mfa.second_method_warning.text: You will have to delete your account and start over if you lose your only authentication method.
 mfa.skip: Skip for now
 mfa.webauthn_platform_message: Add another authentication method in case you lose access to your first one.
+nds.account_nav.account: Account
+nds.account_nav.account_menu: Account menu
+nds.account_nav.home: Home
+nds.account_nav.security: Security
 nds.backup_codes.acknowledgment: I’ve saved my backup codes in a safe place
 nds.backup_codes.info: Backup codes let you sign in if you ever lose access to your phone or other sign-in methods. Each code works only once. Do not share these codes.
 nds.backup_codes.title: Save your backup codes
@@ -1706,11 +1720,37 @@ nds.choose_id_type.option_passport: U.S. passport book
 nds.choose_id_type.option_passport_card: U.S. passport card
 nds.choose_id_type.or: or
 nds.choose_id_type.subtitle: Take a photo of your ID and a quick selfie to verify your identity online.
-nds.choose_id_type.title: Choose your ID type to verify
+nds.choose_id_type.title: Choose a valid ID type to verify
 nds.choose_id_type.verify_in_person: Verify in person
 nds.completions.heading_idv: Identity verified
 nds.completions.intro_html: By selecting Continue, you agree to share the information below with %{sp_html} and go to their site.
 nds.completions.nist_alt: 'NIST seal: Encrypted. Protected. Proven. National Institute of Standards and Technology'
+nds.dashboard_account.change: Change
+nds.dashboard_account.delete_account_info: All associated data, settings, and activity will be erased.
+nds.dashboard_account.delete_email_heading: Delete %{email}?
+nds.dashboard_account.delete_email_info: Once you delete this email address, you won’t be able to use it to sign in to %{app_name} or any government applications linked to your account, and you’ll stop receiving account notifications at this address.
+nds.dashboard_account.identity_not_verified: Account not verified
+nds.dashboard_account.identity_verified: Account verified
+nds.dashboard_account.learn_more: Learn more
+nds.dashboard_account.primary: Primary
+nds.dashboard_account.unconfirmed: Unconfirmed
+nds.dashboard_account.verify: Verify
+nds.dashboard_history.details: Details
+nds.dashboard_history.signed_in_with: Signed in with %{service_provider}
+nds.dashboard_history.signed_in_with_html: Signed in with %{service_provider_link_html}
+nds.dashboard_home.connected_services_description: These agencies and services use your %{app_name} account to log you in.
+nds.dashboard_home.delegation_permission: '%{america_gov_name} can start and submit your passport renewal.'
+nds.dashboard_home.delegations_description: '%{america_gov_name} can’t see your personal information. %{app_name} encrypts it so only the agency can read it. Your approvals last one year.'
+nds.dashboard_home.delegations_heading: 'Services %{america_gov_name} can use for you'
+nds.dashboard_home.disconnect_delegation: Disconnect from %{sp_name}
+nds.dashboard_home.disconnect_delegation_generic: Disconnect this %{america_gov_name} service
+nds.dashboard_home.manage_preferences: Manage preferences
+nds.dashboard_home.preferred_email: Preferred email address
+nds.dashboard_home.service_options: Options for %{sp_name}
+nds.dashboard_security.piv_cac_added_on: Added on %{date}
+nds.dashboard_security.webauthn_add: Add key
+nds.dashboard_security.webauthn_nickname: Key nickname
+nds.dashboard_security.webauthn_platform_nickname: Passkey nickname
 nds.destructive_account_reset.cancel_request.cancel_button: Cancel delete account
 nds.destructive_account_reset.cancel_request.title: Cancel delete account
 nds.destructive_account_reset.confirm_delete_account.create_account: Create new account
@@ -1769,6 +1809,12 @@ nds.forgot_password.body_html: We sent a link to <strong>%{email}</strong> with 
 nds.forgot_password.resend: Resend link
 nds.hybrid_handoff.heading: Enter your phone number
 nds.hybrid_handoff.subtitle: We’ll send you a link to verify your ID using a trusted service provider.
+nds.idv_errors.passport_attempts_html.one: For security reasons, you have <strong>1 attempt remaining</strong>.
+nds.idv_errors.passport_attempts_html.other: For security reasons, you have <strong>%{count} attempts remaining</strong>.
+nds.idv_errors.passport_fail: For your security, we limit the number of times you can attempt to verify passport information online.
+nds.idv_errors.passport_heading: We couldn’t find records matching your passport information
+nds.idv_errors.passport_warning: Please check the information you entered and try again. Common mistakes are an incorrect passport number or expiration date.
+nds.idv_errors.try_again_in_html: <strong>Try again in %{timeout}.</strong>
 nds.idv_phone.info: Enter a U.S. phone number. We’ll text or call you with a 6-digit code. Standard phone lines only. No VoIP or premium numbers. Message and data rates may apply.
 nds.idv_welcome.consent_html: By checking this box, you are letting %{app_name} ask for, use, keep and share your personal information. We will use it to verify your identity. Read about our %{link_html} measures.
 nds.idv_welcome.consent_link: privacy and security
@@ -1783,6 +1829,7 @@ nds.link_sent.keep_open: Keep this window open.
 nds.mfa_confirmation.add_method: Add authentication method
 nds.mfa_confirmation.heading: Add a backup authentication method
 nds.mfa_confirmation.skip: Skip
+nds.mfa_options.webauthn_platform_info: Use your face, fingerprint, or a PIN to sign in.
 nds.mfa_setup.badge_passkey: Fast and secure
 nds.mfa_setup.heading: Secure your account
 nds.mfa_setup.heading_second: Choose a second authentication method
@@ -1811,6 +1858,9 @@ nds.otp_verification.sms.code_sent_html: 'We sent a one-time code to %{number_ht
 nds.otp_verification.voice.code_sent_html: 'We called you with a one-time code at %{number_html}.'
 nds.passwords.new.heading: Create your password
 nds.passwords.new.info: Create a strong password to secure your account and keep personal information safe.
+nds.personal_key_verification.invalid_body: That personal key is invalid. Check your key and try again.
+nds.personal_key_verification.invalid_heading: Invalid personal key
+nds.personal_key_verification.prompt: Enter the 16-character personal key you saved for your account.
 nds.personal_key.acknowledgment: I’ve saved my personal key in a safe place
 nds.personal_key.generated_on: Generated on %{date}
 nds.personal_key.info: Your personal key is the only way to access your verified account if you reset your password. If you lose this key and forget your password, you’ll need to verify your identity again.
@@ -1825,6 +1875,10 @@ nds.piv_cac_setup.step_1: Enter a nickname
 nds.piv_cac_setup.step_2: Insert your PIV or CAC into your card reader
 nds.piv_cac_setup.step_3: Add your PIV or CAC
 nds.piv_cac_setup.step_3_info: You’ll be asked to choose a certificate and enter your PIN after clicking the continue button.
+nds.piv_cac_verification.error.bullet_2: Using another authentication method.
+nds.piv_cac_verification.error.bullet_3: Contacting the agency administrator that issued your PIV/CAC.
+nds.piv_cac_verification.error.contact_support_html: '%{link_html} for additional help.'
+nds.piv_cac_verification.error.contact_support_link: Contact %{app_name} support
 nds.post_office.prepare.intro: Complete the steps below to generate the barcode you’ll take with you to the Post Office.
 nds.post_office.prepare.step_details: 'Share a few details: your name, date of birth, state-issued ID number, address and Social Security number.'
 nds.post_office.prepare.step_phone: Add your US phone number.
@@ -1836,6 +1890,9 @@ nds.post_office.search.hours_sunday: 'Sunday: %{hours}'
 nds.post_office.search.hours_weekday: 'Monday to Friday: %{hours}'
 nds.post_office.search.subtitle: We’ll find nearby participating United States Post Offices where you can verify your identity in person.
 nds.post_office.search.zipcode_label: Zip code
+nds.protocol_errors.sign_in_heading: We couldn’t sign you in
+nds.protocol_errors.sign_out_heading: We couldn’t sign you out
+nds.reactivate_account.info: When you created your account and verified your identity, you received a unique 16-character code.
 nds.request_letter.heading: Verify by mail instead
 nds.request_letter.info: To verify your identity, we’ll mail a letter with a verification code and instructions to your address. It should arrive in 5 to 10 days. Follow the instructions in the letter to finish verifying your identity.
 nds.reset_password.email_heading: Enter your email
@@ -1845,6 +1902,8 @@ nds.reset_password.personal_key_info: If you verified your identity, you’ll ne
 nds.reset_password.request_new_link: Enter your email to get a new link.
 nds.reset_password.token_expired_heading: Your reset password link has expired.
 nds.second_mfa_reminder.skip: Skip
+nds.sign_in.piv_cac: Log in with government employee ID
+nds.sign_up.create_account_with_sp: Create your %{app_name} account for %{sp}
 nds.socure_errors.in_person_heading: Or, try verifying your ID in person
 nds.socure_errors.rate_limit_html.one: You can try <strong>1 more time.</strong> Then, you must wait 6 hours before trying again.
 nds.socure_errors.rate_limit_html.other: You can try <strong>%{count} more times.</strong> Then, you must wait 6 hours before trying again.
@@ -1860,11 +1919,20 @@ nds.totp_setup.new.step_2: Open your preferred authentication app
 nds.totp_setup.new.step_3: Scan the QR code or enter the set up code manually in your authentication app
 nds.totp_verification.invalid_code_body: That code is invalid. Enter the current code from your authentication app.
 nds.verify_info.address: Address
+nds.verify_password.heading: Enter your password
+nds.verify_personal_key.info: After you enter it, you’ll be provided a new key.
 nds.webauthn_platform_recommended.cta: Add passkey
 nds.webauthn_platform_recommended.description: Authenticate the same way you unlock your device, whether it’s with your face or fingerprint, a password, or another method.
 nds.webauthn_platform_recommended.heading: Set up a passkey for a more secure sign in
 nds.webauthn_platform_recommended.info_html: Passkeys are %{phishing_resistant_html} and we don’t store any recordings of your face or fingerprint, so your information stays private.
 nds.webauthn_platform_recommended.phishing_resistant: phishing-resistant
+nds.webauthn_setup.platform_heading: Add passkey
+nds.webauthn_verification.platform_button: Use passkey
+nds.webauthn_verification.platform_error_heading: Passkey unsuccessful
+nds.webauthn_verification.platform_heading: Use your passkey
+nds.webauthn_verification.platform_intro: Authenticate the same way you unlock your device, whether it’s with your face or fingerprint, a password, or another method.
+nds.webauthn_verification.roaming_error_heading: Issues detecting security key
+nds.webauthn_verification.roaming_intro: Use the security key associated with your account.
 notices.account_reactivation: Great! You have your personal key.
 notices.authenticated_successfully: Authenticated successfully.
 notices.backup_codes_configured: Backup codes were added to your account.
@@ -2023,17 +2091,13 @@ step_indicator.status.complete: Completed
 step_indicator.status.current: Current step
 step_indicator.status.not_complete: Not completed
 step_indicator.substep: Substep %{current} of %{total}
-sts_consent.about_description: Use MyTravelGov to apply for, renew, or track a U.S. passport online
 sts_consent.about_heading: About
 sts_consent.allow_and_continue: Allow and continue
 sts_consent.cancel_and_return: Cancel and return to %{america_gov_name}
 sts_consent.content: '%{america_gov_name}’s Super Intelligence will do this task for you. It only uses the services you approve, and it doesn’t store your personal information.'
 sts_consent.heading: Let %{america_gov_name} act for you
-sts_consent.learn_more: Learn more about MyTravelGov
-sts_consent.permissions_description: See and change your passport applications. See your uploaded documents (but not change them).
+sts_consent.learn_more: Learn more about
 sts_consent.permissions_heading: What %{america_gov_name} can do
-sts_consent.service_permission: Start and submit your passport renewal
-sts_consent.shared_information_description: Full name, date of birth, Social Security number, mailing address
 sts_consent.shared_information_heading: Information shared with %{america_gov_name}
 time.am: AM
 time.formats.event_date: '%B %-d, %Y'
@@ -2107,6 +2171,7 @@ titles.sign_up.completion_idv: Connect your information to %{sp}
 titles.sign_up.completion_new_attributes: '%{sp} is requesting new information'
 titles.sign_up.completion_new_sp: You are now signing in for the first time
 titles.sign_up.completion_reverified_consent: Share your updated information with %{sp}
+titles.sign_up.completion_stepped_down: Share your information with %{sp}
 titles.sign_up.confirmation: Continue to sign in
 titles.sts_consent: Let %{america_gov_name} act for you
 titles.totp_setup.new: Add authentication app

@@ -13,15 +13,15 @@ module Users
     def show
       @consent = load_consent
       analytics.sts_revoke_consent_visited(
-        target_issuer: @consent.target_app,
-        actor_issuer: @consent.actor_app,
+        target_issuer: @consent.target_issuer,
+        actor_issuer: @consent.actor_issuer,
       )
     end
 
     def destroy
       consent = load_consent
-      target_issuer = consent.target_app
-      actor_issuer = consent.actor_app
+      target_issuer = consent.target_issuer
+      actor_issuer = consent.actor_issuer
 
       consent.update!(is_revoked: true)
       analytics.sts_revoke_consent_revoked(target_issuer:, actor_issuer:)

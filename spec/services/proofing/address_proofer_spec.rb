@@ -11,6 +11,7 @@ RSpec.describe Proofing::AddressProofer do
       exception: nil,
       vendor_name: 'lexisnexis:phone_finder_ddp',
       transaction_id: Faker::Internet.uuid,
+      phone_verified: true,
     )
   end
   let(:phone_risk_proofer) { instance_double(Proofing::Socure::IdPlus::Proofers::PhoneRiskProofer) }
@@ -21,6 +22,7 @@ RSpec.describe Proofing::AddressProofer do
       exception: nil,
       vendor_name: 'socure_phonerisk',
       transaction_id: Faker::Internet.uuid,
+      phone_verified: true,
     )
   end
 
@@ -152,6 +154,7 @@ RSpec.describe Proofing::AddressProofer do
                 exception: nil,
                 vendor_name: 'lexisnexis:phone_finder_ddp',
                 transaction_id: Faker::Internet.uuid,
+                phone_verified: false,
               )
             end
 
@@ -205,6 +208,7 @@ RSpec.describe Proofing::AddressProofer do
                 exception: nil,
                 vendor_name: 'socure_phonerisk',
                 transaction_id: Faker::Internet.uuid,
+                phone_verified: false,
               )
             end
 
@@ -336,6 +340,7 @@ RSpec.describe Proofing::AddressProofer do
                 vendor_name: 'lexisnexis:phone_finder_ddp',
                 transaction_id: Faker::Internet.uuid,
                 dual_vendor_check_eligible: true,
+                phone_verified: false,
               )
             end
 
@@ -403,6 +408,7 @@ RSpec.describe Proofing::AddressProofer do
                 exception: nil,
                 vendor_name: 'lexisnexis:phone_finder_ddp',
                 transaction_id: Faker::Internet.uuid,
+                phone_verified: false,
               )
             end
 
@@ -454,6 +460,7 @@ RSpec.describe Proofing::AddressProofer do
                 vendor_name: 'socure_phonerisk',
                 transaction_id: Faker::Internet.uuid,
                 dual_vendor_check_eligible: true,
+                phone_verified: false,
               )
             end
 
@@ -511,6 +518,7 @@ RSpec.describe Proofing::AddressProofer do
                 exception: nil,
                 vendor_name: 'socure_phonerisk',
                 transaction_id: Faker::Internet.uuid,
+                phone_verified: false,
               )
             end
 

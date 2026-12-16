@@ -125,6 +125,18 @@ RSpec.describe Proofing::DdpResult do
 
         expect(result.to_h[:response_body]).to eq({})
       end
+
+      context 'with a ThreatMetrix response' do
+        let(:response_body) do
+          JSON.parse(LexisNexisFixtures.threatmetrix_success_redacted_response_json)
+        end
+        let(:result) { Proofing::DdpResult.new(response_body:) }
+        let(:redacted_response_body) { result.to_h[:response_body] }
+
+        it 'preserves the allowlisted response fields' do
+          expect(redacted_response_body).to eq(response_body)
+        end
+      end
     end
 
     context 'when response_body is nil' do

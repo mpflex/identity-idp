@@ -1,9 +1,14 @@
 const globals = require('globals');
-const react = require('eslint-plugin-react');
+const { fixupPluginRules } = require('@eslint/compat');
+const reactPlugin = require('eslint-plugin-react');
 const reactHooks = require('eslint-plugin-react-hooks');
 const testingLibrary = require('eslint-plugin-testing-library');
-const importPlugin = require('eslint-plugin-import');
+const importPlugin = fixupPluginRules(require('eslint-plugin-import'));
 const identity = require('@18f/eslint-plugin-identity');
+
+// eslint-plugin-react still calls context.* methods removed in ESLint 10; fixupPluginRules
+// (ESLint's official shim) restores them. reactPlugin is kept unwrapped for its typed `.configs`.
+const react = fixupPluginRules(reactPlugin);
 
 // Files/directories previously excluded via `.eslintignore`. In flat config these are expressed
 // as a config object containing only `ignores`. The legacy `.eslintignore` used gitignore
@@ -38,11 +43,19 @@ module.exports = [
       'react-hooks': reactHooks,
     },
     rules: {
-      ...react.configs.flat.recommended.rules,
+      ...reactPlugin.configs.flat.recommended.rules,
       ...reactHooks.configs.recommended.rules,
       // plugin:react/jsx-runtime — not needed with the new JSX transform.
       'react/react-in-jsx-scope': 'off',
       'react/jsx-uses-react': 'off',
+      // react-hooks v7 added several rules that flag intentional low-level hook utilities
+      // (e.g. usePrevious returning ref.current, useObjectMemo's dynamic dep array, callback
+      // refs). These are by-design patterns, not bugs, so the rules are disabled project-wide
+      // until we are able to follow up.
+      'react-hooks/refs': 'off',
+      'react-hooks/immutability': 'off',
+      'react-hooks/use-memo': 'off',
+      'react-hooks/globals': 'off',
     },
   },
 

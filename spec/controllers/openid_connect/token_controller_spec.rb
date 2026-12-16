@@ -85,7 +85,7 @@ RSpec.describe OpenidConnect::TokenController do
       context 'when the token exchange is enabled and the client is not a delegation actor' do
         before do
           allow(IdentityConfig.store).to receive(:token_exchange_enabled).and_return(true)
-          allow(IdentityConfig.store).to receive(:token_exchange_allowed_broker_issuers)
+          allow(IdentityConfig.store).to receive(:token_exchange_allowed_actor_issuers)
             .and_return(['some-other-actor'])
         end
 
@@ -278,13 +278,13 @@ RSpec.describe OpenidConnect::TokenController do
 
     before do
       allow(IdentityConfig.store).to receive(:token_exchange_enabled).and_return(true)
-      allow(IdentityConfig.store).to receive(:token_exchange_allowed_broker_issuers)
+      allow(IdentityConfig.store).to receive(:token_exchange_allowed_actor_issuers)
         .and_return([actor_issuer])
       allow(IdentityConfig.store).to receive(:token_exchange_allowed_targets)
         .and_return([{ issuer: target_issuer,
                        scope: 'passport',
                        resource: }])
-      create(:user_consent_sts, user:, target_app: target_issuer, actor_app: actor_issuer)
+      create(:user_consent_sts, user:, target_issuer: target_issuer, actor_issuer: actor_issuer)
     end
 
     context 'with valid params' do
@@ -445,7 +445,7 @@ RSpec.describe OpenidConnect::TokenController do
 
     context 'when the actor is not allowlisted' do
       before do
-        allow(IdentityConfig.store).to receive(:token_exchange_allowed_broker_issuers)
+        allow(IdentityConfig.store).to receive(:token_exchange_allowed_actor_issuers)
           .and_return([])
       end
 

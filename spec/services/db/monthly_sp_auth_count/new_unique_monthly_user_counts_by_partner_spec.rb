@@ -39,6 +39,91 @@ RSpec.describe Db::MonthlySpAuthCount::NewUniqueMonthlyUserCountsByPartner do
       end
     end
 
+    context 'with delegated issuances' do
+      let(:partner_key) { 'partner' }
+      let(:partner_range) { Date.new(2020, 9, 1)..Date.new(2020, 10, 31) }
+      let(:issuers) { ['actor-issuer'] }
+      let(:profile) { build(:profile, verified_at: Time.zone.local(2020, 9, 1)) }
+      let(:user) { create(:user, profiles: [profile]) }
+      let(:return_attributes) do
+        {
+          user: user,
+          ial: 2,
+          billable: true,
+          returned_at: Time.zone.local(2020, 9, 16),
+          profile_id: profile.id,
+          profile_verified_at: profile.verified_at,
+          profile_requested_issuer: 'actor-issuer',
+        }
+      end
+      let(:actor_return_log) do
+        create(:sp_return_log, **return_attributes, issuer: 'actor-issuer')
+      end
+
+      before do
+        2.times do
+          target_return_log = create(:sp_return_log, **return_attributes, issuer: 'target-issuer')
+          create(
+            :delegated_issuance_log,
+            user:, actor_return_log:, target_return_log:,
+            issued_at: target_return_log.returned_at
+          )
+        end
+      end
+
+      it 'excludes actor profile events from billing' do
+        expect(results).to eq([])
+      end
+
+      context 'when reporting the target partner' do
+        let(:issuers) { ['target-issuer'] }
+
+        it 'bills the target once for an existing profile' do
+          expect(results).to contain_exactly(
+            include(
+              unique_user_proofed_events: 1, new_unique_user_proofed_events: 1,
+              partner_ial2_unique_user_events_year1: 1,
+              partner_ial2_new_unique_user_events_year1_upfront: 0,
+              partner_ial2_new_unique_user_events_year1_existing: 1
+            ),
+          )
+        end
+      end
+
+      context 'when the partner includes both actor and target' do
+        let(:issuers) { ['actor-issuer', 'target-issuer'] }
+
+        it 'excludes the actor upfront charge from partner totals' do
+          expect(results).to contain_exactly(
+            include(
+              unique_user_proofed_events: 1, new_unique_user_proofed_events: 1,
+              partner_ial2_new_unique_user_events_year1_upfront: 0,
+              partner_ial2_new_unique_user_events_year1_existing: 1
+            ),
+          )
+        end
+      end
+
+      [9, 10].each do |month|
+        it "bills a separate direct return in month #{month} as a new profile event" do
+          create(
+            :sp_return_log,
+            **return_attributes,
+            issuer: 'actor-issuer',
+            returned_at: Time.zone.local(2020, month, 17),
+          )
+
+          expect(results).to contain_exactly(
+            include(
+              year_month: "2020#{month.to_s.rjust(2, '0')}",
+              unique_user_proofed_events: 1, new_unique_user_proofed_events: 1,
+              partner_ial2_new_unique_user_events_year1_upfront: 1
+            ),
+          )
+        end
+      end
+    end
+
     context 'with data' do
       let(:partner_key) { 'DHS' }
       let(:issuers) { [issuer1, issuer2, issuer3] }

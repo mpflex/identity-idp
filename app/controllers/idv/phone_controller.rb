@@ -8,6 +8,7 @@ module Idv
     include PhoneOtpRateLimitable
     include PhoneOtpSendable
     include Idv::VerifyByMailConcern
+    include IdvResolutionStepdownConcern
 
     attr_reader :idv_form
 
@@ -156,6 +157,10 @@ module Idv
     end
 
     def handle_proofing_failure
+      if identity_resolution_stepdown_eligible?
+        return handle_identity_resolution_stepdown unless retry_stepdown?
+      end
+
       redirect_to failure_url(step.failure_reason)
     end
 
@@ -203,14 +208,26 @@ module Idv
       form_result = results[:final_result]
       alternate_result = results[:alternate_result]
 
+      idv_resolution_stepdown = false
+      if identity_resolution_stepdown_eligible? &&
+         # if there is superior evidence or a passing manual review, the user does not step down
+         !form_result.success? && !bypass_phone_check_result?
+        increment_stepdown_counter
+        unless retry_stepdown?
+          idv_resolution_stepdown = true
+        end
+      end
+
       analytics.idv_phone_confirmation_vendor_submitted(
         **form_result.to_h.merge(
           pii_like_keypaths: [
             [:errors, :phone],
             [:context, :stages, :address],
             [:alternate_result, :errors, :phone],
+            [:vendor, :phone_verified],
             [:vendor, :result, :phonerisk, :signals, :phone],
             [:alternate_result, :vendor, :result, :phonerisk, :signals, :phone],
+            [:alternate_result, :vendor, :phone_verified],
           ],
           new_phone_added: new_phone_added?,
           hybrid_handoff_phone_used: hybrid_handoff_phone_used?,
@@ -218,6 +235,7 @@ module Idv
         **opt_in_analytics_properties,
         alternate_result: alternate_result&.to_h,
         manual_review: idv_session.phone_confirmation_manually_reviewed,
+        idv_resolution_stepdown:,
       )
 
       attempts_api_tracker.idv_phone_verified(

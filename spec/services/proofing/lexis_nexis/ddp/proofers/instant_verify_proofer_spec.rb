@@ -91,13 +91,13 @@ RSpec.describe Proofing::LexisNexis::Ddp::Proofers::InstantVerifyProofer do
     context 'when user is going through Idv' do
       context 'when the response is a full match' do
         let(:response_body) { LexisNexisFixtures.ddp_instant_verify_success_response_json }
+        let(:result) { proofer.proof(proofing_applicant) }
 
         it 'is a successful result' do
-          result = proofer.proof(proofing_applicant)
-
           expect(result.success?).to eq(true)
           expect(result.errors).to be_empty
           expect(result.transaction_id).to eq('super-cool-test-session-id')
+          expect(result.request_id).to eq('7890')
           expect(result.vendor_name).to eq('lexisnexis:instant_verify_ddp')
         end
       end
@@ -228,6 +228,7 @@ RSpec.describe Proofing::LexisNexis::Ddp::Proofers::InstantVerifyProofer do
 
         context 'the result fails for a reason other than a failure to match attributes' do
           let(:response_body) { LexisNexisFixtures.ddp_instant_verify_error_response_json }
+          let(:result) { subject.proof(proofing_applicant) }
 
           it 'returns a result that cannot pass with additional verification' do
             stub_request(
@@ -238,10 +239,9 @@ RSpec.describe Proofing::LexisNexis::Ddp::Proofers::InstantVerifyProofer do
               status: 200,
             )
 
-            result = subject.proof(proofing_applicant)
-
             expect(result.failed_result_can_pass_with_additional_verification?).to eq(false)
             expect(result.attributes_requiring_additional_verification).to be_empty
+            expect(result.response_description).to eq('Error: Invalid Transaction Initiate')
           end
         end
       end

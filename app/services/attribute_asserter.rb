@@ -98,6 +98,7 @@ class AttributeAsserter
       next unless VALID_ATTRIBUTES.include? attr
       getter = ascii? ? attribute_getter_function_ascii(attr) : attribute_getter_function(attr)
       if attr == :phone
+        add_phone_verified(attrs)
         getter = wrap_with_phone_formatter(getter)
       elsif attr == :zipcode
         getter = wrap_with_zipcode_formatter(getter)
@@ -137,6 +138,10 @@ class AttributeAsserter
 
   def add_verified_at(attrs)
     attrs[:verified_at] = { getter: verified_at_getter_function }
+  end
+
+  def add_phone_verified(attrs)
+    attrs[:phone_verified] = { getter: attribute_getter_function(:phone_verified) }
   end
 
   def add_aal(attrs)

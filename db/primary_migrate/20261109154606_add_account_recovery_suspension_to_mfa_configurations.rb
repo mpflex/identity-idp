@@ -1,0 +1,13 @@
+# frozen_string_literal: true
+
+class AddAccountRecoverySuspensionToMfaConfigurations < ActiveRecord::Migration[8.1]
+  def change
+    %i[
+      phone_configurations auth_app_configurations webauthn_configurations
+      piv_cac_configurations backup_code_configurations
+    ].each do |table|
+      add_column table, :account_recovery_request_id, :bigint,
+                 comment: 'sensitive=false', if_not_exists: true
+    end
+  end
+end

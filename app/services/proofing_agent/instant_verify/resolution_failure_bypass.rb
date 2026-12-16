@@ -43,6 +43,8 @@ module ProofingAgent
           vendor_name: result.vendor_name,
           vendor_id: result.vendor_id,
           transaction_id: result.transaction_id,
+          request_id: result.request_id,
+          response_description: result.response_description,
           customer_user_id: result.customer_user_id,
           reference: result.reference,
           reason_codes: result.reason_codes,

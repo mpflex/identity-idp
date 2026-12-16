@@ -54,7 +54,7 @@ RSpec.describe Idv::PhoneStep do
 
     let(:vendor_name) { 'AddressMock' }
     let(:vendor_transaction_id) { 'address-mock-transaction-id-123' }
-
+    let(:success) { true }
     let(:mock_vendor) do
       {
         vendor_name: vendor_name,
@@ -63,6 +63,7 @@ RSpec.describe Idv::PhoneStep do
         transaction_id: vendor_transaction_id,
         reference: '',
         result: nil,
+        phone_verified: success,
       }
     end
 
@@ -92,6 +93,7 @@ RSpec.describe Idv::PhoneStep do
       expect(idv_session.applicant).to eq(
         original_applicant.merge(
           phone: good_phone,
+          phone_verified: success,
           uuid_prefix: service_provider.app_id,
         ),
       )
@@ -103,13 +105,14 @@ RSpec.describe Idv::PhoneStep do
 
       let(:address_result) do
         Proofing::AddressResult.new(
-          success: true,
+          success:,
           errors: {},
           exception: nil,
           vendor_name: vendor_name,
           transaction_id: vendor_transaction_id,
           reference: '',
           result: nil,
+          phone_verified: success,
         ).to_h
       end
 
@@ -141,6 +144,7 @@ RSpec.describe Idv::PhoneStep do
     end
 
     context 'unverifiable phone' do
+      let(:success) { false }
       it 'fails' do
         # manual reviews are possible
         allow(IdentityConfig.store)
@@ -225,6 +229,8 @@ RSpec.describe Idv::PhoneStep do
               vendor: mock_vendor,
             }
 
+            original_applicant = idv_session.applicant.dup
+
             subject.submit(phone: bad_phone)
             expect(subject.async_state).to be_done
             result = subject.async_state_done(subject.async_state)
@@ -234,6 +240,13 @@ RSpec.describe Idv::PhoneStep do
             expect(result.success?).to eq(false)
             expect(result.extra).to eq(extra)
             expect(idv_session.address_verification_vendor).to eq('manual_review')
+            expect(idv_session.applicant).to eq(
+              original_applicant.merge(
+                phone: bad_phone,
+                phone_verified: false,
+                uuid_prefix: service_provider.app_id,
+              ),
+            )
           end
         end
       end
@@ -259,6 +272,8 @@ RSpec.describe Idv::PhoneStep do
             vendor: mock_vendor,
           }
 
+          original_applicant = idv_session.applicant.dup
+
           subject.submit(phone: bad_phone)
           expect(subject.async_state).to be_done
           result = subject.async_state_done(subject.async_state)
@@ -269,6 +284,13 @@ RSpec.describe Idv::PhoneStep do
           expect(result.extra).to eq(extra)
           expect(idv_session.address_verification_vendor).to eq(
             Idp::Constants::Vendors::PHONE_CHECK_SUPERIOR_EVIDENCE_SKIPPED,
+          )
+          expect(idv_session.applicant).to eq(
+            original_applicant.merge(
+              phone: bad_phone,
+              phone_verified: false,
+              uuid_prefix: service_provider.app_id,
+            ),
           )
         end
       end

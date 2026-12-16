@@ -2,6 +2,7 @@
 
 module TwoFactorAuthentication
   class SmsOptInController < ApplicationController
+    before_action :confirm_user_is_not_suspended
     before_action :load_phone
 
     def new

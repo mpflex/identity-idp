@@ -22,6 +22,7 @@ RSpec.describe Proofing::Resolution::ResultAdjudicator do
       errors: {},
       exception: nil,
       vendor_name: 'test-phone-vendor',
+      phone_verified: true,
     ).to_h
   end
 
@@ -179,7 +180,12 @@ RSpec.describe Proofing::Resolution::ResultAdjudicator do
         end
         let(:analytics) { FakeAnalytics.new }
         let(:stage_keypaths) do
-          [[:resolution, :errors, :ssn], [:residential_address, :errors, :ssn]]
+          [
+            [:resolution, :errors, :ssn],
+            [:residential_address, :errors, :ssn],
+            [:phone_precheck, :phone_verified],
+            [:phone_precheck, :alternate_result, :phone_verified],
+          ]
         end
         let(:stage_pii_like_keypaths) do
           stage_keypaths.map { |keypath| [:proofing_results, :context, :stages, *keypath] }

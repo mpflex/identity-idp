@@ -94,7 +94,7 @@ RSpec.describe 'In Person Proofing: opt in ipp applicant expanded payload', js: 
         .to receive(:in_person_proofing_expiration_edge_cases_enabled).and_return(true)
     end
 
-    it 'Then docExpiration is omitted from the USPS enroll request',
+    it 'Then docInfo is omitted from the USPS enroll request',
        allow_browser_log: true do
       user = user_with_2fa
 
@@ -126,12 +126,22 @@ RSpec.describe 'In Person Proofing: opt in ipp applicant expanded payload', js: 
           :post,
           %r{/ivs-ippaas-api/IPPRest/resources/rest/optInIPPApplicant},
         ).with do |req|
-          body = JSON.parse(req.body)
-          expect(body['docInfo']).to eq(
-            [{
-              'docType' => usps_expected_document_type,
-              'docNumber' => InPersonHelper::GOOD_STATE_ID_NUMBER,
-            }],
+          expect(JSON.parse(req.body)).to eq(
+            {
+              'sponsorID' => IdentityConfig.store.usps_ipp_sponsor_id.to_i,
+              'uniqueID' => InPersonEnrollment.first.unique_id,
+              'firstName' => InPersonHelper::GOOD_FIRST_NAME,
+              'lastName' => InPersonHelper::GOOD_LAST_NAME,
+              'streetAddress' =>
+                "#{InPersonHelper::GOOD_IDENTITY_DOC_ADDRESS1} " \
+                "#{InPersonHelper::GOOD_IDENTITY_DOC_ADDRESS2}",
+              'city' => InPersonHelper::GOOD_IDENTITY_DOC_CITY,
+              'state' => InPersonHelper::GOOD_STATE_ABBR,
+              'zipCode' => InPersonHelper::GOOD_IDENTITY_DOC_ZIPCODE,
+              'emailAddress' =>
+                IdentityConfig.store.usps_ipp_enrollment_status_update_email_address,
+              'IPPAssuranceLevel' => '1.5',
+            },
           )
         end,
       ).to have_been_made

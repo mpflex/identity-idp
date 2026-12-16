@@ -4,16 +4,6 @@ RSpec.feature 'webauthn sign up' do
   include OidcAuthHelper
   include WebAuthnHelper
 
-  before do
-    allow_any_instance_of(ApplicationController)
-      .to receive(:ab_test_bucket)
-      .and_call_original
-    allow_any_instance_of(ApplicationController)
-      .to receive(:ab_test_bucket)
-      .with(:NDS_LOOK_AND_FEEL, any_args)
-      .and_return(:default)
-  end
-
   let!(:user) { sign_up_and_set_password }
 
   def visit_webauthn_setup

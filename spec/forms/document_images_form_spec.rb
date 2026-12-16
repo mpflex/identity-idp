@@ -165,6 +165,7 @@ RSpec.describe DocumentImagesForm do
           document_capture_session_uuid: document_capture_session.uuid,
           expiration: 5.minutes.in_seconds,
         )
+        identity.update!(biometric_sharing_consent_at: Time.zone.now)
       end
 
       it 'returns the image and artifact' do

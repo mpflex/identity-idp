@@ -244,6 +244,8 @@ class SamlIdpController < ApplicationController
       sign_in_flow: session[:sign_in_flow],
       acr_values: sp_session[:acr_values],
       asserted_ial_acr:,
+      asserted_aal_acr:,
+      idv_resolution_stepdown: request_has_stepped_down?,
       sign_in_duration_seconds:,
     )
 
@@ -260,11 +262,19 @@ class SamlIdpController < ApplicationController
   end
 
   def asserted_ial_acr
-    @asserted_ial_acr ||= AuthnContextResolver.new(
+    resolved_authn_context.asserted_ial_acr
+  end
+
+  def asserted_aal_acr
+    resolved_authn_context.asserted_aal_acr
+  end
+
+  def resolved_authn_context
+    @resolved_authn_context ||= AuthnContextResolver.new(
       user: current_user,
       service_provider: saml_request_service_provider,
       acr_values: sp_session[:acr_values],
-    ).asserted_ial_acr
+    )
   end
 
   def resolved_authn_context_int_ial
@@ -299,9 +309,5 @@ class SamlIdpController < ApplicationController
 
   def req_attrs_regexp
     Regexp.escape(Saml::Idp::Constants::REQUESTED_ATTRIBUTES_CLASSREF)
-  end
-
-  def confirm_user_is_not_suspended
-    redirect_to user_please_call_url if current_user.suspended?
   end
 end

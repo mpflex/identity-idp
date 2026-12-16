@@ -61,6 +61,7 @@ RSpec.describe Idv::ProofingComponents do
           {
             document_check: 'feedabee',
             document_type_received: 'drivers_license',
+            document_capture_session_uuid: document_capture_session.uuid,
             source_check: 'aamva',
             resolution_check: 'lexis_nexis',
             address_check: 'gpo_letter',
@@ -79,6 +80,7 @@ RSpec.describe Idv::ProofingComponents do
               agent_proofed: true,
               document_check: 'feedabee',
               document_type_received: 'drivers_license',
+              document_capture_session_uuid: document_capture_session.uuid,
               source_check: 'aamva',
               resolution_check: 'lexis_nexis',
               address_check: 'gpo_letter',
@@ -98,6 +100,7 @@ RSpec.describe Idv::ProofingComponents do
           {
             document_check: 'feedabee',
             document_type_received: 'state_id',
+            document_capture_session_uuid: document_capture_session.uuid,
             source_check: 'aamva',
             resolution_check: 'lexis_nexis',
             address_check: 'gpo_letter',
@@ -116,6 +119,7 @@ RSpec.describe Idv::ProofingComponents do
               agent_proofed: true,
               document_check: 'feedabee',
               document_type_received: 'state_id',
+              document_capture_session_uuid: document_capture_session.uuid,
               source_check: 'aamva',
               resolution_check: 'lexis_nexis',
               address_check: 'gpo_letter',
@@ -135,6 +139,7 @@ RSpec.describe Idv::ProofingComponents do
           {
             document_check: 'feedabee',
             document_type_received: 'passport',
+            document_capture_session_uuid: document_capture_session.uuid,
             source_check: 'aamva',
             resolution_check: 'lexis_nexis',
             address_check: 'gpo_letter',
@@ -153,6 +158,7 @@ RSpec.describe Idv::ProofingComponents do
               agent_proofed: true,
               document_check: 'feedabee',
               document_type_received: 'passport',
+              document_capture_session_uuid: document_capture_session.uuid,
               source_check: 'aamva',
               resolution_check: 'lexis_nexis',
               address_check: 'gpo_letter',
@@ -173,6 +179,7 @@ RSpec.describe Idv::ProofingComponents do
           {
             document_check: 'feedabee',
             document_type_received: 'drivers_license',
+            document_capture_session_uuid: document_capture_session.uuid,
             source_check: 'aamva',
             resolution_check: 'lexis_nexis',
             address_check: 'gpo_letter',

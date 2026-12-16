@@ -231,7 +231,11 @@ function FileInput(props: FileInputProps, ref: ForwardedRef<any>) {
     [value, isValuePending, previousIsValuePending],
   );
   const [ownErrorMessage, setOwnErrorMessage] = useState<string | null>(null);
-  useMemo(() => setOwnErrorMessage(null), [value]);
+  const [prevValue, setPrevValue] = useState(value);
+  if (prevValue !== value) {
+    setPrevValue(value);
+    setOwnErrorMessage(null);
+  }
   useImperativeHandle(ref, () => inputRef.current);
   const inputId = `file-input-${instanceId}`;
   const hintId = `${inputId}-hint`;

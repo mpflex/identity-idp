@@ -41,6 +41,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_123730) do
     t.string "failure_reason", comment: "sensitive=false"
     t.datetime "created_at", null: false, comment: "sensitive=false"
     t.datetime "updated_at", null: false, comment: "sensitive=false"
+    t.index ["state", "requested_at"], name: "index_account_recovery_requests_on_state_and_requested_at"
+    t.index ["token_fingerprint"], name: "index_account_recovery_requests_on_token_fingerprint", unique: true, where: "(token_fingerprint IS NOT NULL)"
     t.index ["user_id"], name: "index_account_recovery_requests_on_active_user_id", unique: true, where: "((completed_at IS NULL) AND (cancelled_at IS NULL) AND (expired_at IS NULL))"
     t.index ["user_id"], name: "index_account_recovery_requests_on_user_id"
   end
@@ -84,6 +86,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_123730) do
     t.integer "totp_timestamp", comment: "sensitive=false"
     t.datetime "created_at", precision: nil, null: false, comment: "sensitive=false"
     t.datetime "updated_at", precision: nil, null: false, comment: "sensitive=false"
+    t.bigint "account_recovery_request_id", comment: "sensitive=false"
     t.index ["user_id", "created_at"], name: "index_auth_app_configurations_on_user_id_and_created_at", unique: true
     t.index ["user_id", "name"], name: "index_auth_app_configurations_on_user_id_and_name", unique: true
   end
@@ -96,6 +99,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_123730) do
     t.string "salted_code_fingerprint", comment: "sensitive=false"
     t.string "code_salt", comment: "sensitive=true"
     t.string "code_cost", comment: "sensitive=false"
+    t.bigint "account_recovery_request_id", comment: "sensitive=false"
     t.index ["user_id", "created_at"], name: "index_backup_code_configurations_on_user_id_and_created_at"
     t.index ["user_id", "salted_code_fingerprint"], name: "index_backup_codes_on_user_id_and_salted_code_fingerprint"
   end
@@ -520,6 +524,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_123730) do
     t.datetime "created_at", precision: nil, null: false, comment: "sensitive=false"
     t.datetime "updated_at", precision: nil, null: false, comment: "sensitive=false"
     t.datetime "made_default_at", precision: nil, comment: "sensitive=false"
+    t.bigint "account_recovery_request_id", comment: "sensitive=false"
     t.index ["user_id", "made_default_at", "created_at"], name: "index_phone_configurations_on_made_default_at"
   end
 
@@ -540,6 +545,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_123730) do
     t.datetime "created_at", precision: nil, null: false, comment: "sensitive=false"
     t.datetime "updated_at", precision: nil, null: false, comment: "sensitive=false"
     t.string "x509_issuer", comment: "sensitive=false"
+    t.bigint "account_recovery_request_id", comment: "sensitive=false"
     t.index ["user_id", "created_at"], name: "index_piv_cac_configurations_on_user_id_and_created_at", unique: true
     t.index ["user_id", "name"], name: "index_piv_cac_configurations_on_user_id_and_name", unique: true
     t.index ["x509_dn_uuid"], name: "index_piv_cac_configurations_on_x509_dn_uuid", unique: true
@@ -691,6 +697,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_123730) do
     t.bigint "profile_id", comment: "sensitive=false"
     t.datetime "profile_verified_at", comment: "sensitive=false"
     t.string "profile_requested_issuer", comment: "sensitive=false"
+    t.string "asserted_ial_acr", comment: "sensitive=false"
+    t.string "asserted_aal_acr", comment: "sensitive=false"
+    t.integer "profile_idv_level", comment: "sensitive=false"
     t.index "((returned_at)::date), issuer", name: "index_sp_return_logs_on_returned_at_date_issuer", where: "((billable = true) AND (returned_at IS NOT NULL))"
     t.index ["request_id"], name: "index_sp_return_logs_on_request_id", unique: true
   end
@@ -717,12 +726,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_123730) do
 
   create_table "user_consent_sts", comment: "Records of user consent for STS token exchange flows", force: :cascade do |t|
     t.bigint "user_id", null: false, comment: "sensitive=false"
-    t.string "target_app", null: false, comment: "Issuer of the target SP the user consented to sensitive=false"
+    t.string "target_issuer", null: false, comment: "Issuer of the target SP the user consented to sensitive=false"
     t.datetime "created_at", null: false, comment: "sensitive=false"
     t.datetime "updated_at", null: false, comment: "sensitive=false"
-    t.string "actor_app", null: false, comment: "Actor issuer the user consented to sensitive=false"
+    t.string "actor_issuer", null: false, comment: "Actor issuer the user consented to sensitive=false"
     t.boolean "is_revoked", default: false, null: false, comment: "Whether the user revoked consent. False means consent has not been revoked and is currently active. sensitive=false"
-    t.index ["user_id", "target_app", "actor_app"], name: "index_user_consent_sts_on_active_user_target_actor", unique: true, where: "(NOT is_revoked)"
+    t.index ["user_id", "target_issuer", "actor_issuer"], name: "index_user_consent_sts_on_active_user_target_actor", unique: true, where: "(NOT is_revoked)"
     t.index ["user_id"], name: "index_user_consent_sts_on_user_id"
   end
 
@@ -837,6 +846,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_123730) do
     t.string "transports", comment: "sensitive=false", array: true
     t.jsonb "authenticator_data_flags", comment: "sensitive=false"
     t.string "aaguid", comment: "sensitive=false"
+    t.bigint "account_recovery_request_id", comment: "sensitive=false"
     t.index ["user_id"], name: "index_webauthn_configurations_on_user_id"
   end
 

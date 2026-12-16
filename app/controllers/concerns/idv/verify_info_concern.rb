@@ -5,6 +5,8 @@ module Idv
   module VerifyInfoConcern
     extend ActiveSupport::Concern
 
+    include IdvResolutionStepdownConcern
+
     STEP_NAME = 'verify_info'
 
     class_methods do
@@ -125,7 +127,8 @@ module Idv
 
         idv_failure_log_warning
         if identity_resolution_stepdown_eligible?
-          return handle_identity_resolution_stepdown
+          increment_stepdown_counter
+          return handle_identity_resolution_stepdown unless retry_stepdown?
         end
         redirect_to warning_url
       elsif failures.has_exception?
@@ -135,32 +138,6 @@ module Idv
         idv_failure_log_warning
         redirect_to warning_url
       end
-    end
-
-    def identity_resolution_stepdown_eligible?
-      resolved_authn_context_result.idv_resolution_stepdown_eligible?
-    end
-
-    def handle_identity_resolution_stepdown
-      user_session[:idv_resolution_stepdown] = {
-        issuer: current_sp.issuer,
-        encrypted_pii: SessionEncryptor.new.kms_encrypt(identity_resolution_stepdown_pii.to_json),
-        # The consent the person gives on the next screen must be newer than this, so an older
-        # consent to the same service provider never approves the stepped-down attributes.
-        stepped_down_at: Time.zone.now.iso8601,
-        document_capture_session_uuid: idv_session.document_capture_session_uuid,
-      }
-
-      idv_session.clear
-
-      redirect_to sp_session_request_url_with_updated_params, allow_other_host: true
-    end
-
-    def identity_resolution_stepdown_pii
-      idv_session.pii_from_doc.to_h.merge(
-        ssn: idv_session.ssn,
-        **idv_session.updated_user_address.to_h,
-      ).compact_blank
     end
 
     def idv_failure_log_error
@@ -245,6 +222,9 @@ module Idv
              :phone],
             [:proofing_results, :context, :stages, :phone_precheck, :result, :phonerisk, :signals,
              :phone],
+            [:proofing_results, :context, :stages, :phone_precheck, :phone_verified],
+            [:proofing_results, :context, :stages, :phone_precheck, :alternate_result,
+             :phone_verified],
             [:proofing_results, :context, :stages, :phone_precheck, :alternate_result, :phonerisk,
              :signals, :phone],
             [:proofing_results, :context, :stages, :resolution, :errors, :ssn],
@@ -290,6 +270,7 @@ module Idv
         save_phone_precheck_vendor(form_response)
         move_applicant_to_idv_session
         idv_session.mark_verify_info_step_complete!
+        idv_session.stepdown_attempts = 0
 
         flash[:success] = t('doc_auth.forms.doc_success')
         redirect_to next_step_url
@@ -342,6 +323,7 @@ module Idv
 
       if (idv_session.phone_precheck_successful = phone_precheck&.dig(:success))
         idv_session.phone_precheck_vendor = phone_precheck[:vendor_name]
+        idv_session.phone_precheck_phone_verified = phone_precheck[:phone_verified]
       elsif idv_session.phone_precheck_successful == false &&
             idv_session.precheck_phone&.dig(:phone) &&
             phone_precheck&.dig(:exception).blank?
@@ -431,6 +413,7 @@ module Idv
 
       if idv_session.phone_precheck_successful &&
          (idv_session.applicant[:phone] = idv_session.precheck_phone&.dig(:phone))
+        idv_session.applicant[:phone_verified] = idv_session.phone_precheck_phone_verified
         idv_session.mark_phone_step_started!
         idv_session.mark_phone_step_complete!
         save_in_person_notification_phone

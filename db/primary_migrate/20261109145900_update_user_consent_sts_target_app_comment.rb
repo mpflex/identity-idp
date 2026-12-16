@@ -8,6 +8,6 @@ class UpdateUserConsentStsTargetAppComment < ActiveRecord::Migration[8.1]
 
   def down
     change_column_comment :user_consent_sts, :target_app,
-                          'Issuer of the broker SP the user consented to sensitive=false'
+                          'Issuer of the actor SP the user consented to sensitive=false'
   end
 end

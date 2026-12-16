@@ -104,6 +104,7 @@ module TokenExchange
         profile_id: profile&.id,
         profile_verified_at: profile&.verified_at,
         profile_requested_issuer: profile&.initiating_service_provider_issuer,
+        profile_idv_level: profile&.idv_level,
         returned_at: Time.zone.now,
       )
     end

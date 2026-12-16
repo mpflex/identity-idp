@@ -15,14 +15,27 @@ RSpec.feature 'Analytics Regression', :js do
   let(:threatmetrix_response_body) do
     {
       account_lex_id: 'super-cool-test-lex-id',
+      agent_type: 'browser_computer',
+      device_id: 'redacted-exact-device-id',
+      input_ip_address: '192.0.2.1',
+      proxy_ip: '192.0.2.2',
+      proxy_ip_city: 'example city',
+      proxy_ip_isp: 'example proxy isp',
+      proxy_type: 'hidden',
       request_id: '1234',
       request_result: 'success',
       review_status: 'pass',
       risk_rating: 'trusted',
       session_id: 'super-cool-test-session-id',
+      smart_learning_policy_score: '-28',
       summary_risk_score: '-6',
       tmx_risk_rating: 'neutral',
       tmx_summary_reason_code: ['Identity_Negative_History'],
+      true_ip: '198.51.100.1',
+      true_ip_geo: 'US',
+      true_ip_isp: 'example true ip isp',
+      true_ip_organization: 'example organization',
+      true_ip_region: 'example region',
     }
   end
 
@@ -44,6 +57,7 @@ RSpec.feature 'Analytics Regression', :js do
     {
       document_check: 'mock',
       document_type_received: 'drivers_license',
+      document_capture_session_uuid: an_instance_of(String),
       source_check: 'StateIdMock',
       resolution_check: 'ResolutionMock',
       residential_resolution_check: 'ResidentialAddressNotRequired',
@@ -162,6 +176,7 @@ RSpec.feature 'Analytics Regression', :js do
                             timed_out: false,
                             transaction_id: 'address-mock-transaction-id-123',
                             vendor_name: 'AddressMock',
+                            phone_verified: true,
                           } : {},
         },
       },
@@ -247,59 +262,61 @@ RSpec.feature 'Analytics Regression', :js do
         step: 'welcome', analytics_id: 'Doc Auth'
       },
       'IdV: doc auth welcome submitted' => {
-        step: 'welcome', analytics_id: 'Doc Auth'
+        step: 'welcome', analytics_id: 'Doc Auth', proofing_components: an_instance_of(Hash)
       },
       'IdV: doc auth agreement visited' => {
-        step: 'agreement', analytics_id: 'Doc Auth'
+        step: 'agreement', analytics_id: 'Doc Auth', proofing_components: an_instance_of(Hash)
       },
       'IdV: consent checkbox toggled' => {
         checked: true,
       },
       'IdV: doc auth agreement submitted' => {
-        success: true, step: 'agreement', analytics_id: 'Doc Auth'
+        success: true, step: 'agreement', analytics_id: 'Doc Auth', proofing_components: an_instance_of(Hash)
       },
       'IdV: doc auth hybrid handoff visited' => {
-        step: 'hybrid_handoff', analytics_id: 'Doc Auth', selfie_check_required: boolean
+        step: 'hybrid_handoff', analytics_id: 'Doc Auth', selfie_check_required: boolean, proofing_components: an_instance_of(Hash)
       },
       'IdV: doc auth hybrid handoff submitted' => {
-        success: true, destination: :document_capture, flow_path: 'standard', step: 'hybrid_handoff', analytics_id: 'Doc Auth', selfie_check_required: boolean
+        success: true, destination: :document_capture, flow_path: 'standard', step: 'hybrid_handoff', analytics_id: 'Doc Auth', selfie_check_required: boolean, proofing_components: an_instance_of(Hash)
       },
       :idv_doc_auth_choose_id_type_visited => {
-        step: 'choose_id_type', analytics_id: 'Doc Auth', flow_path: 'standard'
+        step: 'choose_id_type', analytics_id: 'Doc Auth', flow_path: 'standard', proofing_components: an_instance_of(Hash)
       },
       :idv_doc_auth_choose_id_type_submitted => {
-        success: true, step: 'choose_id_type', analytics_id: 'Doc Auth', flow_path: 'standard', chosen_id_type: 'state_id_card'
+        success: true, step: 'choose_id_type', analytics_id: 'Doc Auth', flow_path: 'standard', chosen_id_type: 'state_id_card', proofing_components: an_instance_of(Hash)
       },
-      'IdV: doc auth document_capture visited' => hash_including(flow_path: 'standard', step: 'document_capture', analytics_id: 'Doc Auth', selfie_check_required: boolean, liveness_checking_required: boolean),
+      'IdV: doc auth document_capture visited' => hash_including(flow_path: 'standard', step: 'document_capture', analytics_id: 'Doc Auth', selfie_check_required: boolean, liveness_checking_required: boolean, proofing_components: an_instance_of(Hash)),
       'Frontend: IdV: front image added' => {
-        width: 284, height: 38, mimeType: 'image/png', source: 'upload', size: 3694, captureAttempts: 1, flow_path: 'standard', acuant_sdk_upgrade_a_b_testing_enabled: 'false', use_alternate_sdk: anything, acuant_version: kind_of(String), fingerprint: anything, failedImageResubmission: boolean, liveness_checking_required: boolean
+        width: 284, height: 38, mimeType: 'image/png', source: 'upload', size: 3694, captureAttempts: 1, flow_path: 'standard', acuant_sdk_upgrade_a_b_testing_enabled: 'false', use_alternate_sdk: anything, acuant_version: kind_of(String), fingerprint: anything, failedImageResubmission: boolean, liveness_checking_required: boolean, proofing_components: an_instance_of(Hash)
       },
       'Frontend: IdV: back image added' => {
-        width: 284, height: 38, mimeType: 'image/png', source: 'upload', size: 3694, captureAttempts: 1, flow_path: 'standard', acuant_sdk_upgrade_a_b_testing_enabled: 'false', use_alternate_sdk: anything, acuant_version: kind_of(String), fingerprint: anything, failedImageResubmission: boolean, liveness_checking_required: boolean
+        width: 284, height: 38, mimeType: 'image/png', source: 'upload', size: 3694, captureAttempts: 1, flow_path: 'standard', acuant_sdk_upgrade_a_b_testing_enabled: 'false', use_alternate_sdk: anything, acuant_version: kind_of(String), fingerprint: anything, failedImageResubmission: boolean, liveness_checking_required: boolean, proofing_components: an_instance_of(Hash)
       },
       'IdV: doc auth image upload form submitted' => {
-        success: true, submit_attempts: 1, remaining_submit_attempts: 3, user_id: user.uuid, flow_path: 'standard', front_image_fingerprint: an_instance_of(String), back_image_fingerprint: an_instance_of(String), liveness_checking_required: boolean, document_type_requested: an_instance_of(String)
+        success: true, submit_attempts: 1, remaining_submit_attempts: 3, user_id: user.uuid, flow_path: 'standard', front_image_fingerprint: an_instance_of(String), back_image_fingerprint: an_instance_of(String), liveness_checking_required: boolean, document_type_requested: an_instance_of(String), proofing_components: an_instance_of(Hash)
       },
-      'IdV: doc auth image upload vendor submitted' => hash_including(success: true, flow_path: 'standard', attention_with_barcode: false, doc_auth_result: 'Passed', liveness_checking_required: boolean, document_type_requested: an_instance_of(String), document_type_received: an_instance_of(String)),
+      'IdV: doc auth image upload vendor submitted' => hash_including(success: true, flow_path: 'standard', attention_with_barcode: false, doc_auth_result: 'Passed', liveness_checking_required: boolean, document_type_requested: an_instance_of(String), document_type_received: an_instance_of(String), proofing_components: an_instance_of(Hash)),
       'IdV: doc auth image upload vendor pii validation' => {
-        success: true, user_id: user.uuid, submit_attempts: 1, remaining_submit_attempts: 3, flow_path: 'standard', attention_with_barcode: false, front_image_fingerprint: an_instance_of(String), back_image_fingerprint: an_instance_of(String), liveness_checking_required: boolean, classification_info: {}, id_issued_status: 'present', id_expiration_status: 'present', passport_issued_status: 'missing', passport_expiration_status: 'missing', document_type_requested: an_instance_of(String), document_type_received: an_instance_of(String)
+        success: true, user_id: user.uuid, submit_attempts: 1, remaining_submit_attempts: 3, flow_path: 'standard', attention_with_barcode: false, front_image_fingerprint: an_instance_of(String), back_image_fingerprint: an_instance_of(String), liveness_checking_required: boolean, classification_info: {}, id_issued_status: 'present', id_expiration_status: 'present', passport_issued_status: 'missing', passport_expiration_status: 'missing', document_type_requested: an_instance_of(String), document_type_received: an_instance_of(String), proofing_components: an_instance_of(Hash)
       },
-      'IdV: doc auth document_capture submitted' => hash_including(success: true, flow_path: 'standard', step: 'document_capture', analytics_id: 'Doc Auth', selfie_check_required: boolean, liveness_checking_required: boolean, proofing_components: { document_check: 'mock', document_type_received: 'drivers_license', source_check: 'StateIdMock' }),
+      'IdV: doc auth document_capture submitted' => hash_including(success: true, flow_path: 'standard', step: 'document_capture', analytics_id: 'Doc Auth', selfie_check_required: boolean, liveness_checking_required: boolean, proofing_components: { document_check: 'mock', document_type_received: 'drivers_license', source_check: 'StateIdMock', document_capture_session_uuid: an_instance_of(String) }),
       'IdV: doc auth ssn visited' => {
         flow_path: 'standard', step: 'ssn', analytics_id: 'Doc Auth',
-        proofing_components: { document_check: 'mock', document_type_received: 'drivers_license', source_check: 'StateIdMock' }
+        proofing_components: { document_check: 'mock', document_type_received: 'drivers_license', source_check: 'StateIdMock', document_capture_session_uuid: an_instance_of(String) }
       },
       'IdV: doc auth ssn submitted' => {
         success: true, flow_path: 'standard', step: 'ssn', analytics_id: 'Doc Auth',
-        proofing_components: { document_check: 'mock', document_type_received: 'drivers_license', source_check: 'StateIdMock' }
+        proofing_components: { document_check: 'mock', document_type_received: 'drivers_license', source_check: 'StateIdMock', document_capture_session_uuid: an_instance_of(String) }
       },
       'IdV: doc auth verify visited' => {
         flow_path: 'standard', step: 'verify', analytics_id: 'Doc Auth',
-        proofing_components: { document_check: 'mock', document_type_received: 'drivers_license', source_check: 'StateIdMock' }
+        proofing_components: { document_check: 'mock', document_type_received: 'drivers_license', source_check: 'StateIdMock', document_capture_session_uuid: an_instance_of(String) },
+        idv_resolution_stepdown: boolean
       },
       'IdV: doc auth verify submitted' => {
         flow_path: 'standard', step: 'verify', analytics_id: 'Doc Auth',
-        proofing_components: { document_check: 'mock', document_type_received: 'drivers_license', source_check: 'StateIdMock' }
+        proofing_components: { document_check: 'mock', document_type_received: 'drivers_license', source_check: 'StateIdMock', document_capture_session_uuid: an_instance_of(String) },
+        idv_resolution_stepdown: boolean
       },
       idv_threatmetrix_response_body: (
         if threatmetrix_response_body.present?
@@ -309,7 +326,8 @@ RSpec.feature 'Analytics Regression', :js do
       'IdV: doc auth verify proofing results' => {
         success: true, flow_path: 'standard', address_edited: false, address_line2_present: false, name_suffix_present: true, last_name_spaced: false, analytics_id: 'Doc Auth', step: 'verify',
         proofing_results: base_proofing_results,
-        proofing_components: idv_phone_precheck_enabled ? address_proofing_components : base_proofing_components
+        proofing_components: idv_phone_precheck_enabled ? address_proofing_components : base_proofing_components,
+        idv_resolution_stepdown: boolean
       },
       'IdV: phone of record visited' => {
         proofing_components: base_proofing_components,
@@ -319,8 +337,9 @@ RSpec.feature 'Analytics Regression', :js do
         proofing_components: base_proofing_components
       },
       'IdV: phone confirmation vendor' => {
-        success: true, vendor: { exception: nil, vendor_name: 'AddressMock', transaction_id: 'address-mock-transaction-id-123', timed_out: false, reference: '', result: nil }, new_phone_added: false, hybrid_handoff_phone_used: false, area_code: '202', country_code: 'US', phone_fingerprint: anything,
-        proofing_components: address_proofing_components
+        success: true, vendor: { exception: nil, vendor_name: 'AddressMock', phone_verified: true, transaction_id: 'address-mock-transaction-id-123', timed_out: false, reference: '', result: nil }, new_phone_added: false, hybrid_handoff_phone_used: false, area_code: '202', country_code: 'US', phone_fingerprint: anything,
+        proofing_components: address_proofing_components,
+        idv_resolution_stepdown: boolean
       },
       'IdV: phone confirmation otp sent' => {
         success: true, otp_delivery_preference: :sms, country_code: 'US', area_code: '202', adapter: :test, phone_fingerprint: anything, rate_limit_exceeded: false, telephony_response: anything,
@@ -374,22 +393,22 @@ RSpec.feature 'Analytics Regression', :js do
         step: 'welcome', analytics_id: 'Doc Auth'
       },
       'IdV: doc auth welcome submitted' => {
-        step: 'welcome', analytics_id: 'Doc Auth'
+        step: 'welcome', analytics_id: 'Doc Auth', proofing_components: an_instance_of(Hash)
       },
       'IdV: doc auth agreement visited' => {
-        step: 'agreement', analytics_id: 'Doc Auth'
+        step: 'agreement', analytics_id: 'Doc Auth', proofing_components: an_instance_of(Hash)
       },
       'IdV: consent checkbox toggled' => {
         checked: true,
       },
       'IdV: doc auth agreement submitted' => {
-        success: true, step: 'agreement', analytics_id: 'Doc Auth'
+        success: true, step: 'agreement', analytics_id: 'Doc Auth', proofing_components: an_instance_of(Hash)
       },
       'IdV: doc auth hybrid handoff visited' => {
-        step: 'hybrid_handoff', analytics_id: 'Doc Auth', selfie_check_required: boolean
+        step: 'hybrid_handoff', analytics_id: 'Doc Auth', selfie_check_required: boolean, proofing_components: an_instance_of(Hash)
       },
       'IdV: doc auth hybrid handoff submitted' => {
-        success: true, errors: hash_including(message: nil), destination: :link_sent, flow_path: 'hybrid', step: 'hybrid_handoff', analytics_id: 'Doc Auth', telephony_response: hash_including(errors: {}, message_id: 'fake-message-id', request_id: 'fake-message-request-id', success: true), selfie_check_required: boolean
+        success: true, errors: hash_including(message: nil), destination: :link_sent, flow_path: 'hybrid', step: 'hybrid_handoff', analytics_id: 'Doc Auth', telephony_response: hash_including(errors: {}, message_id: 'fake-message-id', request_id: 'fake-message-request-id', success: true), selfie_check_required: boolean, proofing_components: an_instance_of(Hash)
       },
       :idv_doc_auth_choose_id_type_visited => {
         step: 'hybrid_choose_id_type', analytics_id: 'Doc Auth', flow_path: 'hybrid'
@@ -418,19 +437,21 @@ RSpec.feature 'Analytics Regression', :js do
       },
       'IdV: doc auth ssn visited' => {
         flow_path: 'hybrid', step: 'ssn', analytics_id: 'Doc Auth',
-        proofing_components: { document_check: 'mock', document_type_received: 'drivers_license', source_check: 'StateIdMock' }
+        proofing_components: { document_check: 'mock', document_type_received: 'drivers_license', source_check: 'StateIdMock', document_capture_session_uuid: an_instance_of(String) }
       },
       'IdV: doc auth ssn submitted' => {
         success: true, flow_path: 'hybrid', step: 'ssn', analytics_id: 'Doc Auth',
-        proofing_components: { document_check: 'mock', document_type_received: 'drivers_license', source_check: 'StateIdMock' }
+        proofing_components: { document_check: 'mock', document_type_received: 'drivers_license', source_check: 'StateIdMock', document_capture_session_uuid: an_instance_of(String) }
       },
       'IdV: doc auth verify visited' => {
         flow_path: 'hybrid', step: 'verify', analytics_id: 'Doc Auth',
-        proofing_components: { document_check: 'mock', document_type_received: 'drivers_license', source_check: 'StateIdMock' }
+        proofing_components: { document_check: 'mock', document_type_received: 'drivers_license', source_check: 'StateIdMock', document_capture_session_uuid: an_instance_of(String) },
+        idv_resolution_stepdown: boolean
       },
       'IdV: doc auth verify submitted' => {
         flow_path: 'hybrid', step: 'verify', analytics_id: 'Doc Auth',
-        proofing_components: { document_check: 'mock', document_type_received: 'drivers_license', source_check: 'StateIdMock' }
+        proofing_components: { document_check: 'mock', document_type_received: 'drivers_license', source_check: 'StateIdMock', document_capture_session_uuid: an_instance_of(String) },
+        idv_resolution_stepdown: boolean
       },
       idv_threatmetrix_response_body: (
         if threatmetrix_response_body.present?
@@ -440,7 +461,8 @@ RSpec.feature 'Analytics Regression', :js do
       'IdV: doc auth verify proofing results' => {
         success: true, flow_path: 'hybrid', address_edited: false, address_line2_present: false, name_suffix_present: true, last_name_spaced: false, analytics_id: 'Doc Auth', step: 'verify',
         proofing_results: base_proofing_results,
-        proofing_components: base_proofing_components
+        proofing_components: base_proofing_components,
+        idv_resolution_stepdown: boolean
       },
       'IdV: phone of record visited' => {
         proofing_components: base_proofing_components,
@@ -450,8 +472,9 @@ RSpec.feature 'Analytics Regression', :js do
         proofing_components: base_proofing_components
       },
       'IdV: phone confirmation vendor' => {
-        success: true, vendor: { exception: nil, vendor_name: 'AddressMock', transaction_id: 'address-mock-transaction-id-123', timed_out: false, reference: '', result: nil }, new_phone_added: false, hybrid_handoff_phone_used: true, area_code: '202', country_code: 'US', phone_fingerprint: anything,
-        proofing_components: address_proofing_components
+        success: true, vendor: { exception: nil, vendor_name: 'AddressMock', phone_verified: true, transaction_id: 'address-mock-transaction-id-123', timed_out: false, reference: '', result: nil }, new_phone_added: false, hybrid_handoff_phone_used: true, area_code: '202', country_code: 'US', phone_fingerprint: anything,
+        proofing_components: address_proofing_components,
+        idv_resolution_stepdown: boolean
       },
       'IdV: phone confirmation otp sent' => {
         success: true, otp_delivery_preference: :sms, country_code: 'US', area_code: '202', adapter: :test, phone_fingerprint: anything, rate_limit_exceeded: false, telephony_response: anything,
@@ -505,61 +528,63 @@ RSpec.feature 'Analytics Regression', :js do
         step: 'welcome', analytics_id: 'Doc Auth'
       },
       'IdV: doc auth welcome submitted' => {
-        step: 'welcome', analytics_id: 'Doc Auth'
+        step: 'welcome', analytics_id: 'Doc Auth', proofing_components: an_instance_of(Hash)
       },
       'IdV: doc auth agreement visited' => {
-        step: 'agreement', analytics_id: 'Doc Auth'
+        step: 'agreement', analytics_id: 'Doc Auth', proofing_components: an_instance_of(Hash)
       },
       'IdV: doc auth agreement submitted' => {
-        success: true, step: 'agreement', analytics_id: 'Doc Auth'
+        success: true, step: 'agreement', analytics_id: 'Doc Auth', proofing_components: an_instance_of(Hash)
       },
       'IdV: doc auth hybrid handoff visited' => {
-        step: 'hybrid_handoff', analytics_id: 'Doc Auth', selfie_check_required: boolean
+        step: 'hybrid_handoff', analytics_id: 'Doc Auth', selfie_check_required: boolean, proofing_components: an_instance_of(Hash)
       },
       'IdV: doc auth hybrid handoff submitted' => {
-        success: true, destination: :document_capture, flow_path: 'standard', step: 'hybrid_handoff', analytics_id: 'Doc Auth', selfie_check_required: boolean
+        success: true, destination: :document_capture, flow_path: 'standard', step: 'hybrid_handoff', analytics_id: 'Doc Auth', selfie_check_required: boolean, proofing_components: an_instance_of(Hash)
       },
       :idv_doc_auth_choose_id_type_visited => {
-        step: 'choose_id_type', analytics_id: 'Doc Auth', flow_path: 'standard'
+        step: 'choose_id_type', analytics_id: 'Doc Auth', flow_path: 'standard', proofing_components: an_instance_of(Hash)
       },
       :idv_doc_auth_choose_id_type_submitted => {
-        success: true, step: 'choose_id_type', analytics_id: 'Doc Auth', flow_path: 'standard', chosen_id_type: 'state_id_card'
+        success: true, step: 'choose_id_type', analytics_id: 'Doc Auth', flow_path: 'standard', chosen_id_type: 'state_id_card', proofing_components: an_instance_of(Hash)
       },
       'IdV: doc auth document_capture visited' => {
-        flow_path: 'standard', step: 'document_capture', analytics_id: 'Doc Auth', selfie_check_required: boolean, liveness_checking_required: boolean
+        flow_path: 'standard', step: 'document_capture', analytics_id: 'Doc Auth', selfie_check_required: boolean, liveness_checking_required: boolean, proofing_components: an_instance_of(Hash)
       },
       'Frontend: IdV: front image added' => {
-        width: 284, height: 38, mimeType: 'image/png', source: 'upload', size: 3694, captureAttempts: 1, flow_path: 'standard', acuant_sdk_upgrade_a_b_testing_enabled: 'false', use_alternate_sdk: anything, acuant_version: kind_of(String), fingerprint: anything, failedImageResubmission: boolean, liveness_checking_required: boolean
+        width: 284, height: 38, mimeType: 'image/png', source: 'upload', size: 3694, captureAttempts: 1, flow_path: 'standard', acuant_sdk_upgrade_a_b_testing_enabled: 'false', use_alternate_sdk: anything, acuant_version: kind_of(String), fingerprint: anything, failedImageResubmission: boolean, liveness_checking_required: boolean, proofing_components: an_instance_of(Hash)
       },
       'Frontend: IdV: back image added' => {
-        width: 284, height: 38, mimeType: 'image/png', source: 'upload', size: 3694, captureAttempts: 1, flow_path: 'standard', acuant_sdk_upgrade_a_b_testing_enabled: 'false', use_alternate_sdk: anything, acuant_version: kind_of(String), fingerprint: anything, failedImageResubmission: boolean, liveness_checking_required: boolean
+        width: 284, height: 38, mimeType: 'image/png', source: 'upload', size: 3694, captureAttempts: 1, flow_path: 'standard', acuant_sdk_upgrade_a_b_testing_enabled: 'false', use_alternate_sdk: anything, acuant_version: kind_of(String), fingerprint: anything, failedImageResubmission: boolean, liveness_checking_required: boolean, proofing_components: an_instance_of(Hash)
       },
       'IdV: doc auth image upload form submitted' => {
-        success: true, submit_attempts: 1, remaining_submit_attempts: 3, user_id: user.uuid, flow_path: 'standard', front_image_fingerprint: an_instance_of(String), back_image_fingerprint: an_instance_of(String), liveness_checking_required: boolean, document_type_requested: an_instance_of(String)
+        success: true, submit_attempts: 1, remaining_submit_attempts: 3, user_id: user.uuid, flow_path: 'standard', front_image_fingerprint: an_instance_of(String), back_image_fingerprint: an_instance_of(String), liveness_checking_required: boolean, document_type_requested: an_instance_of(String), proofing_components: an_instance_of(Hash)
       },
-      'IdV: doc auth image upload vendor submitted' => hash_including(success: true, flow_path: 'standard', attention_with_barcode: false, doc_auth_result: 'Passed', liveness_checking_required: boolean, document_type_received: an_instance_of(String)),
+      'IdV: doc auth image upload vendor submitted' => hash_including(success: true, flow_path: 'standard', attention_with_barcode: false, doc_auth_result: 'Passed', liveness_checking_required: boolean, document_type_received: an_instance_of(String), proofing_components: an_instance_of(Hash)),
       'IdV: doc auth image upload vendor pii validation' => {
-        success: true, user_id: user.uuid, submit_attempts: 1, remaining_submit_attempts: 3, flow_path: 'standard', attention_with_barcode: false, front_image_fingerprint: an_instance_of(String), back_image_fingerprint: an_instance_of(String), liveness_checking_required: boolean, classification_info: {}, id_issued_status: 'present', id_expiration_status: 'present', passport_issued_status: 'missing', passport_expiration_status: 'missing', document_type_requested: an_instance_of(String), document_type_received: an_instance_of(String)
+        success: true, user_id: user.uuid, submit_attempts: 1, remaining_submit_attempts: 3, flow_path: 'standard', attention_with_barcode: false, front_image_fingerprint: an_instance_of(String), back_image_fingerprint: an_instance_of(String), liveness_checking_required: boolean, classification_info: {}, id_issued_status: 'present', id_expiration_status: 'present', passport_issued_status: 'missing', passport_expiration_status: 'missing', document_type_requested: an_instance_of(String), document_type_received: an_instance_of(String), proofing_components: an_instance_of(Hash)
       },
       'IdV: doc auth document_capture submitted' => {
         success: true, flow_path: 'standard', step: 'document_capture', analytics_id: 'Doc Auth', selfie_check_required: boolean, liveness_checking_required: boolean,
-        proofing_components: { document_check: 'mock', document_type_received: 'drivers_license', source_check: 'StateIdMock' }
+        proofing_components: { document_check: 'mock', document_type_received: 'drivers_license', document_capture_session_uuid: an_instance_of(String), source_check: 'StateIdMock' }
       },
       'IdV: doc auth ssn visited' => {
         flow_path: 'standard', step: 'ssn', analytics_id: 'Doc Auth',
-        proofing_components: { document_check: 'mock', document_type_received: 'drivers_license', source_check: 'StateIdMock' }
+        proofing_components: { document_check: 'mock', document_type_received: 'drivers_license', source_check: 'StateIdMock', document_capture_session_uuid: an_instance_of(String) }
       },
       'IdV: doc auth ssn submitted' => {
         success: true, flow_path: 'standard', step: 'ssn', analytics_id: 'Doc Auth',
-        proofing_components: { document_check: 'mock', document_type_received: 'drivers_license', source_check: 'StateIdMock' }
+        proofing_components: { document_check: 'mock', document_type_received: 'drivers_license', source_check: 'StateIdMock', document_capture_session_uuid: an_instance_of(String) }
       },
       'IdV: doc auth verify visited' => {
         flow_path: 'standard', step: 'verify', analytics_id: 'Doc Auth',
-        proofing_components: { document_check: 'mock', document_type_received: 'drivers_license', source_check: 'StateIdMock' }
+        proofing_components: { document_check: 'mock', document_type_received: 'drivers_license', source_check: 'StateIdMock', document_capture_session_uuid: an_instance_of(String) },
+        idv_resolution_stepdown: boolean
       },
       'IdV: doc auth verify submitted' => {
         flow_path: 'standard', step: 'verify', analytics_id: 'Doc Auth',
-        proofing_components: { document_check: 'mock', document_type_received: 'drivers_license', source_check: 'StateIdMock' }
+        proofing_components: { document_check: 'mock', document_type_received: 'drivers_license', source_check: 'StateIdMock', document_capture_session_uuid: an_instance_of(String) },
+        idv_resolution_stepdown: boolean
       },
       idv_threatmetrix_response_body: (
         if threatmetrix_response_body.present?
@@ -569,7 +594,8 @@ RSpec.feature 'Analytics Regression', :js do
       'IdV: doc auth verify proofing results' => {
         success: true, flow_path: 'standard', address_edited: false, address_line2_present: false, name_suffix_present: true, last_name_spaced: false, analytics_id: 'Doc Auth', step: 'verify',
         proofing_results: base_proofing_results,
-        proofing_components: base_proofing_components
+        proofing_components: base_proofing_components,
+        idv_resolution_stepdown: boolean
       },
       'IdV: phone of record visited' => {
         proofing_components: base_proofing_components,
@@ -613,77 +639,77 @@ RSpec.feature 'Analytics Regression', :js do
         step: 'welcome', analytics_id: 'Doc Auth'
       },
       'IdV: doc auth welcome submitted' => {
-        step: 'welcome', analytics_id: 'Doc Auth'
+        step: 'welcome', analytics_id: 'Doc Auth', proofing_components: an_instance_of(Hash)
       },
       'IdV: doc auth agreement visited' => {
-        step: 'agreement', analytics_id: 'Doc Auth'
+        step: 'agreement', analytics_id: 'Doc Auth', proofing_components: an_instance_of(Hash)
       },
       'IdV: doc auth agreement submitted' => {
-        success: true, step: 'agreement', analytics_id: 'Doc Auth'
+        success: true, step: 'agreement', analytics_id: 'Doc Auth', proofing_components: an_instance_of(Hash)
       },
       'IdV: doc auth hybrid handoff visited' => {
-        step: 'hybrid_handoff', analytics_id: 'Doc Auth', selfie_check_required: boolean, opted_in_to_in_person_proofing: boolean
+        step: 'hybrid_handoff', analytics_id: 'Doc Auth', selfie_check_required: boolean, opted_in_to_in_person_proofing: boolean, proofing_components: an_instance_of(Hash)
       },
       'IdV: doc auth hybrid handoff submitted' => {
-        success: true, destination: :document_capture, flow_path: 'standard', step: 'hybrid_handoff', analytics_id: 'Doc Auth', selfie_check_required: boolean, opted_in_to_in_person_proofing: boolean
+        success: true, destination: :document_capture, flow_path: 'standard', step: 'hybrid_handoff', analytics_id: 'Doc Auth', selfie_check_required: boolean, opted_in_to_in_person_proofing: boolean, proofing_components: an_instance_of(Hash)
       },
       :idv_doc_auth_choose_id_type_visited => {
-        step: 'choose_id_type', analytics_id: 'Doc Auth', flow_path: 'standard'
+        step: 'choose_id_type', analytics_id: 'Doc Auth', flow_path: 'standard', proofing_components: an_instance_of(Hash)
       },
       :idv_doc_auth_choose_id_type_submitted => {
-        success: true, step: 'choose_id_type', analytics_id: 'Doc Auth', flow_path: 'standard', chosen_id_type: 'state_id_card'
+        success: true, step: 'choose_id_type', analytics_id: 'Doc Auth', flow_path: 'standard', chosen_id_type: 'state_id_card', proofing_components: an_instance_of(Hash)
       },
       'IdV: doc auth document_capture visited' => {
-        flow_path: 'standard', step: 'document_capture', analytics_id: 'Doc Auth', selfie_check_required: boolean, liveness_checking_required: boolean, opted_in_to_in_person_proofing: boolean
+        flow_path: 'standard', step: 'document_capture', analytics_id: 'Doc Auth', selfie_check_required: boolean, liveness_checking_required: boolean, opted_in_to_in_person_proofing: boolean, proofing_components: an_instance_of(Hash)
       },
       'Frontend: IdV: front image added' => {
-        width: 284, height: 38, mimeType: 'image/png', source: 'upload', size: 3694, captureAttempts: 1, flow_path: 'standard', acuant_sdk_upgrade_a_b_testing_enabled: 'false', use_alternate_sdk: anything, acuant_version: kind_of(String), fingerprint: anything, failedImageResubmission: boolean, liveness_checking_required: boolean
+        width: 284, height: 38, mimeType: 'image/png', source: 'upload', size: 3694, captureAttempts: 1, flow_path: 'standard', acuant_sdk_upgrade_a_b_testing_enabled: 'false', use_alternate_sdk: anything, acuant_version: kind_of(String), fingerprint: anything, failedImageResubmission: boolean, liveness_checking_required: boolean, proofing_components: an_instance_of(Hash)
       },
       'Frontend: IdV: back image added' => {
-        width: 284, height: 38, mimeType: 'image/png', source: 'upload', size: 3694, captureAttempts: 1, flow_path: 'standard', acuant_sdk_upgrade_a_b_testing_enabled: 'false', use_alternate_sdk: anything, acuant_version: kind_of(String), fingerprint: anything, failedImageResubmission: boolean, liveness_checking_required: boolean
+        width: 284, height: 38, mimeType: 'image/png', source: 'upload', size: 3694, captureAttempts: 1, flow_path: 'standard', acuant_sdk_upgrade_a_b_testing_enabled: 'false', use_alternate_sdk: anything, acuant_version: kind_of(String), fingerprint: anything, failedImageResubmission: boolean, liveness_checking_required: boolean, proofing_components: an_instance_of(Hash)
       },
       'IdV: doc auth image upload form submitted' => {
-        success: true, submit_attempts: 1, remaining_submit_attempts: 3, user_id: user.uuid, flow_path: 'standard', front_image_fingerprint: an_instance_of(String), back_image_fingerprint: an_instance_of(String), liveness_checking_required: boolean, document_type_requested: an_instance_of(String)
+        success: true, submit_attempts: 1, remaining_submit_attempts: 3, user_id: user.uuid, flow_path: 'standard', front_image_fingerprint: an_instance_of(String), back_image_fingerprint: an_instance_of(String), liveness_checking_required: boolean, document_type_requested: an_instance_of(String), proofing_components: an_instance_of(Hash)
       },
-      'IdV: doc auth image upload vendor submitted' => hash_including(success: true, flow_path: 'standard', attention_with_barcode: true, doc_auth_result: 'Attention', liveness_checking_required: boolean, document_type_received: an_instance_of(String)),
+      'IdV: doc auth image upload vendor submitted' => hash_including(success: true, flow_path: 'standard', attention_with_barcode: true, doc_auth_result: 'Attention', liveness_checking_required: boolean, document_type_received: an_instance_of(String), proofing_components: an_instance_of(Hash)),
       'IdV: verify in person troubleshooting option clicked' => {
         flow_path: 'standard', opted_in_to_in_person_proofing: false, submit_attempts: 1
       },
       'IdV: in person proofing location visited' => {
-        flow_path: 'standard', opted_in_to_in_person_proofing: false
+        flow_path: 'standard', opted_in_to_in_person_proofing: false, proofing_components: an_instance_of(Hash)
       },
       'IdV: in person proofing location submitted' => {
         flow_path: 'standard', selected_location: '606 E JUNEAU AVE, MILWAUKEE, WI, 53202-9998', opted_in_to_in_person_proofing: false
       },
       'IdV: in person proofing prepare visited' => {
-        flow_path: 'standard', opted_in_to_in_person_proofing: false
+        flow_path: 'standard', opted_in_to_in_person_proofing: false, proofing_components: an_instance_of(Hash)
       },
       'IdV: in person proofing prepare submitted' => {
-        flow_path: 'standard', opted_in_to_in_person_proofing: false
+        flow_path: 'standard', opted_in_to_in_person_proofing: false, proofing_components: an_instance_of(Hash)
       },
       'IdV: in person proofing state_id visited' => {
-        step: 'state_id', flow_path: 'standard', analytics_id: 'In Person Proofing', opted_in_to_in_person_proofing: boolean
+        step: 'state_id', flow_path: 'standard', analytics_id: 'In Person Proofing', opted_in_to_in_person_proofing: boolean, proofing_components: an_instance_of(Hash)
       },
       'IdV: in person proofing state_id submitted' => {
-        success: true, flow_path: 'standard', step: 'state_id', analytics_id: 'In Person Proofing', birth_year: '1938', document_zip_code: '12345', asserted_id_type: 'drivers_license', proofing_components: { document_check: 'usps' }, opted_in_to_in_person_proofing: boolean
+        success: true, flow_path: 'standard', step: 'state_id', analytics_id: 'In Person Proofing', birth_year: '1938', document_zip_code: '12345', asserted_id_type: 'drivers_license', proofing_components: { document_check: 'usps', document_capture_session_uuid: an_instance_of(String) }, opted_in_to_in_person_proofing: boolean
       },
       'IdV: in person proofing address visited' => {
-        step: 'address', flow_path: 'standard', analytics_id: 'In Person Proofing', proofing_components: { document_check: 'usps', source_check: 'StateIdMock' }, opted_in_to_in_person_proofing: boolean
+        step: 'address', flow_path: 'standard', analytics_id: 'In Person Proofing', proofing_components: { document_check: 'usps', source_check: 'StateIdMock', document_capture_session_uuid: an_instance_of(String) }, opted_in_to_in_person_proofing: boolean
       },
       'IdV: in person proofing residential address submitted' => {
-        success: true, step: 'address', flow_path: 'standard', analytics_id: 'In Person Proofing', current_address_zip_code: '59010', proofing_components: { document_check: 'usps', source_check: 'StateIdMock' }, opted_in_to_in_person_proofing: boolean
+        success: true, step: 'address', flow_path: 'standard', analytics_id: 'In Person Proofing', current_address_zip_code: '59010', proofing_components: { document_check: 'usps', source_check: 'StateIdMock', document_capture_session_uuid: an_instance_of(String) }, opted_in_to_in_person_proofing: boolean
       },
       'IdV: doc auth ssn visited' => {
-        analytics_id: 'In Person Proofing', step: 'ssn', flow_path: 'standard', proofing_components: { document_check: 'usps', source_check: 'StateIdMock' }, opted_in_to_in_person_proofing: boolean
+        analytics_id: 'In Person Proofing', step: 'ssn', flow_path: 'standard', proofing_components: { document_check: 'usps', source_check: 'StateIdMock', document_capture_session_uuid: an_instance_of(String) }, opted_in_to_in_person_proofing: boolean
       },
       'IdV: doc auth ssn submitted' => {
-        analytics_id: 'In Person Proofing', success: true, step: 'ssn', flow_path: 'standard', proofing_components: { document_check: 'usps', source_check: 'StateIdMock' }, opted_in_to_in_person_proofing: boolean
+        analytics_id: 'In Person Proofing', success: true, step: 'ssn', flow_path: 'standard', proofing_components: { document_check: 'usps', source_check: 'StateIdMock', document_capture_session_uuid: an_instance_of(String) }, opted_in_to_in_person_proofing: boolean
       },
       'IdV: doc auth verify visited' => {
-        analytics_id: 'In Person Proofing', step: 'verify', flow_path: 'standard', proofing_components: { document_check: 'usps', source_check: 'StateIdMock' }, opted_in_to_in_person_proofing: boolean
+        analytics_id: 'In Person Proofing', step: 'verify', flow_path: 'standard', proofing_components: { document_check: 'usps', source_check: 'StateIdMock', document_capture_session_uuid: an_instance_of(String) }, opted_in_to_in_person_proofing: boolean
       },
       'IdV: doc auth verify submitted' => {
-        analytics_id: 'In Person Proofing', step: 'verify', flow_path: 'standard', proofing_components: { document_check: 'usps', source_check: 'StateIdMock' }, opted_in_to_in_person_proofing: boolean
+        analytics_id: 'In Person Proofing', step: 'verify', flow_path: 'standard', proofing_components: { document_check: 'usps', source_check: 'StateIdMock', document_capture_session_uuid: an_instance_of(String) }, opted_in_to_in_person_proofing: boolean
       },
       idv_threatmetrix_response_body: (
         if threatmetrix_response_body.present?
@@ -694,61 +720,61 @@ RSpec.feature 'Analytics Regression', :js do
         success: true, flow_path: 'standard', address_edited: false, address_line2_present: false, name_suffix_present: false, last_name_spaced: false, analytics_id: 'In Person Proofing', step: 'verify',
         opted_in_to_in_person_proofing: boolean,
         proofing_results: in_person_path_proofing_results,
-        proofing_components: { document_check: 'usps', resolution_check: 'ResolutionMock', residential_resolution_check: 'ResolutionMock', source_check: 'StateIdMock', threatmetrix: threatmetrix, threatmetrix_review_status: 'pass' }
+        proofing_components: { document_check: 'usps', resolution_check: 'ResolutionMock', residential_resolution_check: 'ResolutionMock', source_check: 'StateIdMock', threatmetrix: threatmetrix, threatmetrix_review_status: 'pass', document_capture_session_uuid: an_instance_of(String) }
       },
       'IdV: phone confirmation form' => {
         success: true, phone_type: :mobile, types: [:fixed_or_mobile], carrier: 'Test Mobile Carrier', country_code: 'US', area_code: '202', otp_delivery_preference: 'sms',
-        proofing_components: { document_check: 'usps', resolution_check: 'ResolutionMock', residential_resolution_check: 'ResolutionMock', threatmetrix: threatmetrix, threatmetrix_review_status: 'pass', source_check: 'StateIdMock' },
+        proofing_components: { document_check: 'usps', resolution_check: 'ResolutionMock', residential_resolution_check: 'ResolutionMock', threatmetrix: threatmetrix, threatmetrix_review_status: 'pass', source_check: 'StateIdMock', document_capture_session_uuid: an_instance_of(String) },
         opted_in_to_in_person_proofing: boolean
       },
       'IdV: phone confirmation vendor' => {
-        success: true, vendor: { exception: nil, vendor_name: 'AddressMock', transaction_id: 'address-mock-transaction-id-123', timed_out: false, reference: '', result: nil }, new_phone_added: false, hybrid_handoff_phone_used: false, area_code: '202', country_code: 'US', phone_fingerprint: anything,
-        proofing_components: { address_check: 'lexis_nexis_address', document_check: 'usps', resolution_check: 'ResolutionMock', residential_resolution_check: 'ResolutionMock', threatmetrix: threatmetrix, threatmetrix_review_status: 'pass', source_check: 'StateIdMock' },
-        opted_in_to_in_person_proofing: boolean
+        success: true, vendor: { exception: nil, vendor_name: 'AddressMock', phone_verified: true, transaction_id: 'address-mock-transaction-id-123', timed_out: false, reference: '', result: nil }, new_phone_added: false, hybrid_handoff_phone_used: false, area_code: '202', country_code: 'US', phone_fingerprint: anything,
+        proofing_components: { address_check: 'lexis_nexis_address', document_check: 'usps', resolution_check: 'ResolutionMock', residential_resolution_check: 'ResolutionMock', threatmetrix: threatmetrix, threatmetrix_review_status: 'pass', source_check: 'StateIdMock', document_capture_session_uuid: an_instance_of(String) },
+        opted_in_to_in_person_proofing: boolean, idv_resolution_stepdown: boolean
       },
       'IdV: phone confirmation otp sent' => {
         success: true, otp_delivery_preference: :sms, country_code: 'US', area_code: '202', adapter: :test, phone_fingerprint: anything, rate_limit_exceeded: false, telephony_response: anything,
-        proofing_components: { address_check: 'lexis_nexis_address', document_check: 'usps', resolution_check: 'ResolutionMock', residential_resolution_check: 'ResolutionMock', threatmetrix: threatmetrix, threatmetrix_review_status: 'pass', source_check: 'StateIdMock' }
+        proofing_components: { address_check: 'lexis_nexis_address', document_check: 'usps', resolution_check: 'ResolutionMock', residential_resolution_check: 'ResolutionMock', threatmetrix: threatmetrix, threatmetrix_review_status: 'pass', source_check: 'StateIdMock', document_capture_session_uuid: an_instance_of(String) }
       },
       'IdV: phone confirmation otp visited' => {
-        proofing_components: { address_check: 'lexis_nexis_address', document_check: 'usps', resolution_check: 'ResolutionMock', residential_resolution_check: 'ResolutionMock', threatmetrix: threatmetrix, threatmetrix_review_status: 'pass', source_check: 'StateIdMock' },
+        proofing_components: { address_check: 'lexis_nexis_address', document_check: 'usps', resolution_check: 'ResolutionMock', residential_resolution_check: 'ResolutionMock', threatmetrix: threatmetrix, threatmetrix_review_status: 'pass', source_check: 'StateIdMock', document_capture_session_uuid: an_instance_of(String) },
       },
       'IdV: phone confirmation otp submitted' => {
         success: true, code_expired: false, code_matches: true, otp_delivery_preference: :sms, second_factor_attempts_count: 0,
-        proofing_components: { document_check: 'usps', source_check: 'StateIdMock', resolution_check: 'ResolutionMock', residential_resolution_check: 'ResolutionMock', threatmetrix: threatmetrix, threatmetrix_review_status: 'pass', address_check: 'lexis_nexis_address' }, opted_in_to_in_person_proofing: boolean
+        proofing_components: { document_check: 'usps', source_check: 'StateIdMock', resolution_check: 'ResolutionMock', residential_resolution_check: 'ResolutionMock', threatmetrix: threatmetrix, threatmetrix_review_status: 'pass', address_check: 'lexis_nexis_address', document_capture_session_uuid: an_instance_of(String) }, opted_in_to_in_person_proofing: boolean
       },
       :idv_enter_password_visited => {
         address_verification_method: 'phone',
-        proofing_components: { document_check: 'usps', source_check: 'StateIdMock', resolution_check: 'ResolutionMock', residential_resolution_check: 'ResolutionMock', threatmetrix: threatmetrix, threatmetrix_review_status: 'pass', address_check: 'lexis_nexis_address' }, opted_in_to_in_person_proofing: boolean
+        proofing_components: { document_check: 'usps', source_check: 'StateIdMock', resolution_check: 'ResolutionMock', residential_resolution_check: 'ResolutionMock', threatmetrix: threatmetrix, threatmetrix_review_status: 'pass', address_check: 'lexis_nexis_address', document_capture_session_uuid: an_instance_of(String) }, opted_in_to_in_person_proofing: boolean
       },
       :idv_enter_password_submitted => {
         success: true, fraud_review_pending: false, fraud_rejection: false, gpo_verification_pending: false, in_person_verification_pending: true, proofing_workflow_time_in_seconds: 0.0,
-        proofing_components: { document_check: 'usps', source_check: 'StateIdMock', resolution_check: 'ResolutionMock', residential_resolution_check: 'ResolutionMock', threatmetrix: threatmetrix, threatmetrix_review_status: 'pass', address_check: 'lexis_nexis_address' }, opted_in_to_in_person_proofing: boolean
+        proofing_components: { document_check: 'usps', source_check: 'StateIdMock', resolution_check: 'ResolutionMock', residential_resolution_check: 'ResolutionMock', threatmetrix: threatmetrix, threatmetrix_review_status: 'pass', address_check: 'lexis_nexis_address', document_capture_session_uuid: an_instance_of(String) }, opted_in_to_in_person_proofing: boolean
       },
       'IdV: final resolution' => {
         success: true, fraud_review_pending: false, fraud_rejection: false, gpo_verification_pending: false, in_person_verification_pending: true, proofing_workflow_time_in_seconds: 0.0,
         # NOTE: pending_profile_idv_level should be set here, a nil value is cached for current_user.pending_profile.
         profile_history: match_array(kind_of(Idv::ProfileLogging)),
-        proofing_components: { document_check: 'usps', source_check: 'StateIdMock', resolution_check: 'ResolutionMock', residential_resolution_check: 'ResolutionMock', threatmetrix: threatmetrix, threatmetrix_review_status: 'pass', address_check: 'lexis_nexis_address' }, opted_in_to_in_person_proofing: boolean
+        proofing_components: { document_check: 'usps', source_check: 'StateIdMock', resolution_check: 'ResolutionMock', residential_resolution_check: 'ResolutionMock', threatmetrix: threatmetrix, threatmetrix_review_status: 'pass', address_check: 'lexis_nexis_address', document_capture_session_uuid: an_instance_of(String) }, opted_in_to_in_person_proofing: boolean
       },
       'IdV: personal key visited' => {
         in_person_verification_pending: true,
         address_verification_method: 'phone',
         encrypted_profiles_missing: false, pending_profile_idv_level: idv_level,
-        proofing_components: { document_check: 'usps', source_check: 'StateIdMock', resolution_check: 'ResolutionMock', residential_resolution_check: 'ResolutionMock', threatmetrix: threatmetrix, threatmetrix_review_status: 'pass', address_check: 'lexis_nexis_address' },
+        proofing_components: { document_check: 'usps', source_check: 'StateIdMock', resolution_check: 'ResolutionMock', residential_resolution_check: 'ResolutionMock', threatmetrix: threatmetrix, threatmetrix_review_status: 'pass', address_check: 'lexis_nexis_address', document_capture_session_uuid: an_instance_of(String) },
         opted_in_to_in_person_proofing: boolean
       },
       'IdV: personal key acknowledgment toggled' => {
         checked: true, pending_profile_idv_level: idv_level,
-        proofing_components: { document_check: 'usps', source_check: 'StateIdMock', resolution_check: 'ResolutionMock', residential_resolution_check: 'ResolutionMock', threatmetrix: threatmetrix, threatmetrix_review_status: 'pass', address_check: 'lexis_nexis_address' }
+        proofing_components: { document_check: 'usps', source_check: 'StateIdMock', resolution_check: 'ResolutionMock', residential_resolution_check: 'ResolutionMock', threatmetrix: threatmetrix, threatmetrix_review_status: 'pass', address_check: 'lexis_nexis_address', document_capture_session_uuid: an_instance_of(String) }
       },
       'IdV: personal key submitted' => {
         address_verification_method: 'phone', fraud_review_pending: false, fraud_rejection: false, in_person_verification_pending: true, pending_profile_idv_level: idv_level,
-        proofing_components: { document_check: 'usps', source_check: 'StateIdMock', resolution_check: 'ResolutionMock', residential_resolution_check: 'ResolutionMock', threatmetrix: threatmetrix, threatmetrix_review_status: 'pass', address_check: 'lexis_nexis_address' }
+        proofing_components: { document_check: 'usps', source_check: 'StateIdMock', resolution_check: 'ResolutionMock', residential_resolution_check: 'ResolutionMock', threatmetrix: threatmetrix, threatmetrix_review_status: 'pass', address_check: 'lexis_nexis_address', document_capture_session_uuid: an_instance_of(String) }
       },
       'IdV: in person ready to verify visited' => {
         pending_profile_idv_level: idv_level,
-        proofing_components: { document_check: 'usps', source_check: 'StateIdMock', resolution_check: 'ResolutionMock', residential_resolution_check: 'ResolutionMock', threatmetrix: threatmetrix, threatmetrix_review_status: 'pass', address_check: 'lexis_nexis_address' }, opted_in_to_in_person_proofing: boolean
+        proofing_components: { document_check: 'usps', source_check: 'StateIdMock', resolution_check: 'ResolutionMock', residential_resolution_check: 'ResolutionMock', threatmetrix: threatmetrix, threatmetrix_review_status: 'pass', address_check: 'lexis_nexis_address', document_capture_session_uuid: an_instance_of(String) }, opted_in_to_in_person_proofing: boolean
       },
       'IdV: user clicked what to bring link on ready to verify page' => {},
       'IdV: user clicked sp link on ready to verify page' => {},
@@ -762,67 +788,69 @@ RSpec.feature 'Analytics Regression', :js do
         step: 'welcome', analytics_id: 'Doc Auth'
       },
       'IdV: doc auth welcome submitted' => {
-        step: 'welcome', analytics_id: 'Doc Auth'
+        step: 'welcome', analytics_id: 'Doc Auth', proofing_components: an_instance_of(Hash)
       },
       'IdV: doc auth agreement visited' => {
-        step: 'agreement', analytics_id: 'Doc Auth'
+        step: 'agreement', analytics_id: 'Doc Auth', proofing_components: an_instance_of(Hash)
       },
       'IdV: consent checkbox toggled' => {
         checked: true,
       },
       'IdV: doc auth agreement submitted' => {
-        success: true, step: 'agreement', analytics_id: 'Doc Auth'
+        success: true, step: 'agreement', analytics_id: 'Doc Auth', proofing_components: an_instance_of(Hash)
       },
       'IdV: doc auth hybrid handoff visited' => {
-        step: 'hybrid_handoff', analytics_id: 'Doc Auth', selfie_check_required: boolean
+        step: 'hybrid_handoff', analytics_id: 'Doc Auth', selfie_check_required: boolean, proofing_components: an_instance_of(Hash)
       },
       'IdV: doc auth hybrid handoff submitted' => {
-        success: true, destination: :document_capture, flow_path: 'standard', step: 'hybrid_handoff', analytics_id: 'Doc Auth', selfie_check_required: boolean
+        success: true, destination: :document_capture, flow_path: 'standard', step: 'hybrid_handoff', analytics_id: 'Doc Auth', selfie_check_required: boolean, proofing_components: an_instance_of(Hash)
       },
       :idv_doc_auth_choose_id_type_visited => {
-        step: 'choose_id_type', analytics_id: 'Doc Auth', flow_path: 'standard'
+        step: 'choose_id_type', analytics_id: 'Doc Auth', flow_path: 'standard', proofing_components: an_instance_of(Hash)
       },
       :idv_doc_auth_choose_id_type_submitted => {
-        success: true, step: 'choose_id_type', analytics_id: 'Doc Auth', flow_path: 'standard', chosen_id_type: 'state_id_card'
+        success: true, step: 'choose_id_type', analytics_id: 'Doc Auth', flow_path: 'standard', chosen_id_type: 'state_id_card', proofing_components: an_instance_of(Hash)
       },
       'IdV: doc auth document_capture visited' => {
-        flow_path: 'standard', step: 'document_capture', analytics_id: 'Doc Auth', selfie_check_required: boolean, liveness_checking_required: true
+        flow_path: 'standard', step: 'document_capture', analytics_id: 'Doc Auth', selfie_check_required: boolean, liveness_checking_required: true, proofing_components: an_instance_of(Hash)
       },
       'Frontend: IdV: front image added' => {
-        width: 284, height: 38, mimeType: 'image/png', source: 'upload', size: 3694, captureAttempts: 1, flow_path: 'standard', acuant_sdk_upgrade_a_b_testing_enabled: 'false', use_alternate_sdk: anything, acuant_version: kind_of(String), fingerprint: anything, failedImageResubmission: boolean, liveness_checking_required: boolean
+        width: 284, height: 38, mimeType: 'image/png', source: 'upload', size: 3694, captureAttempts: 1, flow_path: 'standard', acuant_sdk_upgrade_a_b_testing_enabled: 'false', use_alternate_sdk: anything, acuant_version: kind_of(String), fingerprint: anything, failedImageResubmission: boolean, liveness_checking_required: boolean, proofing_components: an_instance_of(Hash)
       },
       'Frontend: IdV: back image added' => {
-        width: 284, height: 38, mimeType: 'image/png', source: 'upload', size: 3694, captureAttempts: 1, flow_path: 'standard', acuant_sdk_upgrade_a_b_testing_enabled: 'false', use_alternate_sdk: anything, acuant_version: kind_of(String), fingerprint: anything, failedImageResubmission: boolean, liveness_checking_required: boolean
+        width: 284, height: 38, mimeType: 'image/png', source: 'upload', size: 3694, captureAttempts: 1, flow_path: 'standard', acuant_sdk_upgrade_a_b_testing_enabled: 'false', use_alternate_sdk: anything, acuant_version: kind_of(String), fingerprint: anything, failedImageResubmission: boolean, liveness_checking_required: boolean, proofing_components: an_instance_of(Hash)
       },
       'IdV: doc auth image upload form submitted' => {
-        success: true, submit_attempts: 1, remaining_submit_attempts: 3, user_id: user.uuid, flow_path: 'standard', front_image_fingerprint: an_instance_of(String), back_image_fingerprint: an_instance_of(String), selfie_image_fingerprint: an_instance_of(String), liveness_checking_required: boolean, document_type_requested: an_instance_of(String)
+        success: true, submit_attempts: 1, remaining_submit_attempts: 3, user_id: user.uuid, flow_path: 'standard', front_image_fingerprint: an_instance_of(String), back_image_fingerprint: an_instance_of(String), selfie_image_fingerprint: an_instance_of(String), liveness_checking_required: boolean, document_type_requested: an_instance_of(String), proofing_components: an_instance_of(Hash)
       },
-      'IdV: doc auth image upload vendor submitted' => hash_including(success: true, flow_path: 'standard', attention_with_barcode: false, doc_auth_result: 'Passed', document_type_received: an_instance_of(String)),
+      'IdV: doc auth image upload vendor submitted' => hash_including(success: true, flow_path: 'standard', attention_with_barcode: false, doc_auth_result: 'Passed', document_type_received: an_instance_of(String), proofing_components: an_instance_of(Hash)),
       'IdV: doc auth image upload vendor pii validation' => {
-        success: true, user_id: user.uuid, submit_attempts: 1, remaining_submit_attempts: 3, flow_path: 'standard', attention_with_barcode: false, front_image_fingerprint: an_instance_of(String), back_image_fingerprint: an_instance_of(String), selfie_image_fingerprint: an_instance_of(String), liveness_checking_required: boolean, classification_info: {}, id_issued_status: 'present', id_expiration_status: 'present', passport_issued_status: 'missing', passport_expiration_status: 'missing', document_type_requested: an_instance_of(String), document_type_received: an_instance_of(String)
+        success: true, user_id: user.uuid, submit_attempts: 1, remaining_submit_attempts: 3, flow_path: 'standard', attention_with_barcode: false, front_image_fingerprint: an_instance_of(String), back_image_fingerprint: an_instance_of(String), selfie_image_fingerprint: an_instance_of(String), liveness_checking_required: boolean, classification_info: {}, id_issued_status: 'present', id_expiration_status: 'present', passport_issued_status: 'missing', passport_expiration_status: 'missing', document_type_requested: an_instance_of(String), document_type_received: an_instance_of(String), proofing_components: an_instance_of(Hash)
       },
       'IdV: doc auth document_capture submitted' => {
         success: true, flow_path: 'standard', step: 'document_capture', analytics_id: 'Doc Auth', selfie_check_required: boolean, liveness_checking_required: true,
-        proofing_components: { document_check: 'mock', document_type_received: 'drivers_license', source_check: 'StateIdMock' }
+        proofing_components: { document_check: 'mock', document_type_received: 'drivers_license', source_check: 'StateIdMock', document_capture_session_uuid: an_instance_of(String) }
       },
       :idv_selfie_image_added => {
         acuant_version: kind_of(String), captureAttempts: 1, fingerprint: 'aIzxkX_iMtoxFOURZr55qkshs53emQKUOr7VfTf6G1Q', flow_path: 'standard', height: 38, mimeType: 'image/png', size: 3694, source: 'upload', width: 284, liveness_checking_required: boolean, selfie_attempts: 0
       },
       'IdV: doc auth ssn visited' => {
         flow_path: 'standard', step: 'ssn', analytics_id: 'Doc Auth',
-        proofing_components: { document_check: 'mock', document_type_received: 'drivers_license', source_check: 'StateIdMock' }
+        proofing_components: { document_check: 'mock', document_type_received: 'drivers_license', source_check: 'StateIdMock', document_capture_session_uuid: an_instance_of(String) }
       },
       'IdV: doc auth ssn submitted' => {
         success: true, flow_path: 'standard', step: 'ssn', analytics_id: 'Doc Auth',
-        proofing_components: { document_check: 'mock', document_type_received: 'drivers_license', source_check: 'StateIdMock' }
+        proofing_components: { document_check: 'mock', document_type_received: 'drivers_license', source_check: 'StateIdMock', document_capture_session_uuid: an_instance_of(String) }
       },
       'IdV: doc auth verify visited' => {
         flow_path: 'standard', step: 'verify', analytics_id: 'Doc Auth',
-        proofing_components: { document_check: 'mock', document_type_received: 'drivers_license', source_check: 'StateIdMock' }
+        proofing_components: { document_check: 'mock', document_type_received: 'drivers_license', source_check: 'StateIdMock', document_capture_session_uuid: an_instance_of(String) },
+        idv_resolution_stepdown: boolean
       },
       'IdV: doc auth verify submitted' => {
         flow_path: 'standard', step: 'verify', analytics_id: 'Doc Auth',
-        proofing_components: { document_check: 'mock', document_type_received: 'drivers_license', source_check: 'StateIdMock' }
+        proofing_components: { document_check: 'mock', document_type_received: 'drivers_license', source_check: 'StateIdMock', document_capture_session_uuid: an_instance_of(String) },
+        idv_resolution_stepdown: boolean
       },
       idv_threatmetrix_response_body: (
         if threatmetrix_response_body.present?
@@ -832,7 +860,8 @@ RSpec.feature 'Analytics Regression', :js do
       'IdV: doc auth verify proofing results' => {
         success: true, flow_path: 'standard', address_edited: false, address_line2_present: false, name_suffix_present: true, last_name_spaced: false, analytics_id: 'Doc Auth', step: 'verify',
         proofing_results: base_proofing_results,
-        proofing_components: base_proofing_components
+        proofing_components: base_proofing_components,
+        idv_resolution_stepdown: boolean
       },
       'IdV: phone of record visited' => {
         proofing_components: base_proofing_components,
@@ -842,8 +871,9 @@ RSpec.feature 'Analytics Regression', :js do
         proofing_components: base_proofing_components
       },
       'IdV: phone confirmation vendor' => {
-        success: true, vendor: { exception: nil, vendor_name: 'AddressMock', transaction_id: 'address-mock-transaction-id-123', timed_out: false, reference: '', result: nil }, new_phone_added: false, hybrid_handoff_phone_used: false, area_code: '202', country_code: 'US', phone_fingerprint: anything,
-        proofing_components: address_proofing_components
+        success: true, vendor: { exception: nil, vendor_name: 'AddressMock', phone_verified: true, transaction_id: 'address-mock-transaction-id-123', timed_out: false, reference: '', result: nil }, new_phone_added: false, hybrid_handoff_phone_used: false, area_code: '202', country_code: 'US', phone_fingerprint: anything,
+        proofing_components: address_proofing_components,
+        idv_resolution_stepdown: boolean
       },
       'IdV: phone confirmation otp sent' => {
         success: true, otp_delivery_preference: :sms, country_code: 'US', area_code: '202', adapter: :test, phone_fingerprint: anything, rate_limit_exceeded: false, telephony_response: anything,

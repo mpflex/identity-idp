@@ -147,6 +147,7 @@ doc_auth_passport_vendor_switching_enabled: false
 doc_auth_passports_enabled: true
 doc_auth_redirect_to_correct_vendor_disabled: false
 doc_auth_selfie_vendor_default: 'mock'
+doc_auth_selfie_vendor_incode_percent: 0
 doc_auth_selfie_vendor_lexis_nexis_ddp_percent: 0
 doc_auth_selfie_vendor_lexis_nexis_percent: 100 # note, LN is currently the default vendor
 doc_auth_selfie_vendor_socure_percent: 0
@@ -253,6 +254,7 @@ idv_doc_auth_mdl_enabled_percent: 0
 idv_failure_to_proof_oidc_state_enabled: false
 idv_gpo_verification_enabled: true
 idv_itin_enabled_percentage: 0
+idv_lexis_nexis_instant_verify_mdl_bypass_error_codes: '{}'
 idv_max_attempts: 5
 idv_min_age_years: 18
 idv_phone_confirmation_manual_review_validity_hours: 0
@@ -302,6 +304,7 @@ idv_socure_reason_codes_docv_selfie_fail: '[]'
 idv_socure_reason_codes_docv_selfie_not_processed: '[]'
 idv_socure_reason_codes_docv_selfie_pass: '[]'
 idv_sp_required: false
+idv_stepdown_max_attempts: 2
 idv_superior_evidence_skip_phone_verification_enabled_percent: 0
 in_person_completion_survey_delivery_enabled: false
 in_person_completion_survey_url: 'https://login.gov'
@@ -332,6 +335,12 @@ in_person_proofing_opt_in_enabled: true
 in_person_results_delay_in_hours: 1
 in_person_send_proofing_notifications_enabled: false
 in_person_stop_expiring_enrollments: false
+incode_api_key: ''
+incode_api_url: ''
+incode_enabled: false
+incode_flow_id: ''
+incode_request_timeout_in_seconds: 10
+incode_sdk_url: ''
 invalid_gpo_confirmation_zipcode: '00001'
 key_metrics_external_emails: '[]'
 key_metrics_internal_emails: '[]'
@@ -404,13 +413,14 @@ mfa_report_config: '[]'
 min_password_score: 3
 minimum_wait_before_another_usps_letter_in_hours: 24
 mx_timeout: 3
-nds_look_and_feel_percent: 0
+nds_look_and_feel_allowed_sp_issuers: '[]'
 new_device_alert_delay_in_minutes: 5
 new_device_alert_window_start_in_minutes: 480
 newrelic_license_key: ''
 openid_connect_authorization_code_expiration_seconds: 300
 openid_connect_content_security_form_action_enabled: false
 openid_connect_private_key_jwt_pkce_enabled: false
+openid_connect_private_key_jwt_pkce_excluded_issuers: '[]'
 openid_connect_redirect: client_side_js
 otp_delivery_blocklist_findtime: 5
 otp_delivery_blocklist_maxretry: 10
@@ -580,7 +590,7 @@ team_ursula_email: ''
 telephony_adapter: test
 test_ssn_allowed_list: ''
 token_exchange_access_token_expires_in: 600
-token_exchange_allowed_broker_issuers: '[]'
+token_exchange_allowed_actor_issuers: '[]'
 token_exchange_allowed_targets: '[]'
 token_exchange_enabled: false
 token_exchange_subject_token_expires_in: 600

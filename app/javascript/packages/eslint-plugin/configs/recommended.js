@@ -1,6 +1,7 @@
 const { isDependency } = require('@aduth/is-dependency');
+const { fixupPluginRules } = require('@eslint/compat');
 const globals = require('globals');
-const importPlugin = require('eslint-plugin-import');
+const importPlugin = fixupPluginRules(require('eslint-plugin-import'));
 
 /**
  * Base set of rules enforced regardless of which optional peer dependencies are present. These are
@@ -919,7 +920,7 @@ function buildRecommended() {
   if (hasReact) {
     parserOptions.ecmaFeatures = { ...parserOptions.ecmaFeatures, jsx: true };
     // eslint-disable-next-line global-require
-    plugins.react = require('eslint-plugin-react');
+    plugins.react = fixupPluginRules(require('eslint-plugin-react'));
     // eslint-disable-next-line global-require
     plugins['jsx-a11y'] = require('eslint-plugin-jsx-a11y');
     // eslint-disable-next-line global-require

@@ -275,6 +275,7 @@ RSpec.describe AuthnContextResolver do
               it 'asserts an auth-only IAL level' do
                 expect(result.identity_proofing?).to be true
                 expect(result.aal2?).to be true
+                expect(result.idv_resolution_stepdown_eligible?).to be true
                 expect(subject.asserted_ial_acr)
                   .to eq(Saml::Idp::Constants::IAL1_AUTHN_CONTEXT_CLASSREF)
               end
@@ -288,6 +289,7 @@ RSpec.describe AuthnContextResolver do
                 it 'keeps the normal IAL2 request requirements' do
                   expect(result.identity_proofing?).to be true
                   expect(result.aal2?).to be true
+                  expect(result.idv_resolution_stepdown_eligible?).to be false
                   expect(subject.asserted_ial_acr)
                     .to eq(Saml::Idp::Constants::IAL2_BIO_REQUIRED_AUTHN_CONTEXT_CLASSREF)
                 end
@@ -301,6 +303,7 @@ RSpec.describe AuthnContextResolver do
                 it 'keeps the normal IAL2 request requirements' do
                   expect(result.identity_proofing?).to be true
                   expect(result.aal2?).to be true
+                  expect(result.idv_resolution_stepdown_eligible?).to be false
                   expect(subject.asserted_ial_acr)
                     .to eq(Saml::Idp::Constants::IAL2_BIO_REQUIRED_AUTHN_CONTEXT_CLASSREF)
                 end
@@ -720,10 +723,19 @@ RSpec.describe AuthnContextResolver do
               expect(result.idv_resolution_stepdown_eligible?).to be true
             end
 
+            context 'when user does not yet exist' do
+              let(:user) { nil }
+
+              it 'sets idv_resolution_stepdown_eligible? to true' do
+                expect(result.idv_resolution_stepdown_eligible?).to be true
+              end
+            end
+
             context 'when the user does not have a profile on the service provider' do
               it 'asserts an auth-only IAL level' do
                 expect(result.identity_proofing?).to be true
                 expect(result.aal2?).to be true
+                expect(result.idv_resolution_stepdown_eligible?).to be true
                 expect(subject.asserted_ial_acr)
                   .to eq(Saml::Idp::Constants::IAL_AUTH_ONLY_ACR)
               end
@@ -738,6 +750,7 @@ RSpec.describe AuthnContextResolver do
                 it 'keeps the normal IAL2 request requirements' do
                   expect(result.identity_proofing?).to be true
                   expect(result.aal2?).to be true
+                  expect(result.idv_resolution_stepdown_eligible?).to be false
                   expect(subject.asserted_ial_acr)
                     .to eq(Saml::Idp::Constants::IAL_VERIFIED_FACIAL_MATCH_REQUIRED_ACR)
                 end
@@ -752,6 +765,7 @@ RSpec.describe AuthnContextResolver do
                 it 'keeps the normal IAL2 request requirements' do
                   expect(result.identity_proofing?).to be true
                   expect(result.aal2?).to be true
+                  expect(result.idv_resolution_stepdown_eligible?).to be false
                   expect(subject.asserted_ial_acr)
                     .to eq(Saml::Idp::Constants::IAL_VERIFIED_FACIAL_MATCH_REQUIRED_ACR)
                 end

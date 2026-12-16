@@ -3,9 +3,9 @@
 module TwoFactorAuthentication
   class BackupCodeVerificationController < ApplicationController
     include TwoFactorAuthenticatable
-    include NewDeviceConcern
 
     prepend_before_action :authenticate_user
+    before_action :confirm_user_is_not_suspended
 
     def show
       recaptcha_annotation = annotate_recaptcha(

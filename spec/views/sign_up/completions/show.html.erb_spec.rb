@@ -11,6 +11,7 @@ RSpec.describe 'sign_up/completions/show.html.erb' do
   let(:idv_requested) { false }
   let(:completion_context) { :new_sp }
   let(:nds_layout) { false }
+  let(:request_has_stepped_down) { false }
 
   let(:view_context) { ActionController::Base.new.view_context }
   let(:decorated_sp_session) do
@@ -31,6 +32,7 @@ RSpec.describe 'sign_up/completions/show.html.erb' do
       idv_requested:,
       completion_context:,
       selected_email_id:,
+      request_has_stepped_down:,
     )
   end
 
@@ -128,6 +130,40 @@ RSpec.describe 'sign_up/completions/show.html.erb' do
       expect(rendered).to include('9**-**-***6')
     end
 
+    it 'renders the attribute icons in the success color' do
+      render
+      expect(rendered).to have_css('.usa-icon-list__icon.text-success')
+      expect(rendered).not_to have_css('.usa-icon-list__icon.text-base')
+    end
+
+    context 'when the request has stepped down' do
+      let(:request_has_stepped_down) { true }
+
+      it 'renders the stepped down heading and intro' do
+        render
+
+        text = view_context.strip_tags(rendered)
+        expect(text).to include(
+          t('titles.sign_up.completion_stepped_down', sp: service_provider.friendly_name),
+        )
+        expect(text).to include(
+          view_context.strip_tags(
+            t(
+              'help_text.requested_attributes.stepped_down_html',
+              app_name: APP_NAME,
+              sp_html: service_provider.friendly_name,
+            ),
+          ),
+        )
+      end
+
+      it 'renders the attribute icons in the base color' do
+        render
+        expect(rendered).to have_css('.usa-icon-list__icon.text-base')
+        expect(rendered).not_to have_css('.usa-icon-list__icon.text-success')
+      end
+    end
+
     it 'renders verified_at in the local timezone' do
       render
       formatted_verified_at = l(
@@ -209,7 +245,37 @@ RSpec.describe 'sign_up/completions/show.html.erb' do
         text: t('forms.buttons.continue'),
       )
       expect(rendered).to have_link(t('links.cancel'), href: sign_up_completed_cancel_path)
-      expect(rendered).to have_css("img[src*='nist'][alt='#{t('nds.completions.nist_alt')}']")
+    end
+
+    it 'does not render the NIST seal' do
+      expect(rendered).not_to have_css("img[src*='nist']")
+    end
+
+    it 'renders no agency seal when the SP has no logo' do
+      expect(rendered).not_to have_css('.agency-seal')
+    end
+
+    context 'when the SP has a logo' do
+      let(:service_provider) { create(:service_provider, logo: 'DOS.svg') }
+
+      it 'renders the 100px agency seal above the heading' do
+        seal_selector = '.auth__header--with-media .agency-seal.agency-seal--100 ' \
+                        '> img.agency-seal__image'
+        expect(rendered).to have_css(
+          "#{seal_selector}[alt=''][src='#{service_provider.logo_url}']",
+        )
+        expect(rendered).not_to have_css('.auth__media')
+      end
+    end
+  end
+
+  context 'with an SP logo in the default layout' do
+    let(:service_provider) { create(:service_provider, logo: 'DOS.svg') }
+
+    it 'does not render the NDS agency seal' do
+      render
+
+      expect(rendered).not_to have_css('.agency-seal')
     end
   end
 end

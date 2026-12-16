@@ -14,7 +14,10 @@ module Idv
     before_action :ignore_form_step_wait_requests
 
     def warning
-      @remaining_submit_attempts = rate_limiter.remaining_count
+      # The stepdown counter only counts failures at a stepdown-eligible service provider, which
+      # allows one retry before stepping down.
+      @stepdown_retry = idv_session.stepdown_attempts.to_i.positive?
+      @remaining_submit_attempts = @stepdown_retry ? 1 : rate_limiter.remaining_count
 
       if idv_session.previous_phone_step_params
         @phone = idv_session.previous_phone_step_params[:phone]

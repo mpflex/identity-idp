@@ -268,8 +268,16 @@ RSpec.feature 'saml api' do
         expect(xmldoc.attribute_value_for(:ssn)).to eq('111111111')
 
         sp_return_logs = SpReturnLog.where(user_id: user.id)
-        expect(sp_return_logs.count).to eq(1)
-        expect(sp_return_logs.first.ial).to eq(2)
+        sp_return_log = sp_return_logs.first
+        aggregate_failures do
+          expect(sp_return_logs.count).to eq(1)
+          expect(sp_return_log.profile_idv_level).to eq(user.active_profile.idv_level.to_i)
+          expect(sp_return_log.asserted_ial_acr)
+            .to eq(Saml::Idp::Constants::IAL2_AUTHN_CONTEXT_CLASSREF)
+          expect(sp_return_log.asserted_aal_acr)
+            .to eq(Saml::Idp::Constants::AAL2_AUTHN_CONTEXT_CLASSREF)
+          expect(sp_return_log.ial).to eq(2)
+        end
       end
 
       context 'when ForceAuthn = true in SAMLRequest' do
@@ -328,8 +336,16 @@ RSpec.feature 'saml api' do
           ).to eq 'urn:oasis:names:tc:SAML:2.0:status:Success'
 
           sp_return_logs = SpReturnLog.where(user_id: user.id)
-          expect(sp_return_logs.count).to eq(1)
-          expect(sp_return_logs.first.ial).to eq(2)
+          sp_return_log = sp_return_logs.first
+          aggregate_failures do
+            expect(sp_return_logs.count).to eq(1)
+            expect(sp_return_log.profile_idv_level).to eq(user.active_profile.idv_level.to_i)
+            expect(sp_return_log.asserted_ial_acr)
+              .to eq(Saml::Idp::Constants::IAL2_AUTHN_CONTEXT_CLASSREF)
+            expect(sp_return_log.asserted_aal_acr)
+              .to eq(Saml::Idp::Constants::AAL2_AUTHN_CONTEXT_CLASSREF)
+            expect(sp_return_log.ial).to eq(2)
+          end
         end
 
         scenario 'enforces reauthentication if already signed in from the same SP' do

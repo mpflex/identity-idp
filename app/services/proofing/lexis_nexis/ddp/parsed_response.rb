@@ -31,6 +31,18 @@ module Proofing
           response_body.dig('Status', 'TransactionReasonCode', 'Code')
         end
 
+        def request_id
+          response_body.dig('Status', 'RequestId')
+        end
+
+        def response_description
+          information = response_body.fetch('Information', []).find do |item|
+            item.is_a?(Hash) && item['Description'].present?
+          end
+
+          information['Description'] if information
+        end
+
         def response_body
           @response_body ||= parse_response
         rescue JSON::ParserError

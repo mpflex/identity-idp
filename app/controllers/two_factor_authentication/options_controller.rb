@@ -4,6 +4,8 @@ module TwoFactorAuthentication
   class OptionsController < ApplicationController
     include TwoFactorAuthenticatable
 
+    before_action :confirm_user_is_not_suspended
+
     FACTOR_TO_URL_METHOD = {
       'voice' => :otp_send_url,
       'sms' => :otp_send_url,

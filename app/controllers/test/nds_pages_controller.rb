@@ -17,7 +17,7 @@ module Test
       end
     end
 
-    ServiceProviderStub = Struct.new(:logo, :logo_url, :issuer, keyword_init: true)
+    ServiceProviderStub = Struct.new(:logo, :logo_url, :issuer, :agency, keyword_init: true)
 
     EmailAddressStub = Struct.new(:email, keyword_init: true)
 
@@ -29,6 +29,30 @@ module Test
     DEV_PHONE = '+12025551212'
     DEV_OPT_OUT_PHONE = '+12025559999'
     DEV_SP_ISSUER = 'urn:gov:gsa:openidconnect:test:nds-explorer'
+    DEV_SP_LOGO = 'DOS.svg'
+    DEV_SP_AGENCY = 'Department of State'
+
+    # The throwaway signed-in user the dashboard explorer pages render for (see
+    # build_dashboard_user). Four emails, one of them unconfirmed, as in the Figma
+    # Account tab. They display as these addresses but are stored with a per-request
+    # fingerprint (see build_dashboard_email), so a real confirmed john@example.com or a
+    # concurrent explorer request can't collide with them on the unique fingerprint index.
+    DASHBOARD_EMAIL = 'john@example.com'
+    DASHBOARD_UNCONFIRMED_EMAIL = 'john@example.org'
+    DASHBOARD_OTHER_EMAILS = %w[john.work@example.com john.home@example.com].freeze
+    DASHBOARD_PHONES = %w[+16029065822 +16023771922].freeze
+    DASHBOARD_DEVICE_USER_AGENTS = [
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 ' \
+        '(KHTML, like Gecko) Version/18.0 Safari/605.1.15',
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 ' \
+        '(KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 ' \
+        '(KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36',
+    ].freeze
+
+    # Logos for the dashboard user's connected agencies (CONNECTED_SP_ISSUERS order), so
+    # the Home tab rows show agency seals.
+    DASHBOARD_SP_LOGOS = %w[square-gsa.svg DOS.svg].freeze
 
     # Registry of legacy pages whose before_actions need seeded DB/session state
     # (beyond a signed-in dev session) before they render. Maps the live route
@@ -65,6 +89,7 @@ module Test
       { issuer: 'urn:gov:gsa:openidconnect:test:nds-explorer-sp-a', name: 'NDS Dev App A' },
       { issuer: 'urn:gov:gsa:openidconnect:test:nds-explorer-sp-b', name: 'NDS Dev App B' },
     ].freeze
+    INITIATING_IDV_SP_ISSUER = 'urn:gov:gsa:openidconnect:test:nds-explorer-idv-sp'
 
     # Maps a parameterized template to the record-kind key in record_specs. The
     # route segment is always ":id" (ambiguous), so the index tags each select
@@ -104,10 +129,18 @@ module Test
     # Copy introduced by NDS page PRs that have not merged yet. The keys are
     # consolidated here ahead of those PRs; these markers let the i18n unused-key
     # check pass until the consuming views land, then can be deleted.
+    # i18n-tasks-use t('nds.account_nav.account')
+    # i18n-tasks-use t('nds.account_nav.account_menu')
+    # i18n-tasks-use t('nds.account_nav.home')
+    # i18n-tasks-use t('nds.account_nav.security')
     # i18n-tasks-use t('nds.capture_complete.info')
     # i18n-tasks-use t('nds.completions.heading_idv')
     # i18n-tasks-use t('nds.completions.intro_html')
     # i18n-tasks-use t('nds.completions.nist_alt')
+    # i18n-tasks-use t('nds.dashboard_security.piv_cac_added_on')
+    # i18n-tasks-use t('nds.dashboard_security.webauthn_add')
+    # i18n-tasks-use t('nds.dashboard_security.webauthn_nickname')
+    # i18n-tasks-use t('nds.dashboard_security.webauthn_platform_nickname')
     # i18n-tasks-use t('nds.duplicate_profiles_detected.cant_access')
     # i18n-tasks-use t('nds.duplicate_profiles_detected.connected_agencies')
     # i18n-tasks-use t('nds.duplicate_profiles_detected.created_at_html')
@@ -135,6 +168,11 @@ module Test
     # i18n-tasks-use t('nds.errors.cancel_verification')
     # i18n-tasks-use t('nds.errors.return_home')
     # i18n-tasks-use t('nds.errors.start_over_warning')
+    # i18n-tasks-use t('nds.idv_errors.passport_attempts_html')
+    # i18n-tasks-use t('nds.idv_errors.passport_fail')
+    # i18n-tasks-use t('nds.idv_errors.passport_heading')
+    # i18n-tasks-use t('nds.idv_errors.passport_warning')
+    # i18n-tasks-use t('nds.idv_errors.try_again_in_html')
     # i18n-tasks-use t('nds.idv_phone.info')
     # i18n-tasks-use t('nds.link_sent.heading')
     # i18n-tasks-use t('nds.link_sent.instructions')
@@ -166,6 +204,8 @@ module Test
     # i18n-tasks-use t('nds.post_office.search.zipcode_label')
     # i18n-tasks-use t('nds.request_letter.heading')
     # i18n-tasks-use t('nds.request_letter.info')
+    # i18n-tasks-use t('nds.sign_in.piv_cac')
+    # i18n-tasks-use t('nds.sign_up.create_account_with_sp')
     # i18n-tasks-use t('nds.socure_errors.in_person_heading')
     # i18n-tasks-use t('nds.socure_errors.rate_limit_html')
     # i18n-tasks-use t('nds.ssn.info')
@@ -181,7 +221,8 @@ module Test
                   :in_multi_mfa_selection_flow?, :in_account_creation_flow?,
                   :resource, :resource_name, :session_path, :page_state_for,
                   :record_kind_for, :deletable_record_kind?,
-                  :identity_levels, :current_identity_level
+                  :identity_levels, :current_identity_level, :password_header
+    helper_method :mobile?
 
     def index
       @grouped_pages = NDSPageCatalog.grouped
@@ -194,8 +235,12 @@ module Test
       @page = NDSPageCatalog.find(params[:page])
       return render_not_found if @page.nil?
 
-      locals = send(:"setup_#{@page.key.tr('-', '_')}")
-      render template: @page.template, locals: locals || {}
+      if NDSPageCatalog::DASHBOARD_FLOWS.key?(@page.flow)
+        render_dashboard_page
+      else
+        locals = send(:"setup_#{@page.key.tr('-', '_')}")
+        render template: @page.template, locals: locals || {}
+      end
     end
 
     # Seeds a fully-registered, 2FA-authenticated dev session so the deep-linked
@@ -332,11 +377,16 @@ module Test
       true
     end
 
-    # Fills the layout's :pre_flash_content slot from @nds_pre_flash_content (a view lambda).
+    # Fills the layout's :pre_flash_content slot from @nds_pre_flash_content (a view lambda),
+    # and marks the dashboard pages' account navigation item (the real pages infer it from
+    # their controller).
     def view_context
       super.tap do |view|
         if @nds_pre_flash_content
           view.content_for(:pre_flash_content, @nds_pre_flash_content.call(view))
+        end
+        if @nds_account_nav_current
+          view.content_for(:nds_account_nav_current, @nds_account_nav_current)
         end
       end
     end
@@ -385,6 +435,10 @@ module Test
 
     def session_path(_resource_name = nil)
       new_user_session_path
+    end
+
+    def password_header
+      @password_header
     end
 
     private
@@ -692,6 +746,14 @@ module Test
       user.identities.where(service_provider: issuers).destroy_all
     end
 
+    def initiating_idv_service_provider
+      ServiceProvider.find_by(issuer: INITIATING_IDV_SP_ISSUER) ||
+        ServiceProvider.create!(
+          issuer: INITIATING_IDV_SP_ISSUER, friendly_name: 'Department of State',
+          post_idv_follow_up_url: root_url, agency: dev_agency
+        )
+    end
+
     def connected_service_provider(sp)
       ServiceProvider.find_by(issuer: sp[:issuer]) ||
         ServiceProvider.create!(
@@ -801,18 +863,27 @@ module Test
           cancel_link_url: root_url,
         )
       end
-      if params[:logo].present?
-        @current_sp = ServiceProviderStub.new(
-          logo: 'logo.svg',
-          logo_url: helpers.image_path('logo.svg'),
-          issuer: 'urn:gov:gsa:test',
-        )
-      end
+      stub_sp_logo_if_requested
       {}
+    end
+
+    # ?logo=1 puts a service provider with a logo and an agency in session: the
+    # data the NDS agency seal and header co-branding read. Uses a real seal
+    # from sp-logos so the circular crop renders as it will for partners.
+    def stub_sp_logo_if_requested
+      return if params[:logo].blank?
+
+      @current_sp = ServiceProviderStub.new(
+        logo: DEV_SP_LOGO,
+        logo_url: helpers.image_path("sp-logos/#{DEV_SP_LOGO}"),
+        issuer: DEV_SP_ISSUER,
+        agency: Agency.new(name: DEV_SP_AGENCY),
+      )
     end
 
     def setup_piv_cac
       @presenter = PivCacAuthenticationLoginPresenter.new(nil, url_options)
+      stub_sp_session_if_requested
       {}
     end
 
@@ -864,6 +935,36 @@ module Test
           )
         end
       end
+      {}
+    end
+
+    def setup_capture_password
+      @nds_current_user = User.new
+      @password_header = if params[:personal_key].present?
+                           t('headings.passwords.confirm_for_personal_key')
+                         else
+                           t('headings.passwords.confirm')
+                         end
+      flash.now[:error] = t('errors.confirm_password_incorrect') if params[:error].present?
+      {}
+    end
+
+    def setup_piv_cac_setup_from_sign_in
+      {}
+    end
+
+    def setup_event_disavowal
+      disavowed_event = Struct.new(:user).new(User.new)
+      @password_reset_from_disavowal_form =
+        EventDisavowal::PasswordResetFromDisavowalForm.new(disavowed_event)
+      if params[:error].present?
+        @password_reset_from_disavowal_form.errors.add(
+          :password,
+          t('errors.attributes.password.too_short.other', count: 12),
+        )
+      end
+      @disavowal_token = 'nds-explorer-disavowal-token'
+      @forbidden_passwords = []
       {}
     end
 
@@ -919,13 +1020,14 @@ module Test
       if params[:error] == 'email'
         @register_user_email_form.errors.add(:email, t('valid_email.validations.email.invalid'))
       end
-      if params[:sp_alert].present?
+      if params[:sp].present? || params[:sp_alert].present?
         @decorated_sp_session = SpSessionStub.new(
           sp_name: 'Example Service Provider',
-          sp_alert_text: 'Example service provider alert.',
+          sp_alert_text: params[:sp_alert].present? ? 'Example service provider alert.' : nil,
           cancel_link_url: root_url,
         )
       end
+      stub_sp_logo_if_requested
       {}
     end
 
@@ -1003,6 +1105,15 @@ module Test
       {}
     end
 
+    def setup_piv_cac_setup_error
+      @presenter = PivCacErrorPresenter.new(
+        error: params[:error],
+        view: view_context,
+        try_again_url: setup_piv_cac_url,
+      )
+      {}
+    end
+
     def setup_phone_setup
       user = build_mfa_user(configured: params[:second].present?)
       @nds_current_user = user
@@ -1046,6 +1157,102 @@ module Test
       {}
     end
 
+    def setup_mfa_options
+      user = User.new
+      @nds_current_user = user
+      user.phone_configurations.build(
+        phone: '+12025558372',
+        confirmed_at: Time.zone.now,
+        delivery_preference: :sms,
+      )
+      phone_only = params[:phone_only].present?
+      unless phone_only
+        user.webauthn_configurations.build(
+          name: 'Passkey', platform_authenticator: true, credential_id: 'platform',
+          credential_public_key: 'platform'
+        )
+        user.webauthn_configurations.build(
+          name: 'Security key', platform_authenticator: false, credential_id: 'roaming',
+          credential_public_key: 'roaming'
+        )
+        user.auth_app_configurations.build(otp_secret_key: ROTP::Base32.random, name: 'Auth app')
+        user.piv_cac_configurations.build(name: 'PIV/CAC', x509_dn_uuid: 'dev-piv-cac')
+        user.encrypted_recovery_code_digest = 'dev-personal-key'
+      end
+      if params[:reset_pending].present?
+        user.build_account_reset_request(
+          requested_at: 1.day.ago, granted_at: Time.zone.now, granted_token: 'dev-token',
+        )
+      end
+      phishing_resistant_required = params[:phishing].present?
+      piv_cac_required = params[:piv_cac].present?
+      add_piv_cac_after_2fa = params[:add_piv_cac].present?
+      user_session[:add_piv_cac_after_2fa] = true if add_piv_cac_after_2fa
+      @presenter = TwoFactorLoginOptionsPresenter.new(
+        user:,
+        view: view_context,
+        reauthentication_context: params[:reauthn].present?,
+        service_provider: nil,
+        phishing_resistant_required:,
+        piv_cac_required:,
+        add_piv_cac_after_2fa:,
+      )
+      if !phone_only && @presenter.restricted_options_warning_text.blank?
+        @presenter.options << TwoFactorAuthentication::SignInBackupCodeSelectionPresenter.new(
+          user:, configuration: nil,
+        )
+      end
+      @two_factor_options_form = TwoFactorLoginOptionsForm.new(user)
+      {}
+    end
+
+    def setup_piv_cac_verification
+      user = User.new
+      user.piv_cac_configurations.build(name: 'PIV/CAC', x509_dn_uuid: SecureRandom.uuid)
+      @nds_current_user = user
+      @presenter = TwoFactorAuthCode::PivCacAuthenticationPresenter.new(
+        data: {
+          two_factor_authentication_method: 'piv_cac',
+          reauthn: params[:reauthn].present?,
+          user_opted_remember_device_cookie: nil,
+        },
+        view: view_context,
+        service_provider: nil,
+        remember_device_default: false,
+      )
+      {}
+    end
+
+    def setup_piv_cac_verification_error
+      @nds_current_user = User.new
+      @presenter = PivCacErrorPresenter.new(
+        error: params[:error],
+        view: view_context,
+        try_again_url: login_two_factor_piv_cac_url,
+      )
+      {}
+    end
+
+    def setup_personal_key_verification
+      user = build_mfa_user(configured: params[:personal_key_only].blank?)
+      @nds_current_user = user
+      @presenter = TwoFactorAuthCode::PersonalKeyPresenter.new
+      @personal_key_form = PersonalKeyForm.new(user)
+      @show_deprecation_warning = params[:deprecation].present?
+      flash.now[:error] = t('two_factor_authentication.invalid_personal_key') if
+        params[:error].present?
+      {}
+    end
+
+    def setup_mfa_locked
+      type = params[:type].presence_in(
+        %w[otp_requests generic_login_attempts backup_code_login_attempts
+           personal_key_login_attempts piv_cac_login_attempts],
+      ) || 'otp_login_attempts'
+      user = User.new(second_factor_locked_at: Time.zone.now)
+      { presenter: TwoFactorAuthCode::MaxAttemptsReachedPresenter.new(type, user) }
+    end
+
     def setup_totp_verification
       user = User.new
       user.auth_app_configurations.build(otp_secret_key: ROTP::Base32.random, name: 'Auth app')
@@ -1063,6 +1270,43 @@ module Test
       @code = '123456' if params[:code].present?
       flash.now[:error] = t('two_factor_authentication.invalid_otp') if
         params[:error].present?
+      {}
+    end
+
+    def setup_webauthn_verification
+      platform = params[:platform].present?
+      user = User.new
+      configuration = user.webauthn_configurations.build(
+        name: platform ? 'Passkey' : 'Security key',
+        credential_id: 'dev-credential',
+        credential_public_key: 'dev-key',
+        platform_authenticator: platform,
+        transports: platform ? %w[internal hybrid] : %w[usb],
+      )
+      @nds_current_user = user
+      @presenter = TwoFactorAuthCode::WebauthnAuthenticationPresenter.new(
+        data: {
+          credentials: [{ id: configuration.credential_id, transports: configuration.transports }],
+          reauthn: params[:reauthn].present?,
+          user_opted_remember_device_cookie: nil,
+        },
+        view: view_context,
+        service_provider: nil,
+        remember_device_default: false,
+        platform_authenticator: platform,
+      )
+      if params[:error].present?
+        link = view_context.link_to(
+          t('two_factor_authentication.webauthn_error.additional_methods_link'),
+          login_two_factor_options_path,
+        )
+        flash.now[:error] =
+          if platform
+            t('two_factor_authentication.webauthn_error.try_again', link:)
+          else
+            t('two_factor_authentication.webauthn_error.connect_html', link_html: link)
+          end
+      end
       {}
     end
 
@@ -1093,6 +1337,26 @@ module Test
       {}
     end
 
+    def setup_sms_opt_in
+      setup_sms_opt_in_page
+      if params[:error].present?
+        flash.now[:error] = t('two_factor_authentication.opt_in.error_retry')
+      end
+      {}
+    end
+
+    def setup_sms_opt_in_error
+      setup_sms_opt_in_page
+      {}
+    end
+
+    def setup_sms_opt_in_page
+      @phone_configuration = PhoneConfiguration.new(phone: DEV_OPT_OUT_PHONE)
+      @phone_number_opt_out = PhoneNumberOptOut.new(uuid: 'nds-explorer-opt-out')
+      @presenter = TwoFactorAuthCode::SmsOptInPresenter.new
+      @cancel_url = sign_out_path
+    end
+
     def setup_totp_setup
       user = build_mfa_user(configured: params[:second].present?)
       @nds_current_user = user
@@ -1107,6 +1371,39 @@ module Test
         user_opted_remember_device_cookie: nil,
         remember_device_default: false,
       )
+      {}
+    end
+
+    def setup_webauthn_setup
+      user = build_mfa_user(configured: params[:second].present?)
+      @nds_current_user = user
+      email = EmailAddressStub.new(email: DEV_USER_EMAIL)
+      user.define_singleton_method(:last_sign_in_email_address) { email }
+      @in_account_creation_flow = params[:account_creation].present?
+      @in_multi_mfa_selection_flow = params[:additional].present?
+      @platform_authenticator = params[:key].blank?
+      @passkey_upsell = @platform_authenticator && params[:upsell].present?
+      @need_to_set_up_additional_mfa = @platform_authenticator && params[:additional].present?
+      @exclude_credentials = []
+      @account_creation_threatmetrix = ThreatMetrixHelper::NO_THREAT_METRIX_VARIABLES.dup
+      user_session[:webauthn_challenge] = SecureRandom.random_bytes(32).bytes
+      @presenter = WebauthnSetupPresenter.new(
+        current_user: user,
+        user_fully_authenticated: true,
+        user_opted_remember_device_cookie: nil,
+        remember_device_default: false,
+        platform_authenticator: @platform_authenticator,
+        passkey_upsell: @passkey_upsell,
+        url_options:,
+      )
+      if params[:error].present?
+        result = WebauthnVisitForm.new(
+          user:,
+          url_options:,
+          in_mfa_selection_flow: @in_multi_mfa_selection_flow,
+        ).submit(platform: @platform_authenticator, error: params[:error])
+        flash.now[:error] = result.errors.values.first.first
+      end
       {}
     end
 
@@ -1157,21 +1454,14 @@ module Test
       {}
     end
 
+    def setup_webauthn_setup_mismatch
+      configuration = WebauthnConfiguration.new(platform_authenticator: params[:key].blank?)
+      @presenter = WebauthnSetupMismatchPresenter.new(configuration:)
+      {}
+    end
+
     def setup_idv_welcome
-      if params[:sp].present?
-        @decorated_sp_session = SpSessionStub.new(
-          sp_name: 'Example Service Provider',
-          sp_alert_text: nil,
-          cancel_link_url: root_url,
-        )
-      end
-      if params[:logo].present?
-        @current_sp = ServiceProviderStub.new(
-          logo: 'logo.svg',
-          logo_url: helpers.image_path('logo.svg'),
-          issuer: DEV_SP_ISSUER,
-        )
-      end
+      stub_sp_session_if_requested
       @presenter = Idv::WelcomePresenter.new(
         decorated_sp_session:,
         show_sp_reproof_banner: params[:reproof].present?,
@@ -1277,6 +1567,44 @@ module Test
       {}
     end
 
+    def setup_oidc_logout_confirm
+      @params = {
+        client_id: DEV_SP_ISSUER,
+        post_logout_redirect_uri: 'https://example.com/logout',
+        state: SecureRandom.hex,
+      }
+      @service_provider_name = 'Example Service Provider' if params[:sp].present?
+      {}
+    end
+
+    def setup_oidc_logout_error
+      @logout_form = OpenidConnectLogoutForm.new(params: {}, current_user: nil)
+      @logout_form.valid?
+      {}
+    end
+
+    def setup_saml_auth_error
+      @saml_request_validator = SamlRequestValidator.new(blank_cert: params[:multiple].present?)
+      @saml_request_validator.call(
+        service_provider: nil,
+        authn_context: [],
+        nameid_format: Saml::Idp::Constants::NAME_ID_FORMAT_PERSISTENT,
+      )
+      {}
+    end
+
+    def setup_saml_logout_error
+      @saml_request_validator = SamlRequestValidator.new(
+        saml_errors: [:issuer_missing_or_invalid, :no_auth_or_logout_request],
+      )
+      @saml_request_validator.call(
+        service_provider: nil,
+        authn_context: [],
+        nameid_format: Saml::Idp::Constants::NAME_ID_FORMAT_PERSISTENT,
+      )
+      {}
+    end
+
     def setup_proofing_agent_expired
       {}
     end
@@ -1291,8 +1619,14 @@ module Test
     end
 
     def setup_session_error_warning
+      stub_sp_session_if_requested
+      stub_passport_enrollment_if_requested
       @remaining_submit_attempts = params[:attempts].present? ? params[:attempts].to_i : 3
-      @try_again_path = idv_verify_info_path
+      @try_again_path = if params[:passport].present?
+                          idv_in_person_verify_info_path
+                        else
+                          idv_verify_info_path
+                        end
       {}
     end
 
@@ -1303,6 +1637,7 @@ module Test
     end
 
     def stub_sp_session_if_requested
+      stub_sp_logo_if_requested
       return if params[:sp].blank?
 
       @decorated_sp_session = SpSessionStub.new(
@@ -1310,6 +1645,19 @@ module Test
         sp_alert_text: nil,
         cancel_link_url: root_url,
       )
+    end
+
+    # ?passport=1: the user's establishing in-person enrollment is for a
+    # passport book, the existing state the IdV session error pages read to show
+    # their passport copy.
+    def stub_passport_enrollment_if_requested
+      return if params[:passport].blank?
+
+      user = User.new
+      user.build_establishing_in_person_enrollment(document_type: :passport_book)
+      @nds_current_user = user
+      # The session error views read the flag Idv::SessionErrorsController#set_passport sets.
+      @passport = true
     end
 
     def setup_vendor_outage
@@ -1335,6 +1683,7 @@ module Test
 
     def setup_session_error_failure
       stub_sp_session_if_requested
+      stub_passport_enrollment_if_requested
       @expires_at = 6.hours.from_now
       @sp_name = decorated_sp_session.sp_name
       {}
@@ -1414,6 +1763,15 @@ module Test
       { step_indicator_steps: Idv::StepIndicatorConcern::STEP_INDICATOR_STEPS }
     end
 
+    def setup_phone_error_jobfail
+      @gpo_letter_available = params[:gpo].present?
+      { step_indicator_steps: Idv::StepIndicatorConcern::STEP_INDICATOR_STEPS }
+    end
+
+    def setup_phone_error_timeout
+      setup_phone_error_jobfail
+    end
+
     def setup_hybrid_handoff
       @upload_enabled = params[:upload].present?
       @post_office_enabled = params[:ipp].present?
@@ -1427,6 +1785,17 @@ module Test
         previous_params: { phone: '2025551212' }, user: User.new, delivery_methods: [:sms],
       )
       { idv_phone_form: form }
+    end
+
+    def setup_how_to_verify
+      @post_office_enabled = params[:ipp].present?
+      @idv_how_to_verify_form = Idv::HowToVerifyForm.new
+      @presenter = Idv::HowToVerifyPresenter.new(
+        selfie_check_required: false,
+        mdl_enabled: false,
+        clear1_enabled: params[:clear1].present?,
+      )
+      params[:error].present? ? { error: t('doc_auth.errors.how_to_verify_form') } : {}
     end
 
     # The document-capture React app opened straight into its in-person steps
@@ -1505,6 +1874,10 @@ module Test
       {}
     end
 
+    def setup_idv_wait
+      params[:phone].present? ? { progress_substep: 8 } : {}
+    end
+
     def setup_idv_ssn
       @ssn_presenter = Idv::SsnPresenter.new(
         sp_name: params[:sp].present? ? 'Example Service Provider' : nil,
@@ -1551,6 +1924,10 @@ module Test
         flash.now[:success] =
           t('idv.messages.enter_password.phone_verified')
       end
+      {}
+    end
+
+    def setup_idv_forgot_password
       {}
     end
 
@@ -1655,12 +2032,414 @@ module Test
       {}
     end
 
+    def setup_reactivate_account
+      {}
+    end
+
+    def setup_verify_personal_key
+      @nds_current_user = build_mfa_user(configured: true)
+      flash.now[:info] = t('notices.account_reactivation') if params[:notice].present?
+      if params[:error].present?
+        flash.now[:error] = t('errors.messages.personal_key_incorrect')
+      end
+      {}
+    end
+
+    def setup_verify_personal_key_rate_limited
+      @expires_at = 10.minutes.from_now
+      {}
+    end
+
+    def setup_verify_password
+      @nds_current_user = User.new
+      flash.now[:error] = t('errors.messages.password_incorrect') if params[:error].present?
+      {}
+    end
+
+    def setup_manage_personal_key
+      @code = '0193-0039-4739-9920'
+      @personal_key_generated_at = Time.zone.today
+      if params[:regenerated].present?
+        flash.now[:info] = t('account.personal_key.old_key_will_not_work')
+      elsif params[:needs_new].present?
+        flash.now[:info] = t('account.personal_key.needs_new')
+      end
+      {}
+    end
+
     def setup_sts_consent
       user = User.new
       @nds_current_user = user
       @sts_consent_form = StsConsentForm.new(
-        user:, target_app: 'urn:gov:gsa:test:nds-explorer-sts', actor_app: DEV_SP_ISSUER,
+        user:, target_issuer: 'urn:gov:gsa:test:nds-explorer-sts', actor_issuer: DEV_SP_ISSUER,
       )
+      @translation_key = 'state_passport'
+      {}
+    end
+
+    # Signed-in dashboard pages read the user's records through DB scopes (MfaContext,
+    # recent events and devices, connected apps, STS consents), so their setups persist a
+    # throwaway user. Rendering inside a rolled-back transaction keeps the dev DB clean.
+    def render_dashboard_page
+      # These setups write to the database, so they get the same dev/test guard as the
+      # other explorer actions that write.
+      return render_not_found unless Rails.env.local?
+
+      # Templates render partials relative to their real controller (accounts/show renders
+      # 'emails'), so resolve those from the template's directory first.
+      lookup_context.prefixes = [File.dirname(@page.template), *lookup_context.prefixes]
+      @nds_account_nav_current = NDSPageCatalog::DASHBOARD_FLOWS[@page.flow]
+      ActiveRecord::Base.transaction(requires_new: true) do
+        locals = send(:"setup_#{@page.key.tr('-', '_')}")
+        render template: @page.template, locals: locals || {}, **dashboard_layout_option
+        raise ActiveRecord::Rollback
+      end
+    end
+
+    # Pages the real app renders in the signed-in account shell use the NDS shell layout
+    # once it exists. Until it lands they render in the default NDS layout.
+    def dashboard_layout_option
+      layout = @page.layout
+      return {} if layout.blank? || !lookup_context.exists?(layout, ['layouts'])
+
+      { layout: }
+    end
+
+    # Persists a realistic signed-in user for the dashboard pages: four emails (one
+    # unconfirmed), two phones, one of every other MFA method, backup codes, devices with
+    # activity, and two connected agencies. `minimal: true` keeps one email, one phone,
+    # and one device. Only call this from a dashboard setup (see render_dashboard_page).
+    def build_dashboard_user(minimal: params[:minimal].present?)
+      now = Time.zone.now
+      user = User.new(password: DEV_USER_PASSWORD, confirmed_at: now, accepted_terms_at: now)
+      user.email = DASHBOARD_EMAIL
+      build_dashboard_email(
+        user, DASHBOARD_EMAIL, confirmed_at: now, confirmation_sent_at: now, last_sign_in_at: now
+      )
+      user.save!
+      user.create_registration_log(registered_at: now)
+      DASHBOARD_PHONES.first(minimal ? 1 : 2).each_with_index do |phone, index|
+        user.phone_configurations.create!(
+          phone:, confirmed_at: now, delivery_preference: :sms, mfa_enabled: true,
+          made_default_at: (now if index.zero?)
+        )
+      end
+      seed_dashboard_history(user, devices: minimal ? 1 : 3)
+      return user if minimal
+
+      build_dashboard_email(user, DASHBOARD_UNCONFIRMED_EMAIL, confirmation_sent_at: now).save!
+      DASHBOARD_OTHER_EMAILS.each do |email|
+        build_dashboard_email(user, email, confirmed_at: now, confirmation_sent_at: now).save!
+      end
+      user.auth_app_configurations.create!(
+        name: 'Apple Passwords', otp_secret_key: ROTP::Base32.random_base32,
+      )
+      user.auth_app_configurations.create!(
+        name: '1Password', otp_secret_key: ROTP::Base32.random_base32,
+      )
+      user.webauthn_configurations.create!(
+        name: 'Safari on macOS', credential_id: SecureRandom.hex(16),
+        credential_public_key: SecureRandom.hex(16), platform_authenticator: true,
+        transports: %w[internal hybrid]
+      )
+      user.webauthn_configurations.create!(
+        name: 'YubiKey', credential_id: SecureRandom.hex(16),
+        credential_public_key: SecureRandom.hex(16), transports: ['usb']
+      )
+      user.piv_cac_configurations.create!(name: 'Work PIV card', x509_dn_uuid: SecureRandom.uuid)
+      BackupCodeGenerator.new(user).delete_and_regenerate
+      seed_dashboard_connected_agencies(user)
+      user
+    end
+
+    # Builds an email address that displays as `email` but has a unique,
+    # explorer-namespaced fingerprint, so it never matches a real account's address.
+    def build_dashboard_email(user, email, **attributes)
+      user.email_addresses.build(email:, **attributes).tap do |email_address|
+        email_address.email_fingerprint = "nds-explorer-#{SecureRandom.hex(16)}"
+      end
+    end
+
+    def seed_dashboard_history(user, devices:)
+      DASHBOARD_DEVICE_USER_AGENTS.first(devices).each_with_index do |user_agent, index|
+        used_at = (index * 3).days.ago
+        device = user.devices.create!(
+          cookie_uuid: SecureRandom.hex(32), user_agent:, last_used_at: used_at,
+          last_ip: '97.73.13.33'
+        )
+        %i[sign_in_before_2fa sign_in_after_2fa].each_with_index do |event_type, offset|
+          user.events.create!(
+            event_type:, device:, ip: '97.73.13.33', created_at: used_at + offset.minutes,
+          )
+        end
+      end
+      user.events.create!(event_type: :account_created, device: user.devices.last)
+    end
+
+    def seed_dashboard_connected_agencies(user)
+      email = user.email_addresses.first
+      CONNECTED_SP_ISSUERS.zip(DASHBOARD_SP_LOGOS).each do |sp, logo|
+        service_provider = connected_service_provider(sp)
+        service_provider.update!(logo:)
+        user.identities.create!(
+          service_provider: service_provider.issuer, uuid: SecureRandom.uuid,
+          last_authenticated_at: Time.zone.now, last_consented_at: Time.zone.now,
+          email_address: email, verified_attributes: %w[email]
+        )
+      end
+    end
+
+    # Puts the dashboard user into one of the identity states the Account tab shows.
+    def apply_dashboard_identity(user)
+      case params[:identity]
+      when 'verified', 'password_reset'
+        # connect=1: verified for an agency the user hasn't signed in to since, so the Account
+        # tab prompts them to connect.
+        profile = build_verified_profile(
+          user,
+          idv_level: :legacy_unsupervised,
+          initiating_service_provider: (initiating_idv_service_provider if params[:connect]),
+        )
+        PersonalKeyGenerator.new(user).generate!
+        profile.deactivate(:password_reset) if params[:identity] == 'password_reset'
+      when 'facial_match'
+        build_verified_profile(user, idv_level: :unsupervised_with_selfie)
+        PersonalKeyGenerator.new(user).generate!
+      when 'gpo_pending' then build_gpo_pending(user)
+      when 'in_person_pending' then build_in_person_pending(user)
+      end
+      user.reload
+    end
+
+    def dashboard_presenter(user, decrypted_pii: nil)
+      AccountShowPresenter.new(
+        decrypted_pii:,
+        sp_session_request_url: (root_url if params[:sp].present?),
+        authn_context: Component::Parser::Result.no_sp_result,
+        sp_name: ('Veterans Affairs' if params[:sp].present?),
+        user:,
+        locked_for_session: false,
+      )
+    end
+
+    def setup_dashboard_connected_services
+      user = build_dashboard_user
+      create_dashboard_delegation(user) if params[:delegation].present?
+      # The minimal user has no connected apps, so there is no row to flash.
+      if params[:flash] == 'email_updated' && (identity = user.connected_apps.first)
+        flash.now[:email_updated_identity_id] = identity.id
+      end
+      @nds_current_user = user
+      @presenter = dashboard_presenter(user)
+      {}
+    end
+
+    # The select-email and disconnect pages need a connected app, so they ignore `minimal`.
+    def setup_dashboard_select_email
+      user = build_dashboard_user(minimal: false)
+      @nds_current_user = user
+      @identity = user.connected_apps.first
+      @select_email_form = SelectEmailForm.new(user:, identity: @identity)
+      @can_add_email = params[:max].blank?
+      @email_id = @identity.email_address_id
+      {}
+    end
+
+    def setup_dashboard_revoke_service_provider
+      user = build_dashboard_user(minimal: false)
+      @nds_current_user = user
+      @service_provider = user.connected_apps.first.service_provider_record
+      {}
+    end
+
+    def setup_dashboard_revoke_sts_consent
+      user = build_dashboard_user
+      @nds_current_user = user
+      @consent = create_dashboard_delegation(user)
+      {}
+    end
+
+    # An America.gov (STS token exchange) consent, listed on the Home tab.
+    def create_dashboard_delegation(user)
+      user.sts_consents.create!(
+        target_issuer: 'urn:gov:gsa:openidconnect:test:mytravelgov',
+        actor_issuer: 'urn:gov:gsa:openidconnect:test:america-gov',
+      )
+    end
+
+    def setup_dashboard_account
+      user = apply_dashboard_identity(build_dashboard_user)
+      @nds_current_user = user
+      decrypted_pii = if user.active_profile.present?
+                        Pii::Attributes.new_from_hash(
+                          Idp::Constants::MOCK_IDV_APPLICANT_WITH_PHONE,
+                        )
+                      end
+      @presenter = dashboard_account_presenter(user, decrypted_pii:)
+      if params[:flash] == 'email_confirmed'
+        flash.now[:success] = t(
+          'account.emails.confirmed_html',
+          url: account_connected_services_url,
+        )
+      end
+      {}
+    end
+
+    # The Account tab's identity verification panel also depends on what the agency in session
+    # requires (identity verification, facial match) and on whether the verified information is
+    # hidden until the user authenticates again.
+    def dashboard_account_presenter(user, decrypted_pii:)
+      facial_match = params[:facial_match_required].present?
+      AccountShowPresenter.new(
+        decrypted_pii:,
+        sp_session_request_url: (root_url if params[:sp].present?),
+        authn_context: Component::Parser::Result.no_sp_result.with(
+          identity_proofing?: params[:idv_required].present? || facial_match,
+          facial_match?: facial_match,
+        ),
+        sp_name: ('Veterans Affairs' if params[:sp].present? || facial_match),
+        user:,
+        locked_for_session: params[:locked].present?,
+      )
+    end
+
+    def setup_dashboard_add_email
+      @nds_current_user = build_dashboard_user
+      @add_user_email_form = AddUserEmailForm.new
+      if params[:error].present?
+        @add_user_email_form.errors.add(:email, t('valid_email.validations.email.invalid'))
+      end
+      @pending_completions_consent = params[:pending_consent].present?
+      {}
+    end
+
+    def setup_dashboard_verify_email
+      @nds_current_user = build_dashboard_user
+      @email = 'john.new@example.com'
+      @in_select_email_flow = (true if params[:select_email].present?)
+      @pending_completions_consent = false
+      {}
+    end
+
+    def setup_dashboard_delete_email
+      user = build_dashboard_user
+      @nds_current_user = user
+      email_address = user.email_addresses.find do |address|
+        address.email == DASHBOARD_OTHER_EMAILS.first
+      end
+      # The template builds its delete URL from the route's :id param.
+      params[:id] = email_address.id
+      @presenter = ConfirmDeleteEmailPresenter.new(user, email_address)
+      {}
+    end
+
+    def setup_dashboard_edit_password
+      user = build_dashboard_user
+      @nds_current_user = user
+      required = params[:required].present?
+      @update_password_presenter = UpdatePasswordPresenter.new(
+        user:, required_password_change: required,
+      )
+      @update_user_password_form = UpdateUserPasswordForm.new(user:)
+      if params[:error].present?
+        @update_user_password_form.errors.add(
+          :password, t('errors.messages.too_short.other', count: Devise.password_length.first)
+        )
+      end
+      {}
+    end
+
+    def setup_dashboard_manage_phone
+      # The minimal user's single phone is its only MFA method, so it cannot be removed.
+      user = build_dashboard_user(minimal: params[:only].present?)
+      @nds_current_user = user
+      phones = user.phone_configurations.order(:id)
+      @phone_configuration = params[:other].present? ? phones.last : phones.first
+      @edit_phone_form = EditPhoneForm.new(user, @phone_configuration)
+      {}
+    end
+
+    def setup_dashboard_reset_personal_key
+      @nds_current_user = build_dashboard_user
+      {}
+    end
+
+    def setup_dashboard_security
+      user = apply_dashboard_identity(build_dashboard_user)
+      @nds_current_user = user
+      @presenter = dashboard_presenter(user)
+      if params[:flash] == 'backup_codes_deleted'
+        flash.now[:success] = t('notices.backup_codes_deleted')
+      end
+      {}
+    end
+
+    def setup_dashboard_manage_webauthn
+      user = build_dashboard_user
+      @nds_current_user = user
+      platform = params[:roaming].blank?
+      configuration = user.webauthn_configurations.find do |webauthn|
+        webauthn.platform_authenticator? == platform
+      end
+      @form = TwoFactorAuthentication::WebauthnUpdateForm.new(
+        user:, configuration_id: configuration.id,
+      )
+      @presenter = TwoFactorAuthentication::WebauthnEditPresenter.new(configuration:)
+      flash_manage_authenticator_error
+      {}
+    end
+
+    def setup_dashboard_manage_auth_app
+      user = build_dashboard_user
+      @nds_current_user = user
+      @form = TwoFactorAuthentication::AuthAppUpdateForm.new(
+        user:, configuration_id: user.auth_app_configurations.first.id,
+      )
+      flash_manage_authenticator_error
+      {}
+    end
+
+    def setup_dashboard_manage_piv_cac
+      user = build_dashboard_user
+      @nds_current_user = user
+      @form = TwoFactorAuthentication::PivCacUpdateForm.new(
+        user:, configuration_id: user.piv_cac_configurations.first.id,
+      )
+      @presenter = TwoFactorAuthentication::PivCacEditPresenter.new
+      flash_manage_authenticator_error
+      {}
+    end
+
+    # A failed rename renders the edit page again with a flash error and the name error on
+    # the form.
+    def flash_manage_authenticator_error
+      return if params[:error].blank?
+
+      message = t('errors.manage_authenticator.unique_name_error')
+      @form.errors.add(:name, :duplicate, message:)
+      flash.now[:error] = message
+    end
+
+    def setup_dashboard_history
+      user = build_dashboard_user
+      @nds_current_user = user
+      @presenter = dashboard_presenter(user)
+      {}
+    end
+
+    def setup_dashboard_device_events
+      user = build_dashboard_user
+      @nds_current_user = user
+      @presenter = dashboard_presenter(user)
+      device = user.devices.order(last_used_at: :desc).first
+      @device = device.decorate
+      @events = Event.where(user_id: user.id, device_id: device.id).order(created_at: :desc)
+        .map(&:decorate)
+      {}
+    end
+
+    def setup_dashboard_forget_all_browsers
+      @nds_current_user = build_dashboard_user
       {}
     end
 
@@ -1717,7 +2496,18 @@ module Test
       user.define_singleton_method(:active_profile) { profile }
       @nds_current_user = user
       @multiple_factors_enabled = params[:single].blank?
-      @current_sp = ServiceProvider.new(issuer: DEV_SP_ISSUER, friendly_name: 'Veterans Affairs')
+      @current_sp = ServiceProvider.new(
+        issuer: DEV_SP_ISSUER,
+        friendly_name: 'Veterans Affairs',
+        logo: params[:logo].present? ? DEV_SP_LOGO : nil,
+      )
+      if params[:logo].present?
+        @decorated_sp_session = SpSessionStub.new(
+          sp_name: 'Veterans Affairs',
+          sp_alert_text: nil,
+          cancel_link_url: root_url,
+        )
+      end
       idv = params[:auth].blank?
       pii = idv ? Pii::Attributes.new_from_hash(Idp::Constants::MOCK_IDV_APPLICANT_WITH_SSN) : {}
       requested = idv ? %i[email full_name address birthdate social_security_number
@@ -1730,7 +2520,141 @@ module Test
         idv_requested: idv,
         completion_context: :new_sp,
         selected_email_id: nil,
+        request_has_stepped_down: false,
       )
+      {}
+    end
+
+    def setup_completions_cancellation
+      @nds_current_user = build_mfa_user(configured: true)
+      @decorated_sp_session = SpSessionStub.new(
+        sp_name: 'Veterans Affairs',
+        sp_alert_text: nil,
+        cancel_link_url: root_url,
+      )
+      {}
+    end
+
+    def setup_idv_activated
+      {}
+    end
+
+    def setup_idv_cancel
+      @hybrid_session = params[:hybrid].present?
+      @presenter = Idv::CancellationsPresenter.new(
+        sp_name: params[:sp].present? ? 'Example Service Provider' : nil,
+        url_options:,
+      )
+      {}
+    end
+
+    def setup_idv_cancel_confirmation
+      {}
+    end
+
+    def setup_idv_in_person_state_id
+      @presenter = Idv::InPerson::UspsFormPresenter.new
+      military = params[:military].present?
+      saved = params[:update].present? || military
+      pii = saved ? Idp::Constants::MOCK_IPP_APPLICANT.dup : {}
+      if saved
+        pii[:state_id_jurisdiction] = 'VA'
+        pii[:asserted_id_type] = Idp::Constants::DocumentTypes::DRIVERS_LICENSE
+      end
+      flash.now[:error] = t('idv.failure.verify.heading') if params[:error].present?
+      {
+        form: Idv::StateIdForm.new(pii),
+        pii:,
+        parsed_dob: pii[:dob]&.to_date,
+        parsed_expiration: military ? nil : pii[:state_id_expiration]&.to_date,
+        expiration_option: (Idv::StateIdForm::EXPIRATION_MILITARY if military),
+        expiration_edge_cases_enabled: params[:expiration].present? || military,
+        updating_state_id: saved,
+      }
+    end
+
+    def setup_idv_in_person_passport
+      pii = if params[:prefilled].present?
+              {
+                passport_surname: 'MCFAKERSON',
+                passport_first_name: 'FAKEY',
+                passport_dob: '1938-10-06',
+                passport_number: '123456789',
+                passport_expiration: (Time.zone.today + 1.year).to_s,
+              }
+            else
+              {}
+            end
+      {
+        form: Idv::InPerson::PassportForm.new,
+        pii:,
+        parsed_dob: pii[:passport_dob]&.to_date,
+        parsed_expiration: pii[:passport_expiration]&.to_date,
+      }
+    end
+
+    def setup_idv_in_person_address
+      @presenter = Idv::InPerson::UspsFormPresenter.new
+      pii = if params[:update].present?
+              Idp::Constants::MOCK_IDV_APPLICANT.slice(:address1, :city, :state, :zipcode)
+            else
+              {}
+            end
+      {
+        form: Idv::InPerson::AddressForm.new,
+        pii:,
+        updating_address: params[:update].present?,
+      }
+    end
+
+    def setup_idv_in_person_verify_info
+      passport = params[:passport].present?
+      @pii = Idp::Constants::MOCK_IDV_APPLICANT_STATE_ID_ADDRESS.merge(
+        state_id_jurisdiction: 'VA',
+        state_id_number: '1111111111111',
+        state_id_expiration: '2099-12-31',
+        passport_surname: 'MCFAKERSON',
+        passport_first_name: 'FAKEY',
+        passport_dob: '1938-10-06',
+      )
+      @ssn = @pii[:ssn]
+      @presenter = Idv::InPerson::VerifyInfoPresenter.new(
+        enrollment: InPersonEnrollment.new(document_type: passport ? :passport_book : :state_id),
+      )
+      {}
+    end
+
+    def setup_idv_in_person_ready_to_verify
+      location = unless params[:skipped].present?
+                   JSON.parse(UspsInPersonProofing::Mock::Fixtures.enrollment_selected_location_details)
+                 end
+      service_provider = if params[:sp].present?
+                           ServiceProvider.new(
+                             issuer: DEV_SP_ISSUER,
+                             friendly_name: 'Veterans Affairs',
+                             return_to_sp_url: 'https://www.va.gov',
+                           )
+                         end
+      enrollment = InPersonEnrollment.new(
+        enrollment_code: '2048702198804358',
+        enrollment_established_at: Time.zone.now,
+        selected_location_details: location,
+        document_type: params[:passport].present? ? :passport_book : :state_id,
+        sponsor_id: IdentityConfig.store.public_send(
+          params[:eipp].present? ? :usps_eipp_sponsor_id : :usps_ipp_sponsor_id,
+        ),
+        service_provider:,
+      )
+      @presenter = Idv::InPerson::ReadyToVerifyPresenter.new(enrollment:)
+      if params[:outage].present?
+        @presenter.define_singleton_method(:outage_message_enabled?) { true }
+        @presenter.define_singleton_method(:formatted_outage_expected_update_date) do
+          I18n.l(Time.zone.today + 3.days, format: :short)
+        end
+        @presenter.define_singleton_method(:formatted_outage_emailed_by_date) do
+          I18n.l(Time.zone.today + 5.days, format: :short)
+        end
+      end
       {}
     end
 

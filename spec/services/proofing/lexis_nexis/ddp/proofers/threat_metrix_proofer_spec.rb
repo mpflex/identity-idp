@@ -91,6 +91,10 @@ RSpec.describe Proofing::LexisNexis::Ddp::Proofers::ThreatMetrixProofer do
   end
 
   describe '#proof' do
+    let(:expected_response_body) do
+      JSON.parse(LexisNexisFixtures.threatmetrix_success_redacted_response_json)
+    end
+
     before do
       ServiceProvider.create(
         issuer: issuer,
@@ -109,6 +113,9 @@ RSpec.describe Proofing::LexisNexis::Ddp::Proofers::ThreatMetrixProofer do
     context 'when user is going through Idv' do
       context 'when the response is a full match' do
         let(:response_body) { LexisNexisFixtures.threatmetrix_success_response_json }
+        let(:redacted_response_body) do
+          proofer.proof(proofing_applicant).to_h[:response_body]
+        end
 
         it 'is a successful result' do
           result = proofer.proof(proofing_applicant)
@@ -118,6 +125,10 @@ RSpec.describe Proofing::LexisNexis::Ddp::Proofers::ThreatMetrixProofer do
           expect(result.review_status).to eq('pass')
           expect(result.session_id).to eq('super-cool-test-session-id')
           expect(result.account_lex_id).to eq('super-cool-test-lex-id')
+        end
+
+        it 'returns the requested analytics response fields' do
+          expect(redacted_response_body).to eq(expected_response_body)
         end
       end
 
@@ -168,6 +179,9 @@ RSpec.describe Proofing::LexisNexis::Ddp::Proofers::ThreatMetrixProofer do
       end
       context 'when the response is a full match' do
         let(:response_body) { LexisNexisFixtures.threatmetrix_success_response_json }
+        let(:redacted_response_body) do
+          proofer.proof(authentication_applicant).to_h[:response_body]
+        end
 
         it 'is a successful result' do
           result = proofer.proof(authentication_applicant)
@@ -175,6 +189,10 @@ RSpec.describe Proofing::LexisNexis::Ddp::Proofers::ThreatMetrixProofer do
           expect(result.success?).to eq(true)
           expect(result.errors).to be_empty
           expect(result.review_status).to eq('pass')
+        end
+
+        it 'returns the requested analytics response fields' do
+          expect(redacted_response_body).to eq(expected_response_body)
         end
       end
 

@@ -45,6 +45,7 @@ RSpec.describe Idv::SsnController do
         analytics_id: 'Doc Auth',
         flow_path: 'standard',
         step: 'ssn',
+        proofing_components: a_kind_of(Hash),
       }
     end
 
@@ -160,6 +161,7 @@ RSpec.describe Idv::SsnController do
           flow_path: 'standard',
           step: 'ssn',
           success: true,
+          proofing_components: a_kind_of(Hash),
         }
       end
 
@@ -191,6 +193,7 @@ RSpec.describe Idv::SsnController do
             step: 'ssn',
             success: true,
             previous_ssn_edit_distance: 6,
+            proofing_components: a_kind_of(Hash),
           }
         end
 
@@ -285,6 +288,7 @@ RSpec.describe Idv::SsnController do
           step: 'ssn',
           success: false,
           error_details: { ssn: { invalid: true } },
+          proofing_components: a_kind_of(Hash),
         }
       end
 
@@ -301,6 +305,94 @@ RSpec.describe Idv::SsnController do
         expect(response).to have_rendered('idv/shared/ssn')
         expect(@analytics).to have_logged_event(analytics_name, analytics_args)
         expect(response.body).to include(t('idv.errors.pattern_mismatch.ssn'))
+      end
+    end
+
+    context 'with itin enabled' do
+      let(:itin_bucket) { :idv_itin_enabled }
+
+      before do
+        allow(controller).to receive(:ab_test_bucket).and_call_original
+        allow(controller).to receive(:ab_test_bucket).with(:ITIN_ENABLED).and_return(itin_bucket)
+      end
+
+      render_views
+
+      context 'with an invalid itin' do
+        let(:params) { { doc_auth: { itin: '123-45-6789' } } }
+
+        it 'renders the show template with an error and the itin tab active' do
+          expect(@attempts_api_tracker).not_to receive(:idv_ssn_submitted)
+
+          put :update, params: params
+
+          expect(response).to have_rendered('idv/shared/ssn')
+          expect(controller.ssn_presenter.active_tab).to eq(:itin)
+          expect(response.body).to include(t('idv.errors.pattern_mismatch.itin_start'))
+          expect(subject.idv_session.ssn).to be_nil
+          expect(@analytics).to have_logged_event(
+            'IdV: doc auth ssn submitted',
+            hash_including(success: false, error_details: { itin: { invalid: true } }),
+          )
+        end
+      end
+
+      context 'with a valid itin' do
+        let(:params) { { doc_auth: { itin: '900-70-1234' } } }
+
+        # only validates itin. submission will happen in another ticket
+        it 'validates the itin does not persist the or advance' do
+          put :update, params: params
+
+          expect(response).to have_rendered('idv/shared/ssn')
+          expect(subject.idv_session.ssn).to be_nil
+          expect(@analytics).to have_logged_event(
+            'IdV: doc auth ssn submitted',
+            hash_including(success: true),
+          )
+        end
+      end
+
+      context 'when both ssn and itin are submitted' do
+        let(:params) { { doc_auth: { ssn: ssn, itin: '900-70-1234' } } }
+
+        it 'rejects the request without processing either value' do
+          expect(@attempts_api_tracker).not_to receive(:idv_ssn_submitted)
+          expect(subject).not_to receive(:clear_future_steps!)
+
+          put :update, params: params
+
+          expect(response).to have_http_status(:bad_request)
+          expect(subject.idv_session.ssn).to be_nil
+          expect(@analytics).not_to have_logged_event('IdV: doc auth ssn submitted')
+        end
+      end
+
+      context 'when both ssn and itin are submitted but itin is not enabled' do
+        let(:itin_bucket) { :default }
+        let(:params) { { doc_auth: { ssn: ssn, itin: '900-70-1234' } } }
+
+        it 'rejects the request without processing either value' do
+          expect(@attempts_api_tracker).not_to receive(:idv_ssn_submitted)
+          expect(subject).not_to receive(:clear_future_steps!)
+
+          put :update, params: params
+
+          expect(response).to have_http_status(:bad_request)
+          expect(subject.idv_session.ssn).to be_nil
+          expect(@analytics).not_to have_logged_event('IdV: doc auth ssn submitted')
+        end
+      end
+
+      context 'when only an ssn is submitted but itin is not enabled' do
+        let(:itin_bucket) { :default }
+        let(:params) { { doc_auth: { ssn: ssn } } }
+
+        it 'processes the ssn' do
+          put :update, params: params
+
+          expect(subject.idv_session.ssn).to eq(SsnFormatter.normalize(ssn))
+        end
       end
     end
 

@@ -176,8 +176,6 @@ RSpec.describe Users::TwoFactorAuthenticationSetupController do
           .and_return(true)
         controller.user_session[:in_account_creation_flow] = true
         allow(controller).to receive(:ab_test_bucket)
-          .with(:NDS_LOOK_AND_FEEL, any_args)
-        allow(controller).to receive(:ab_test_bucket)
           .with(:PASSKEY_AUTO_PROMPT)
           .and_return(rollout_bucket)
       end

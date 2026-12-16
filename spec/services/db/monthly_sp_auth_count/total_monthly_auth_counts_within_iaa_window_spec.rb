@@ -123,6 +123,56 @@ RSpec.describe Db::MonthlySpAuthCount::TotalMonthlyAuthCountsWithinIaaWindow do
       end
     end
 
+    [1, 2].each do |ial|
+      context "with delegated IAL#{ial} issuances" do
+        let(:user) { create(:user) }
+        let(:actor_issuer) { service_provider.issuer }
+        let(:target_issuer) { 'target-issuer' }
+        let(:returned_at) { Time.zone.local(2021, 1, 16) }
+        let(:actor_return_log) do
+          create(:sp_return_log, user:, issuer: actor_issuer, ial:, returned_at:, billable: true)
+        end
+
+        before do
+          2.times do
+            target_return_log = create(
+              :sp_return_log, user:, issuer: target_issuer, ial:, returned_at:, billable: true
+            )
+            create(
+              :delegated_issuance_log,
+              user:, actor_issuer:, target_issuer:,
+              actor_return_log:, target_return_log:, issued_at: returned_at
+            )
+          end
+        end
+
+        it 'excludes an actor return shared by multiple delegated issuances' do
+          expect(result).to eq([])
+        end
+
+        it 'still bills a separate direct return by the same user in the same month' do
+          create(:sp_return_log, user:, issuer: actor_issuer, ial:, returned_at:, billable: true)
+
+          expect(result).to contain_exactly(
+            include(ial: ial, total_auth_count: 1, unique_users: 1, new_unique_users: 1),
+            include(ial: :all, unique_users: 1),
+          )
+        end
+
+        context 'when reporting the target issuer' do
+          let(:actor_issuer) { 'actor-issuer' }
+          let(:target_issuer) { service_provider.issuer }
+
+          it 'counts every target return and deduplicates users' do
+            expect(result).to contain_exactly(
+              include(ial: ial, total_auth_count: 2, unique_users: 1, new_unique_users: 1),
+              include(ial: :all, unique_users: 1),
+            )
+          end
+        end
+      end
+    end
+
     context 'with only partial months' do
       let(:iaa_range) { Date.new(2021, 1, 15)..Date.new(2021, 1, 17) }
 

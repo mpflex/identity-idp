@@ -4,8 +4,9 @@ module Accounts
   class ConnectedServicesController < ApplicationController
     include RememberDeviceConcern
     before_action :confirm_two_factor_authenticated
+    before_action :confirm_user_is_not_suspended
 
-    layout 'account_side_nav'
+    account_shell_layout 'account_side_nav'
 
     def show
       analytics.connected_services_page_visited

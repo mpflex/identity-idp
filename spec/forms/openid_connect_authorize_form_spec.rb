@@ -35,7 +35,7 @@ RSpec.describe OpenidConnectAuthorizeForm do
   let(:verified_within) { nil }
   let(:dpop_jkt) { nil }
   let(:token_exchange_enabled) { false }
-  let(:token_exchange_allowed_broker_issuers) { [client_id] }
+  let(:token_exchange_allowed_actor_issuers) { [client_id] }
   let(:token_exchange_allowed_targets) do
     [
       {
@@ -50,8 +50,8 @@ RSpec.describe OpenidConnectAuthorizeForm do
     allow(IdentityConfig.store).to receive(:use_vot_in_sp_requests).and_return(true)
     allow(IdentityConfig.store).to receive(:token_exchange_enabled)
       .and_return(token_exchange_enabled)
-    allow(IdentityConfig.store).to receive(:token_exchange_allowed_broker_issuers)
-      .and_return(token_exchange_allowed_broker_issuers)
+    allow(IdentityConfig.store).to receive(:token_exchange_allowed_actor_issuers)
+      .and_return(token_exchange_allowed_actor_issuers)
     allow(IdentityConfig.store).to receive(:token_exchange_allowed_targets)
       .and_return(token_exchange_allowed_targets)
   end
@@ -504,7 +504,7 @@ RSpec.describe OpenidConnectAuthorizeForm do
       let(:scope) { 'openid token_exchange' }
       let(:resource) { 'https://passport.gov' }
       let(:token_exchange_enabled) { true }
-      let(:token_exchange_allowed_broker_issuers) { [client_id] }
+      let(:token_exchange_allowed_actor_issuers) { [client_id] }
       let(:token_exchange_allowed_targets) do
         [{ issuer: 'passport-issuer', scope: 'passport', resource: 'https://passport.gov' }]
       end
@@ -545,7 +545,7 @@ RSpec.describe OpenidConnectAuthorizeForm do
       end
 
       context 'when the actor is not allowlisted' do
-        let(:token_exchange_allowed_broker_issuers) { [] }
+        let(:token_exchange_allowed_actor_issuers) { [] }
 
         it 'rejects the scope' do
           expect(valid?).to eq(false)
@@ -559,7 +559,7 @@ RSpec.describe OpenidConnectAuthorizeForm do
       let(:resource) { 'https://not-allowed.gov' }
       let(:scope) { 'email' }
       let(:unauthorized_scope_enabled) { true }
-      let(:token_exchange_allowed_broker_issuers) { [] }
+      let(:token_exchange_allowed_actor_issuers) { [] }
 
       it 'does not validate the resource' do
         expect(valid?).to eq(true)
@@ -738,6 +738,54 @@ RSpec.describe OpenidConnectAuthorizeForm do
         allow(IdentityConfig.store).to receive(
           :openid_connect_private_key_jwt_pkce_enabled,
         ).and_return(true)
+      end
+
+      context 'when the partner is excluded from optional PKCE' do
+        before do
+          allow(IdentityConfig.store).to receive(
+            :openid_connect_private_key_jwt_pkce_excluded_issuers,
+          ).and_return([client_id])
+        end
+
+        context 'with a legacy challenge format' do
+          let(:code_challenge) { 'abcdef' }
+
+          it 'preserves acceptance without the new challenge validation' do
+            expect(valid?).to eq(true)
+          end
+        end
+
+        context 'with a method but no challenge' do
+          let(:code_challenge) { nil }
+
+          it 'preserves acceptance without the new parameter-pair validation' do
+            expect(valid?).to eq(true)
+          end
+        end
+
+        context 'with an unsupported challenge method' do
+          let(:code_challenge_method) { 'plain' }
+
+          it 'still applies the existing method validation' do
+            expect(valid?).to eq(false)
+            expect(form.errors[:code_challenge_method]).to be_present
+          end
+        end
+      end
+
+      context 'when only a similar client ID is excluded' do
+        let(:code_challenge) { 'abcdef' }
+
+        before do
+          allow(IdentityConfig.store).to receive(
+            :openid_connect_private_key_jwt_pkce_excluded_issuers,
+          ).and_return(["#{client_id}:other"])
+        end
+
+        it 'continues enforcing PKCE for the non-excluded partner' do
+          expect(valid?).to eq(false)
+          expect(form.errors[:code_challenge]).to be_present
+        end
       end
 
       it 'accepts a complete S256 challenge' do
@@ -1101,6 +1149,41 @@ RSpec.describe OpenidConnectAuthorizeForm do
         allow(IdentityConfig.store).to receive(
           :openid_connect_private_key_jwt_pkce_enabled,
         ).and_return(true)
+      end
+
+      context 'when the partner is on the exclusion list' do
+        let(:excluded_issuers) { [client_id] }
+        let(:link_params) do
+          { current_user: user,
+            ial: 1,
+            rails_session_id: rails_session_id,
+            email_address_id: nil }
+        end
+
+        before do
+          allow(IdentityConfig.store).to receive(
+            :openid_connect_private_key_jwt_pkce_excluded_issuers,
+          ).and_return(excluded_issuers)
+        end
+
+        it 'issues a legacy code while excluded' do
+          form.link_identity_to_service_provider(**link_params)
+
+          identity = user.identities.find_by!(service_provider: client_id)
+          expect(identity.session_uuid).not_to start_with('pkce_')
+          expect(identity.code_challenge).to eq(code_challenge)
+        end
+
+        it 'issues a protected code after the exclusion is removed' do
+          form.link_identity_to_service_provider(**link_params)
+          excluded_issuers.clear
+
+          form.link_identity_to_service_provider(**link_params)
+
+          identity = user.identities.find_by!(service_provider: client_id)
+          expect(identity.session_uuid).to start_with('pkce_')
+          expect(identity.code_challenge).to eq(code_challenge)
+        end
       end
 
       it 'issues an unprefixed code when the next authorization is issued with the flag off' do

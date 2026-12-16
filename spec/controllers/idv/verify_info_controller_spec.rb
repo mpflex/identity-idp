@@ -4,12 +4,14 @@ RSpec.describe Idv::VerifyInfoController do
   include FlowPolicyHelper
 
   let(:user) { create(:user) }
-
+  let(:idv_resolution_stepdown) { false }
   let(:analytics_hash) do
     {
       analytics_id: 'Doc Auth',
       flow_path: 'standard',
       step: 'verify',
+      proofing_components: a_kind_of(Hash),
+      idv_resolution_stepdown:,
     }
   end
 
@@ -121,11 +123,7 @@ RSpec.describe Idv::VerifyInfoController do
 
       expect(@analytics).to have_logged_event(
         'IdV: doc auth verify visited',
-        {
-          analytics_id: 'Doc Auth',
-          flow_path: 'standard',
-          step: 'verify',
-        },
+        **analytics_hash,
       )
     end
 
@@ -975,6 +973,7 @@ RSpec.describe Idv::VerifyInfoController do
             errors: {},
             exception: nil,
             vendor_name: 'test-phone-vendor',
+            phone_verified: true,
           ).to_h,
           device_profiling_result: Proofing::DdpResult.new(success: true),
           hybrid_mobile_device_profiling_result: Proofing::DdpResult.new(success: true),
@@ -1020,6 +1019,7 @@ RSpec.describe Idv::VerifyInfoController do
             errors: {},
             exception: nil,
             vendor_name: 'test-phone-vendor',
+            phone_verified: true,
           ).to_h,
           device_profiling_result: Proofing::DdpResult.new(success: true),
           hybrid_mobile_device_profiling_result: Proofing::DdpResult.new(success: true),
@@ -1068,6 +1068,7 @@ RSpec.describe Idv::VerifyInfoController do
             errors: {},
             exception: exception,
             vendor_name: 'instant_verify_test',
+            phone_verified: true,
           ).to_h,
           device_profiling_result: Proofing::DdpResult.new(success: true),
           hybrid_mobile_device_profiling_result: Proofing::DdpResult.new(success: true),
@@ -1077,7 +1078,7 @@ RSpec.describe Idv::VerifyInfoController do
             success: success,
             errors: {},
             exception: 'fake exception',
-            vendor_name: vendor_name,
+            vendor_name:,
             attributes_requiring_additional_verification: error_attributes,
           ),
           ipp_current_address_matches_id: nil,
@@ -1239,6 +1240,7 @@ RSpec.describe Idv::VerifyInfoController do
             errors: {},
             exception: nil,
             vendor_name: 'test-phone-vendor',
+            phone_verified: true,
           ).to_h,
           device_profiling_result: Proofing::DdpResult.new(success: true),
           hybrid_mobile_device_profiling_result: Proofing::DdpResult.new(success: true),
@@ -1309,47 +1311,56 @@ RSpec.describe Idv::VerifyInfoController do
       context 'with an identity resolution stepdown request' do
         before { stub_idv_resolution_stepdown_request }
 
-        it 'records when the person stepped down' do
-          freeze_time do
+        it 'uses the normal warning redirect before retries are exhausted' do
+          get :show
+
+          expect(response).to redirect_to(idv_session_errors_warning_url)
+          expect(controller.user_session[:idv_resolution_stepdown]).to be_nil
+        end
+
+        context 'when the user has exhausted their retries' do
+          before { controller.idv_session.stepdown_attempts = 1 }
+
+          it 'records when the person stepped down after retries are exhausted' do
             get :show
 
             expect(controller.user_session[:idv_resolution_stepdown]).to include(
               stepped_down_at: Time.zone.now.iso8601,
             )
           end
-        end
 
-        it 'stores encrypted stepdown PII' do
-          get :show
+          it 'stores encrypted stepdown PII after retries are exhausted' do
+            get :show
 
-          stepdown = controller.user_session[:idv_resolution_stepdown]
-          decrypted_pii = JSON.parse(
-            SessionEncryptor.new.kms_decrypt(stepdown[:encrypted_pii]),
-            symbolize_names: true,
-          )
-
-          aggregate_failures do
-            expect(stepdown).to include(issuer: idv_resolution_stepdown_sp.issuer)
-            expect(stepdown).to have_key(:encrypted_pii)
-            expect(stepdown).not_to have_key(:pii)
-            expect(decrypted_pii).to include(
-              first_name: applicant_pii[:first_name],
-              last_name: applicant_pii[:last_name],
-              ssn: applicant_pii[:ssn],
+            stepdown = controller.user_session[:idv_resolution_stepdown]
+            decrypted_pii = JSON.parse(
+              SessionEncryptor.new.kms_decrypt(stepdown[:encrypted_pii]),
+              symbolize_names: true,
             )
+
+            aggregate_failures do
+              expect(stepdown).to include(issuer: idv_resolution_stepdown_sp.issuer)
+              expect(stepdown).to have_key(:encrypted_pii)
+              expect(stepdown).not_to have_key(:pii)
+              expect(decrypted_pii).to include(
+                first_name: applicant_pii[:first_name],
+                last_name: applicant_pii[:last_name],
+                ssn: applicant_pii[:ssn],
+              )
+            end
           end
-        end
 
-        it 'redirects back to authorize' do
-          get :show
+          it 'redirects back to authorize after retries are exhausted' do
+            get :show
 
-          expect(response).to redirect_to(idv_resolution_stepdown_request_url)
-        end
+            expect(response).to redirect_to(idv_resolution_stepdown_request_url)
+          end
 
-        it 'clears the in-progress IdV session' do
-          get :show
+          it 'clears the in-progress IdV session after retries are exhausted' do
+            get :show
 
-          expect(controller.idv_session.pii_from_doc).to be_nil
+            expect(controller.idv_session.pii_from_doc).to be_nil
+          end
         end
       end
 
@@ -1419,6 +1430,7 @@ RSpec.describe Idv::VerifyInfoController do
             errors: {},
             exception: nil,
             vendor_name: 'test-phone-vendor',
+            phone_verified: true,
           ).to_h,
           device_profiling_result: Proofing::DdpResult.new(success: true),
           hybrid_mobile_device_profiling_result: Proofing::DdpResult.new(success: true),
@@ -1462,11 +1474,26 @@ RSpec.describe Idv::VerifyInfoController do
       context 'after resolution failover' do
         let(:resolution_vendor_name) { 'socure_kyc' }
         let(:failover_available) { true }
+        let(:logged_event) do
+          @analytics.events.fetch('IdV: doc auth verify proofing results').sole
+        end
+        let(:proofing_results) { logged_event.fetch(:proofing_results) }
+        let(:resolution_stage) do
+          proofing_results.dig(:context, :stages, :resolution)
+        end
+        let(:instant_verify_attempt) do
+          resolution_stage.dig(:attempts, :instant_verify_ddp)
+        end
+        let(:socure_attempt) do
+          resolution_stage.dig(:attempts, :socure_kyc)
+        end
         let(:resolution_attempts) do
           {
             instant_verify_ddp: {
               resolution_result: Proofing::Resolution::Result.new(
                 success: false, vendor_name: 'lexisnexis:instant_verify_ddp',
+                request_id: 'instant-verify-request-id',
+                response_description: 'Error: Invalid Transaction Initiate',
                 errors: { ssn: ['Unverified SSN.'] }
               ),
               residential_resolution_result: Proofing::Resolution::Result.new(
@@ -1484,31 +1511,33 @@ RSpec.describe Idv::VerifyInfoController do
           }
         end
 
-        it 'saves the selected vendor and logs every attempt from encrypted storage' do
+        before do
           get :show
+        end
 
+        it 'saves the selected vendor' do
           expect(controller.idv_session.resolution_vendor).to eq('socure_kyc')
-          expect(@analytics).to have_logged_event(
-            'IdV: doc auth verify proofing results',
-            hash_including(
-              proofing_results: hash_including(
-                context: hash_including(
-                  stages: hash_including(
-                    resolution: hash_including(
-                      vendor_name: 'socure_kyc',
-                      attempted_vendors: ['instant_verify_ddp', 'socure_kyc'],
-                      failover_available: true,
-                      failover_used: true,
-                      attempts: hash_including(
-                        instant_verify_ddp: hash_including(success: false),
-                        socure_kyc: hash_including(success: true),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
+        end
+
+        it 'logs resolution failover details' do
+          expect(resolution_stage).to include(
+            vendor_name: 'socure_kyc',
+            attempted_vendors: ['instant_verify_ddp', 'socure_kyc'],
+            failover_available: true,
+            failover_used: true,
           )
+        end
+
+        it 'logs the InstantVerify response metadata' do
+          expect(instant_verify_attempt).to include(
+            success: false,
+            request_id: 'instant-verify-request-id',
+            response_description: 'Error: Invalid Transaction Initiate',
+          )
+        end
+
+        it 'logs the successful Socure attempt' do
+          expect(socure_attempt).to include(success: true)
         end
       end
     end

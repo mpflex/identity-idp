@@ -6,12 +6,8 @@ RSpec.feature 'NDS U.S. phone number required' do
 
   before do
     allow_any_instance_of(ApplicationController)
-      .to receive(:ab_test_bucket)
-      .and_call_original
-    allow_any_instance_of(ApplicationController)
-      .to receive(:ab_test_bucket)
-      .with(:NDS_LOOK_AND_FEEL, any_args)
-      .and_return(:nds)
+      .to receive(:nds_layout?)
+      .and_return(true)
 
     sign_in_and_2fa_user
     visit idv_welcome_path

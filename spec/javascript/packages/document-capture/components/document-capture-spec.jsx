@@ -137,8 +137,6 @@ describe('document-capture/components/document-capture', () => {
     await waitFor(() => expect(() => getAllByText('simple_form.required.text')).to.throw());
     submitButton = getByText('forms.buttons.submit.default');
     expect(isFormValid(submitButton.closest('form'))).to.be.true();
-
-    // eslint-disable-next-line require-await
     await new Promise((resolve) => {
       onSubmit.callsFake(resolve);
       // eslint-disable-next-line testing-library/await-async-events

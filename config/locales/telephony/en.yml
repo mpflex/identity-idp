@@ -33,7 +33,7 @@ en:
       voice: Hello! Your %{format_length}-%{format_type} %{app_name} one-time code is, %{code}. Your one-time code is, %{code}. Again, your one-time code is %{code}. This code expires in %{expiration} minutes.
     doc_auth_link:
       sms: |-
-        %{app_name}: %{link} To access %{sp_or_app_name}, open the link to continue identity verification. You’ll be guided through taking ID photos.
+        %{app_name}: %{link} To access %{sp_or_app_name}, open the link to continue identity verification. You'll be guided through taking ID photos.
     dupe_profile_created_notice:
       sms: |-
         %{app_name} Alert: Your personal information was verified on another account. We've restricted access on these accounts. We sent you an email with details on what to do next.
@@ -50,11 +50,11 @@ en:
         opt_out: The phone number entered has opted out of text messages.
         permanent_failure: The phone number entered is not valid.
         rate_limited: That number is experiencing high message volume. Please try again later.
-        sms_unsupported: The phone number entered doesn’t support text messaging. Try the Phone call option.
+        sms_unsupported: The phone number entered doesn't support text messaging. Try the Phone call option.
         temporary_failure: We are experiencing technical difficulties. Please try again later.
         timeout: The server took too long to respond. Please try again.
         unknown_failure: We are experiencing technical difficulties. Please try again later.
-        voice_unsupported: Invalid phone number. Check that you’ve entered the correct country code or area code.
+        voice_unsupported: Invalid phone number. Check that you've entered the correct country code or area code.
     format_length:
       six: '6'
       ten: '10'

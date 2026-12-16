@@ -177,7 +177,7 @@ class OpenidConnectTokenExchangeForm
     return if user.blank?
 
     return if UserConsentSts.consent_valid?(
-      user: identity.user, target_app: audience, actor_app: client_id,
+      user: identity.user, target_issuer: audience, actor_issuer: client_id,
     )
 
     errors.add(

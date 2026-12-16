@@ -40,6 +40,7 @@ RSpec.describe CompletionsPresenter do
   end
   let(:idv_requested) { false }
   let(:completion_context) { :new_sp }
+  let(:request_has_stepped_down) { false }
 
   subject(:presenter) do
     described_class.new(
@@ -50,6 +51,7 @@ RSpec.describe CompletionsPresenter do
       idv_requested:,
       completion_context:,
       selected_email_id:,
+      request_has_stepped_down:,
     )
   end
 
@@ -150,6 +152,18 @@ RSpec.describe CompletionsPresenter do
         expect(presenter.heading).to eq(I18n.t('titles.sign_up.completion_new_sp'))
       end
     end
+
+    context 'request has stepped down' do
+      let(:idv_requested) { true }
+      let(:request_has_stepped_down) { true }
+      let(:stepped_down_heading) do
+        I18n.t('titles.sign_up.completion_stepped_down', sp: current_sp.friendly_name)
+      end
+
+      it 'renders the stepped down message' do
+        expect(presenter.heading).to eq(stepped_down_heading)
+      end
+    end
   end
 
   describe '#intro' do
@@ -247,6 +261,44 @@ RSpec.describe CompletionsPresenter do
             ),
           )
         end
+      end
+
+      context 'request has stepped down' do
+        let(:request_has_stepped_down) { true }
+        let(:stepped_down_intro) do
+          safe_join(
+            [
+              t(
+                'help_text.requested_attributes.stepped_down_html',
+                app_name: APP_NAME,
+                sp_html: content_tag(:strong, current_sp.friendly_name),
+              ),
+              t(
+                'help_text.requested_attributes.intro_html',
+                sp_html: content_tag(:strong, current_sp.friendly_name),
+              ),
+            ].map { |text| content_tag(:p, text) },
+          )
+        end
+
+        it 'renders the stepped down intro message' do
+          expect(presenter.intro).to eq(stepped_down_intro)
+        end
+      end
+    end
+  end
+
+  describe '#icon_color' do
+    it 'is success when the request has not stepped down' do
+      expect(presenter.icon_color).to eq(:success)
+    end
+
+    context 'request has stepped down' do
+      let(:idv_requested) { true }
+      let(:request_has_stepped_down) { true }
+
+      it 'is base' do
+        expect(presenter.icon_color).to eq(:base)
       end
     end
   end

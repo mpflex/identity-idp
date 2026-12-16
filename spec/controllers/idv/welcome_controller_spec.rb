@@ -54,13 +54,78 @@ RSpec.describe Idv::WelcomeController do
       end
 
       it 'cancels all previous establishing, pending, and in_fraud_review enrollments' do
-        put :show
+        put :update
 
         expect(establishing_enrollment.reload.status).to eq(InPersonEnrollment::STATUS_CANCELLED)
         expect(pending_enrollment.reload.status).to eq(InPersonEnrollment::STATUS_CANCELLED)
         expect(fraud_review_enrollment.reload.status).to eq(InPersonEnrollment::STATUS_CANCELLED)
         expect(user.establishing_in_person_enrollment).to be_blank
         expect(user.pending_in_person_enrollment).to be_blank
+      end
+    end
+
+    describe 'cancel_previous_in_person_enrollments' do
+      before do
+        allow(IdentityConfig.store).to receive(:in_person_proofing_enabled).and_return(true)
+      end
+
+      it 'is called on #update' do
+        expect(UspsInPersonProofing::EnrollmentHelper)
+          .to receive(:cancel_establishing_and_in_progress_enrollments).with(user)
+
+        put :update
+      end
+
+      it 'is not called on #show' do
+        expect(UspsInPersonProofing::EnrollmentHelper)
+          .not_to receive(:cancel_establishing_and_in_progress_enrollments)
+
+        get :show
+      end
+
+      context 'with a previous establishing enrollment' do
+        let!(:establishing_enrollment) { create(:in_person_enrollment, :establishing, user: user) }
+
+        it 'does not cancel the enrollment when visiting #show' do
+          get :show
+
+          expect(response).to render_template(:show)
+          expect(establishing_enrollment.reload.status)
+            .to eq(InPersonEnrollment::STATUS_ESTABLISHING)
+          expect(user.reload.establishing_in_person_enrollment).to eq(establishing_enrollment)
+        end
+
+        it 'cancels the enrollment when submitting #update' do
+          put :update
+
+          expect(establishing_enrollment.reload.status).to eq(InPersonEnrollment::STATUS_CANCELLED)
+          expect(user.reload.establishing_in_person_enrollment).to be_blank
+        end
+      end
+
+      context 'in the NDS layout' do
+        before { allow(controller).to receive(:nds_layout?).and_return(true) }
+
+        let!(:establishing_enrollment) { create(:in_person_enrollment, :establishing, user: user) }
+
+        it 'does not cancel the enrollment when visiting #show' do
+          get :show
+
+          expect(establishing_enrollment.reload.status)
+            .to eq(InPersonEnrollment::STATUS_ESTABLISHING)
+        end
+
+        it 'cancels the enrollment when submitting #update with consent' do
+          put :update, params: { doc_auth: { idv_consent_given: '1' } }
+
+          expect(establishing_enrollment.reload.status).to eq(InPersonEnrollment::STATUS_CANCELLED)
+        end
+
+        it 'cancels the enrollment when submitting #update without consent' do
+          put :update, params: { doc_auth: { idv_consent_given: '0' } }
+
+          expect(establishing_enrollment.reload.status).to eq(InPersonEnrollment::STATUS_CANCELLED)
+        end
       end
     end
   end
@@ -303,6 +368,7 @@ RSpec.describe Idv::WelcomeController do
       {
         step: 'welcome',
         analytics_id: 'Doc Auth',
+        proofing_components: a_kind_of(Hash),
       }
     end
 

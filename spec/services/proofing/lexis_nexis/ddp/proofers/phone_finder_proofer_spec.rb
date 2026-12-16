@@ -97,6 +97,12 @@ RSpec.describe Proofing::LexisNexis::Ddp::Proofers::PhoneFinderProofer do
             risk_count_med: '1',
             risk_count_low: '4',
             review_status: 'pass',
+            request_id: '987654321',
+            carrier: 'T-MOBILE USA, INC.',
+            deceased: 'N',
+            consumer_time_last_seen_with_phones: '10',
+            phone_verification_msg: 'Input phone number matches name',
+            phone_status: 'ACTIVE',
           }
         end
 
@@ -153,6 +159,12 @@ RSpec.describe Proofing::LexisNexis::Ddp::Proofers::PhoneFinderProofer do
               risk_count_med: nil,
               risk_count_low: nil,
               review_status: 'pass',
+              request_id: nil,
+              carrier: nil,
+              deceased: nil,
+              consumer_time_last_seen_with_phones: nil,
+              phone_verification_msg: nil,
+              phone_status: nil,
             )
           end
         end

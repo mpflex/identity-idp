@@ -121,7 +121,14 @@ RSpec.describe OpenidConnect::AuthorizationController do
             action
 
             sp_return_log = SpReturnLog.find_by(issuer: client_id)
-            expect(sp_return_log.ial).to eq(1)
+            aggregate_failures do
+              expect(sp_return_log.profile_idv_level).to be_nil
+              expect(sp_return_log.asserted_ial_acr)
+                .to eq(Saml::Idp::Constants::IAL1_AUTHN_CONTEXT_CLASSREF)
+              expect(sp_return_log.asserted_aal_acr)
+                .to eq(Saml::Idp::Constants::DEFAULT_AAL_AUTHN_CONTEXT_CLASSREF)
+              expect(sp_return_log.ial).to eq(1)
+            end
 
             expect(@analytics).to have_logged_event(
               'OpenID Connect: authorization request',
@@ -152,6 +159,8 @@ RSpec.describe OpenidConnect::AuthorizationController do
               sign_in_flow:,
               acr_values: Saml::Idp::Constants::IAL1_AUTHN_CONTEXT_CLASSREF,
               asserted_ial_acr: Saml::Idp::Constants::IAL1_AUTHN_CONTEXT_CLASSREF,
+              asserted_aal_acr: Saml::Idp::Constants::DEFAULT_AAL_AUTHN_CONTEXT_CLASSREF,
+              idv_resolution_stepdown: false,
             )
 
             expect(@analytics).to_not have_logged_event(
@@ -225,7 +234,14 @@ RSpec.describe OpenidConnect::AuthorizationController do
               action
 
               sp_return_log = SpReturnLog.find_by(issuer: client_id)
-              expect(sp_return_log.ial).to eq(2)
+              aggregate_failures do
+                expect(sp_return_log.profile_idv_level).to eq(user.active_profile.idv_level.to_i)
+                expect(sp_return_log.asserted_ial_acr)
+                  .to eq(Saml::Idp::Constants::IAL2_AUTHN_CONTEXT_CLASSREF)
+                expect(sp_return_log.asserted_aal_acr)
+                  .to eq(Saml::Idp::Constants::AAL2_AUTHN_CONTEXT_CLASSREF)
+                expect(sp_return_log.ial).to eq(2)
+              end
 
               expect(@analytics).to have_logged_event(
                 'OpenID Connect: authorization request',
@@ -258,6 +274,8 @@ RSpec.describe OpenidConnect::AuthorizationController do
                 sign_in_flow:,
                 acr_values: Saml::Idp::Constants::IAL2_AUTHN_CONTEXT_CLASSREF,
                 asserted_ial_acr: Saml::Idp::Constants::IAL2_AUTHN_CONTEXT_CLASSREF,
+                asserted_aal_acr: Saml::Idp::Constants::AAL2_AUTHN_CONTEXT_CLASSREF,
+                idv_resolution_stepdown: false,
               )
             end
 
@@ -309,7 +327,7 @@ RSpec.describe OpenidConnect::AuthorizationController do
                   expect(SpReturnLog.find_by(issuer: client_id).ial).to eq(1)
                   expect(@analytics).to have_logged_event(
                     'SP redirect initiated',
-                    hash_including(ial: 1, billed_ial: 1),
+                    hash_including(ial: 1, billed_ial: 1, idv_resolution_stepdown: true),
                   )
                 end
               end
@@ -735,7 +753,14 @@ RSpec.describe OpenidConnect::AuthorizationController do
                 action
 
                 sp_return_log = SpReturnLog.find_by(issuer: client_id)
-                expect(sp_return_log.ial).to eq(2)
+                aggregate_failures do
+                  expect(sp_return_log.profile_idv_level).to eq(user.active_profile.idv_level.to_i)
+                  expect(sp_return_log.asserted_ial_acr)
+                    .to eq(Saml::Idp::Constants::IAL2_AUTHN_CONTEXT_CLASSREF)
+                  expect(sp_return_log.asserted_aal_acr)
+                    .to eq(Saml::Idp::Constants::AAL2_AUTHN_CONTEXT_CLASSREF)
+                  expect(sp_return_log.ial).to eq(2)
+                end
 
                 expect(@analytics).to have_logged_event(
                   'OpenID Connect: authorization request',
@@ -768,6 +793,8 @@ RSpec.describe OpenidConnect::AuthorizationController do
                   sign_in_flow:,
                   acr_values: Saml::Idp::Constants::IALMAX_AUTHN_CONTEXT_CLASSREF,
                   asserted_ial_acr: Saml::Idp::Constants::IAL2_AUTHN_CONTEXT_CLASSREF,
+                  asserted_aal_acr: Saml::Idp::Constants::AAL2_AUTHN_CONTEXT_CLASSREF,
+                  idv_resolution_stepdown: false,
                 )
               end
 
@@ -844,7 +871,14 @@ RSpec.describe OpenidConnect::AuthorizationController do
                 action
 
                 sp_return_log = SpReturnLog.find_by(issuer: client_id)
-                expect(sp_return_log.ial).to eq(1)
+                aggregate_failures do
+                  expect(sp_return_log.profile_idv_level).to be_nil
+                  expect(sp_return_log.asserted_ial_acr)
+                    .to eq(Saml::Idp::Constants::IAL1_AUTHN_CONTEXT_CLASSREF)
+                  expect(sp_return_log.asserted_aal_acr)
+                    .to eq(Saml::Idp::Constants::AAL2_AUTHN_CONTEXT_CLASSREF)
+                  expect(sp_return_log.ial).to eq(1)
+                end
 
                 expect(@analytics).to have_logged_event(
                   'OpenID Connect: authorization request',
@@ -877,6 +911,8 @@ RSpec.describe OpenidConnect::AuthorizationController do
                   sign_in_flow:,
                   acr_values: Saml::Idp::Constants::IALMAX_AUTHN_CONTEXT_CLASSREF,
                   asserted_ial_acr: Saml::Idp::Constants::IAL1_AUTHN_CONTEXT_CLASSREF,
+                  asserted_aal_acr: Saml::Idp::Constants::AAL2_AUTHN_CONTEXT_CLASSREF,
+                  idv_resolution_stepdown: false,
                 )
               end
             end
@@ -926,7 +962,14 @@ RSpec.describe OpenidConnect::AuthorizationController do
                 action
 
                 sp_return_log = SpReturnLog.find_by(issuer: client_id)
-                expect(sp_return_log.ial).to eq(1)
+                aggregate_failures do
+                  expect(sp_return_log.profile_idv_level).to be_nil
+                  expect(sp_return_log.asserted_ial_acr)
+                    .to eq(Saml::Idp::Constants::IAL1_AUTHN_CONTEXT_CLASSREF)
+                  expect(sp_return_log.asserted_aal_acr)
+                    .to eq(Saml::Idp::Constants::AAL2_AUTHN_CONTEXT_CLASSREF)
+                  expect(sp_return_log.ial).to eq(1)
+                end
 
                 expect(@analytics).to have_logged_event(
                   'OpenID Connect: authorization request',
@@ -959,6 +1002,8 @@ RSpec.describe OpenidConnect::AuthorizationController do
                   sign_in_flow:,
                   acr_values: Saml::Idp::Constants::IALMAX_AUTHN_CONTEXT_CLASSREF,
                   asserted_ial_acr: Saml::Idp::Constants::IAL1_AUTHN_CONTEXT_CLASSREF,
+                  asserted_aal_acr: Saml::Idp::Constants::AAL2_AUTHN_CONTEXT_CLASSREF,
+                  idv_resolution_stepdown: false,
                 )
               end
             end
@@ -1342,7 +1387,7 @@ RSpec.describe OpenidConnect::AuthorizationController do
         stub_sign_in user
         allow(controller).to receive(:auth_count).and_return(2)
         allow(IdentityConfig.store).to receive(:token_exchange_enabled).and_return(true)
-        allow(IdentityConfig.store).to receive(:token_exchange_allowed_broker_issuers)
+        allow(IdentityConfig.store).to receive(:token_exchange_allowed_actor_issuers)
           .and_return([actor_issuer])
         allow(IdentityConfig.store).to receive(:token_exchange_allowed_targets)
           .and_return([{ issuer: 'passport-issuer', scope: 'passport', resource: 'https://passport.gov' }])
@@ -1362,15 +1407,16 @@ RSpec.describe OpenidConnect::AuthorizationController do
           action
 
           expect(response).to redirect_to(sts_consent_url)
-          expect(controller.session[:sp][:sts_target_app]).to eq('passport-issuer')
-          expect(controller.session[:sp][:sts_actor_app]).to eq(actor_issuer)
+          expect(controller.session[:sp][:sts_target_issuer]).to eq('passport-issuer')
+          expect(controller.session[:sp][:sts_actor_issuer]).to eq(actor_issuer)
+          expect(controller.session[:sp][:sts_resource]).to eq(resource)
         end
       end
 
       context 'when the user has already consented to STS for this target app' do
         before do
           UserConsentSts.create!(
-            user: user, target_app: 'passport-issuer', actor_app: actor_issuer,
+            user: user, target_issuer: 'passport-issuer', actor_issuer: actor_issuer,
           )
         end
 
@@ -1404,7 +1450,7 @@ RSpec.describe OpenidConnect::AuthorizationController do
       context 'when the user previously consented but the consent has expired' do
         before do
           consent = UserConsentSts.create!(
-            user: user, target_app: 'passport-issuer', actor_app: actor_issuer,
+            user: user, target_issuer: 'passport-issuer', actor_issuer: actor_issuer,
           )
           consent.update!(created_at: 366.days.ago)
         end
@@ -1440,7 +1486,7 @@ RSpec.describe OpenidConnect::AuthorizationController do
 
         context 'because the service provider is not approved for delegation' do
           before do
-            allow(IdentityConfig.store).to receive(:token_exchange_allowed_broker_issuers)
+            allow(IdentityConfig.store).to receive(:token_exchange_allowed_actor_issuers)
               .and_return([])
           end
 
@@ -1469,7 +1515,7 @@ RSpec.describe OpenidConnect::AuthorizationController do
 
       context 'when the service provider is not an approved actor' do
         before do
-          allow(IdentityConfig.store).to receive(:token_exchange_allowed_broker_issuers)
+          allow(IdentityConfig.store).to receive(:token_exchange_allowed_actor_issuers)
             .and_return([])
           allow(IdentityConfig.store).to receive(:unauthorized_scope_enabled).and_return(false)
         end

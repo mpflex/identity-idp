@@ -16,7 +16,7 @@ module Accounts
     prepend_before_action :render_not_found, unless: :enabled?
     before_action :redirect_unauthenticated_callback, only: :callback
     before_action :confirm_two_factor_authenticated
-    before_action :handle_suspended_user
+    before_action :confirm_user_is_not_suspended
     before_action :confirm_password_change_not_required
     before_action :confirm_verified
     before_action :confirm_not_rate_limited, only: :create

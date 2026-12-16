@@ -48,5 +48,31 @@ RSpec.describe SpHandoffBouncer do
 
       it { expect(bounced?).to eq(false) }
     end
+
+    context 'with an issuer argument' do
+      let(:sp_session) do
+        { issuer: 'urn:gov:gsa:openidconnect:sp:server' }
+      end
+
+      before do
+        bouncer.add_handoff_time!(
+          now + 1 - IdentityConfig.store.sp_handoff_bounce_max_seconds.seconds,
+        )
+      end
+
+      context 'when the issuer matches the session issuer (the same SP bounced us)' do
+        it 'is bounced' do
+          expect(bouncer.bounced?(now, issuer: sp_session[:issuer])).to eq(true)
+        end
+      end
+
+      context 'when the issuer differs from the session issuer (a different SP)' do
+        it 'is not bounced' do
+          expect(
+            bouncer.bounced?(now, issuer: 'urn:gov:gsa:openidconnect:sp:server_ial1'),
+          ).to eq(false)
+        end
+      end
+    end
   end
 end

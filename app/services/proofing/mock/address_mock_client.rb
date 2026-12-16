@@ -54,6 +54,7 @@ module Proofing
           exception: exception,
           transaction_id: TRANSACTION_ID,
           vendor_name: 'AddressMock',
+          phone_verified: success,
         )
       end
     end

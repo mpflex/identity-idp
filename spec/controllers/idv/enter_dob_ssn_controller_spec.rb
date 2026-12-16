@@ -37,6 +37,7 @@ RSpec.describe Idv::EnterDobSsnController do
             phone_precheck: {
               success: true,
               vendor_name: phone_precheck_vendor,
+              phone_verified: success,
             },
           },
         },
@@ -136,7 +137,8 @@ RSpec.describe Idv::EnterDobSsnController do
       before { response }
 
       it 'moves agent proofed user pii to idv_session applicant' do
-        expect(subject.idv_session.applicant).to eq(pii.stringify_keys)
+        expect(subject.idv_session.applicant)
+          .to eq(pii.merge(phone_verified: success).stringify_keys)
       end
 
       it 'sets session[:sp] as a hash with the issuer' do
@@ -149,7 +151,9 @@ RSpec.describe Idv::EnterDobSsnController do
 
       it 'sets the idv session applicant' do
         expect(subject.idv_session.applicant).to eq(
-          agent_proofed_user[:pii].with_indifferent_access,
+          agent_proofed_user[:pii]
+          .merge(phone_verified: success)
+          .with_indifferent_access,
         )
       end
 
@@ -193,7 +197,8 @@ RSpec.describe Idv::EnterDobSsnController do
       end
 
       it 'still moves agent proofed user pii to idv_session applicant' do
-        expect(subject.idv_session.applicant).to eq(pii.stringify_keys)
+        expect(subject.idv_session.applicant)
+          .to eq(pii.merge(phone_verified: success).stringify_keys)
       end
     end
 
