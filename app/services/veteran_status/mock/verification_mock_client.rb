@@ -4,8 +4,9 @@ module VeteranStatus
   module Mock
     # Stands in for VeteranStatus::LighthouseVerificationClient. The result is chosen by the
     # scenario in a token from VeteranStatus::Mock::OauthMockClient (see VaScenarios). The
-    # found scenario's synthetic response goes through the real marker rules in
-    # VeteranStatus::ServiceHistoryResult. It makes no HTTP call and holds no real data.
+    # found scenario's synthetic responses go through the real rules in
+    # VeteranStatus::ServiceHistoryResult and VeteranStatus::DisabilityRatingResult. It makes
+    # no HTTP call and holds no real data.
     class VerificationMockClient
       # Synthetic, in VA's response shape, including fields the marker rules drop.
       FOUND_BODY = {
@@ -63,6 +64,29 @@ module VeteranStatus
         },
       }.freeze
 
+      # Synthetic, in VA's disability rating summary shape, including fields the rules drop.
+      DISABILITY_RATING_BODY = {
+        'data' => {
+          'id' => 'mock-icn',
+          'type' => 'disability-rating',
+          'attributes' => {
+            'combined_disability_rating' => 70,
+            'combined_effective_date' => '2017-04-01',
+            'legal_effective_date' => '2017-04-01',
+            'individual_ratings' => [
+              {
+                'decision' => 'Service Connected',
+                'disability_rating_id' => 'mock-rating-1',
+                'effective_date' => '2017-04-01',
+                'rating_end_date' => nil,
+                'rating_percentage' => 50,
+                'static_ind' => true,
+              },
+            ],
+          },
+        },
+      }.freeze
+
       def initialize(clock: -> { Time.zone.now })
         @clock = clock
       end
@@ -92,6 +116,29 @@ module VeteranStatus
         end
       end
       alias_method :service_history, :fetch
+
+      # @return [VeteranStatus::DisabilityRatingResult]
+      def disability_rating(access_token:)
+        checked_at = @clock.call
+        unless IdentityConfig.store.enable_test_routes
+          return DisabilityRatingResult.error(reason: 'not_configured', checked_at:)
+        end
+        if access_token.blank?
+          return DisabilityRatingResult.error(reason: 'missing_token', checked_at:)
+        end
+
+        case VaScenarios.scenario_for_token(access_token)
+        when VaScenarios::FOUND, VaScenarios::NO_SERVICE_HISTORY,
+             VaScenarios::SERVICE_HISTORY_ERROR, VaScenarios::STATUS_ERROR,
+             VaScenarios::NOT_TITLE_38, VaScenarios::MORE_RESEARCH_REQUIRED,
+             VaScenarios::NOT_CONFIRMED_ERROR
+          DisabilityRatingResult.from_response_body(DISABILITY_RATING_BODY, checked_at:)
+        when VaScenarios::NOT_IDENTIFIABLE
+          DisabilityRatingResult.not_found(checked_at:)
+        else
+          DisabilityRatingResult.error(reason: 'unauthorized', checked_at:)
+        end
+      end
 
       def status(access_token:)
         checked_at = @clock.call

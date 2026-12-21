@@ -1,0 +1,15 @@
+<% if rating %>
+  <section aria-labelledby="veteran-disability-rating-heading" class="margin-y-3">
+    <h3 id="veteran-disability-rating-heading"><%= t('account.veteran_status.disability_rating.heading') %></h3>
+    <% if rating.status == :not_found %>
+      <p><%= t('account.veteran_status.disability_rating.not_found') %></p>
+    <% elsif rating.combined_rating.nil? %>
+      <p><%= t('account.veteran_status.disability_rating.none') %></p>
+    <% else %>
+      <dl>
+        <dt class="text-bold"><%= t('account.veteran_status.disability_rating.combined') %></dt>
+        <dd class="margin-left-0 margin-bottom-1"><%= t('account.veteran_status.disability_rating.percentage', rating: rating.combined_rating) %></dd>
+      </dl>
+    <% end %>
+  </section>
+<% end %>

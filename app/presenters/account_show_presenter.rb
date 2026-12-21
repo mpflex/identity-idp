@@ -94,6 +94,10 @@ class AccountShowPresenter
     veteran_status_snapshot&.service_history_result
   end
 
+  def veteran_disability_rating_result
+    veteran_status_snapshot&.disability_rating_result
+  end
+
   def veteran_status_removable?
     return false unless show_veteran_status_partial?
     return @veteran_status_removable if defined?(@veteran_status_removable)
@@ -103,7 +107,8 @@ class AccountShowPresenter
       (defined?(@veteran_status_snapshot) && @veteran_status_snapshot.present?) ||
       UserConsentVeteranStatus.active.exists?(user_id: user.id) ||
       VeteranStatusResult.exists?(user_id: user.id) ||
-      VeteranServiceHistoryResult.exists?(user_id: user.id)
+      VeteranServiceHistoryResult.exists?(user_id: user.id) ||
+      VeteranDisabilityRatingResult.exists?(user_id: user.id)
   end
 
   def veteran_status_not_confirmed_copy

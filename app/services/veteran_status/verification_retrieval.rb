@@ -1,9 +1,10 @@
 # frozen_string_literal: true
 
 module VeteranStatus
-  # Completes the consent round trip using one token and one timestamp for both endpoints.
+  # Completes the consent round trip using one token and one timestamp for every endpoint.
   # State and current consent are checked before exchange. Requests run outside the storage
-  # transaction; the pair is then saved together or neither is changed. Never grants consent.
+  # transaction; status, history and disability rating are then saved together or none is
+  # changed. Never grants consent.
   # Every issued token is revoked on completion, including request/storage failures. Exactly
   # one outcome event is logged, without status/reason values, history, code or token.
   class VerificationRetrieval
@@ -14,12 +15,13 @@ module VeteranStatus
       UNEXPECTED_ERROR_REASON,
       *OauthTokenResult::ERROR_REASONS,
       *ServiceHistoryResult::ERROR_REASONS,
+      *DisabilityRatingResult::ERROR_REASONS,
       *VerificationSnapshotStore::ERROR_REASONS
     ].uniq.freeze
 
     Result = Data.define(
-      :status, :confirmation_result, :service_history_result, :stored,
-      :error_reason
+      :status, :confirmation_result, :service_history_result, :disability_rating_result,
+      :stored, :error_reason
     ) do
       def success?
         status == :retrieved && stored
@@ -81,9 +83,14 @@ module VeteranStatus
       service_history_result = verification_client.service_history(access_token:)
       return failed(service_history_result.error_reason) if service_history_result.status == :error
 
+      disability_rating_result = verification_client.disability_rating(access_token:)
+      if disability_rating_result.status == :error
+        return failed(disability_rating_result.error_reason)
+      end
+
       outcome = VerificationSnapshotStore.record!(
         user:, confirmation_result:,
-        service_history_result:
+        service_history_result:, disability_rating_result:
       )
       return failed(outcome.error_reason) unless outcome.success?
 
@@ -91,6 +98,7 @@ module VeteranStatus
         status: :retrieved,
         confirmation_result:,
         service_history_result:,
+        disability_rating_result:,
         stored: true,
         error_reason: nil,
       )
@@ -105,6 +113,7 @@ module VeteranStatus
         status:,
         confirmation_result: nil,
         service_history_result: nil,
+        disability_rating_result: nil,
         stored: false,
         error_reason: reason,
       )

@@ -39,6 +39,7 @@
           ) %>
     </p>
     <%= render 'accounts/veteran_service_history', history: @presenter.veteran_service_history_result %>
+    <%= render 'accounts/veteran_disability_rating', rating: @presenter.veteran_disability_rating_result %>
   <% else %>
     <p><%= t('account.veteran_status.intro') %></p>
   <% end %>

@@ -1,0 +1,12 @@
+{
+  "data": {
+    "id": "12303",
+    "type": "disability-rating",
+    "attributes": {
+      "combined_disability_rating": null,
+      "combined_effective_date": null,
+      "legal_effective_date": null,
+      "individual_ratings": null
+    }
+  }
+}

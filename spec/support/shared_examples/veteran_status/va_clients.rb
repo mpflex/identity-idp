@@ -45,3 +45,18 @@ RSpec.shared_examples 'a VA service history client' do
     expect(client.fetch(access_token: 'any-token')).to be_a(VeteranStatus::ServiceHistoryResult)
   end
 end
+
+# The including spec must define `client`, and stub any request the client makes.
+RSpec.shared_examples 'a VA disability rating client' do
+  it 'has the same #disability_rating parameters as the Lighthouse client' do
+    expect(described_class.instance_method(:disability_rating).parameters)
+      .to eq(
+        VeteranStatus::LighthouseVerificationClient.instance_method(:disability_rating).parameters,
+      )
+  end
+
+  it 'returns a disability rating result' do
+    expect(client.disability_rating(access_token: 'any-token'))
+      .to be_a(VeteranStatus::DisabilityRatingResult)
+  end
+end

@@ -103,6 +103,43 @@ RSpec.describe VeteranStatus::Mock::VerificationMockClient do
     end
   end
 
+  describe '#disability_rating' do
+    it_behaves_like 'a VA disability rating client'
+
+    def disability_rating(scenario)
+      client.disability_rating(access_token: scenarios.token_for(scenario))
+    end
+
+    %w[found no_service_history service_history_error status_error].each do |scenario|
+      it "returns the synthetic combined rating for #{scenario}" do
+        result = disability_rating(scenario)
+
+        expect(result).to be_found
+        expect(result.combined_rating).to eq(70)
+        expect(result.checked_at).to eq(checked_at)
+      end
+    end
+
+    it 'passes the synthetic response through the real rules' do
+      expect(disability_rating('found').to_payload).to eq(
+        VeteranStatus::DisabilityRatingResult.from_response_body(
+          described_class::DISABILITY_RATING_BODY, checked_at:
+        ).to_payload,
+      )
+    end
+
+    it 'returns not_found for the not_identifiable scenario' do
+      expect(disability_rating('not_identifiable').status).to eq(:not_found)
+    end
+
+    it 'rejects unknown or absent tokens and works only with test routes' do
+      expect(client.disability_rating(access_token: 'unknown').error_reason).to eq('unauthorized')
+      expect(client.disability_rating(access_token: '').error_reason).to eq('missing_token')
+      allow(IdentityConfig.store).to receive(:enable_test_routes).and_return(false)
+      expect(disability_rating('found').error_reason).to eq('not_configured')
+    end
+  end
+
   it 'returns missing_token for a blank token' do
     expect(client.fetch(access_token: '').error_reason).to eq('missing_token')
     expect(client.fetch(access_token: nil).error_reason).to eq('missing_token')

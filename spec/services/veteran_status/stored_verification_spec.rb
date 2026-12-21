@@ -23,6 +23,42 @@ RSpec.describe VeteranStatus::StoredVerification do
     expect(result.inspect).not_to include('Army', 'confirmed', checked_at.to_s)
   end
 
+  describe 'the disability rating' do
+    it 'is included when it is from the same attempt, without exposing it' do
+      create(:veteran_disability_rating_result, user:, checked_at:)
+
+      expect(read.disability_rating_result.combined_rating).to eq(70)
+      expect(read.inspect).not_to include('70')
+    end
+
+    it 'is optional, so a pair saved without one is still shown' do
+      expect(read.service_history_result).to be_found
+      expect(read.disability_rating_result).to be_nil
+    end
+
+    it 'is left out when it is from another attempt' do
+      create(:veteran_disability_rating_result, user:, checked_at: checked_at - 1.second)
+
+      expect(read.service_history_result).to be_found
+      expect(read.disability_rating_result).to be_nil
+    end
+
+    it 'is never decrypted when the pair is not current' do
+      create(:veteran_disability_rating_result, user:, checked_at:)
+      profile.update!(verified_at: checked_at)
+      expect_any_instance_of(VeteranDisabilityRatingResult).not_to receive(:result)
+
+      expect(read).to be_nil
+    end
+
+    it 'fails closed on corrupt rating ciphertext' do
+      rating = create(:veteran_disability_rating_result, user:, checked_at:)
+      rating.update_column(:encrypted_result, 'synthetic corrupt ciphertext')
+
+      expect(read).to be_nil
+    end
+  end
+
   it 'does not combine a legacy API-key status with OAuth history' do
     status.update!(source: VeteranStatus::ConfirmationResult::SOURCE)
     expect(read).to be_nil

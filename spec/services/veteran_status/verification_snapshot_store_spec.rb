@@ -7,17 +7,25 @@ RSpec.describe VeteranStatus::VerificationSnapshotStore do
   let(:token) { VeteranStatus::Mock::VaScenarios.token_for('found') }
   let(:confirmation_result) { client.status(access_token: token) }
   let(:service_history_result) { client.service_history(access_token: token) }
+  let(:disability_rating_result) { client.disability_rating(access_token: token) }
 
-  subject(:store) { described_class.record!(user:, confirmation_result:, service_history_result:) }
+  subject(:store) do
+    described_class.record!(
+      user:, confirmation_result:, service_history_result:, disability_rating_result:,
+    )
+  end
 
   before { UserConsentVeteranStatus.grant_retrieve!(user:) }
 
-  it 'saves both normalized results from the same attempt' do
+  it 'saves every normalized result from the same attempt' do
     expect(store).to be_success
     expect(user.reload.veteran_status_result.status).to eq(:confirmed)
     expect(user.veteran_service_history_result.result).to be_found
-    expect(user.veteran_status_result.checked_at)
-      .to eq(user.veteran_service_history_result.checked_at)
+    expect(user.veteran_disability_rating_result.result.combined_rating).to eq(70)
+    expect(
+      [user.veteran_service_history_result, user.veteran_disability_rating_result]
+        .map(&:checked_at).uniq,
+    ).to eq([user.veteran_status_result.checked_at])
   end
 
   it 'requires consent after taking the shared user lock' do
@@ -29,24 +37,21 @@ RSpec.describe VeteranStatus::VerificationSnapshotStore do
     expect(store.error_reason).to eq('consent_required')
     expect(VeteranStatusResult.where(user:)).to be_empty
     expect(VeteranServiceHistoryResult.where(user:)).to be_empty
+    expect(VeteranDisabilityRatingResult.where(user:)).to be_empty
   end
 
-  %i[status history].each do |kind|
-    it "keeps both previous rows if #{kind} already has an equal or newer result" do
-      previous_status = create(:veteran_status_result, user:, checked_at: checked_at - 1.day)
-      previous_history = create(
-        :veteran_service_history_result,
-        user:,
-        checked_at: checked_at - 1.day,
-      )
-      newer = kind == :status ? previous_status : previous_history
-      newer.update!(checked_at:)
-      old_status = previous_status.attributes
-      old_history = previous_history.attributes
+  %i[status history rating].each do |kind|
+    it "keeps every previous row if #{kind} already has an equal or newer result" do
+      previous = {
+        status: create(:veteran_status_result, user:, checked_at: checked_at - 1.day),
+        history: create(:veteran_service_history_result, user:, checked_at: checked_at - 1.day),
+        rating: create(:veteran_disability_rating_result, user:, checked_at: checked_at - 1.day),
+      }
+      previous[kind].update!(checked_at:)
+      old_attributes = previous.transform_values(&:attributes)
 
       expect(store.error_reason).to eq('newer_result_kept')
-      expect(previous_status.reload.attributes).to eq(old_status)
-      expect(previous_history.reload.attributes).to eq(old_history)
+      expect(previous.transform_values { |record| record.reload.attributes }).to eq(old_attributes)
     end
   end
 
@@ -71,6 +76,46 @@ RSpec.describe VeteranStatus::VerificationSnapshotStore do
     expect(VeteranServiceHistoryResult.where(user:)).to be_empty
   end
 
+  it 'rolls back status and history when the rating write fails or declines' do
+    allow(VeteranDisabilityRatingResult).to receive(:record!).and_return(nil)
+
+    expect(store).not_to be_success
+    expect(VeteranStatusResult.where(user:)).to be_empty
+    expect(VeteranServiceHistoryResult.where(user:)).to be_empty
+
+    allow(VeteranDisabilityRatingResult).to receive(:record!)
+      .and_raise(ActiveRecord::StatementInvalid)
+    expect do
+      described_class.record!(
+        user:, confirmation_result:, service_history_result:, disability_rating_result:,
+      )
+    end.to raise_error(ActiveRecord::StatementInvalid)
+    expect(VeteranStatusResult.where(user:)).to be_empty
+    expect(VeteranServiceHistoryResult.where(user:)).to be_empty
+  end
+
+  {
+    no_rating: -> { { 'data' => { 'attributes' => { 'combined_disability_rating' => nil } } } },
+    not_found: nil,
+  }.each do |kind, body|
+    it "saves a #{kind} disability rating snapshot" do
+      rating = if body
+                 VeteranStatus::DisabilityRatingResult.from_response_body(body.call, checked_at:)
+               else
+                 VeteranStatus::DisabilityRatingResult.not_found(checked_at:)
+               end
+
+      outcome = described_class.record!(
+        user:, confirmation_result:, service_history_result:, disability_rating_result: rating,
+      )
+
+      expect(outcome).to be_success
+      stored = user.reload.veteran_disability_rating_result.result
+      expect(stored.status).to eq(rating.status)
+      expect(stored.combined_rating).to be_nil
+    end
+  end
+
   context 'when either response is an error' do
     it 'does not store a pair with an errored status' do
       outcome = described_class.record!(
@@ -80,6 +125,7 @@ RSpec.describe VeteranStatus::VerificationSnapshotStore do
           checked_at:,
         ),
         service_history_result:,
+        disability_rating_result:,
       )
       expect(outcome).not_to be_success
       expect(VeteranStatusResult.where(user:)).to be_empty
@@ -93,18 +139,46 @@ RSpec.describe VeteranStatus::VerificationSnapshotStore do
         service_history_result: VeteranStatus::ServiceHistoryResult.error(
           reason: 'timeout', checked_at:,
         ),
+        disability_rating_result:,
       )
       expect(outcome).not_to be_success
       expect(VeteranStatusResult.where(user:)).to be_empty
     end
+
+    it 'does not store a snapshot with an errored disability rating' do
+      outcome = described_class.record!(
+        user:,
+        confirmation_result:,
+        service_history_result:,
+        disability_rating_result: VeteranStatus::DisabilityRatingResult.error(
+          reason: 'timeout', checked_at:,
+        ),
+      )
+      expect(outcome.error_reason).to eq('not_storable')
+      expect(VeteranStatusResult.where(user:)).to be_empty
+      expect(VeteranServiceHistoryResult.where(user:)).to be_empty
+    end
   end
 
-  it 'requires matching timestamps so the pair cannot look like one mixed refresh' do
+  it 'requires matching timestamps so results cannot look like one mixed refresh' do
     outcome = described_class.record!(
       user:, confirmation_result: confirmation_result.with(checked_at: checked_at - 1.second),
-      service_history_result:
+      service_history_result:, disability_rating_result:
     )
     expect(outcome.error_reason).to eq('snapshot_mismatch')
     expect(VeteranStatusResult.where(user:)).to be_empty
+  end
+
+  it 'requires the disability rating to come from the same attempt' do
+    older_rating = VeteranStatus::Mock::VerificationMockClient
+      .new(clock: -> { checked_at - 1.second })
+      .disability_rating(access_token: token)
+
+    outcome = described_class.record!(
+      user:, confirmation_result:, service_history_result:,
+      disability_rating_result: older_rating
+    )
+    expect(outcome.error_reason).to eq('snapshot_mismatch')
+    expect(VeteranDisabilityRatingResult.where(user:)).to be_empty
   end
 end

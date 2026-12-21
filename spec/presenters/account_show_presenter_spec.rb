@@ -808,6 +808,28 @@ RSpec.describe AccountShowPresenter do
         expect(VeteranStatusResult).not_to receive(:find_by)
         expect(presenter.veteran_status_removable?).to eq(true)
       end
+
+      it 'allows removal of an orphaned disability rating without reading ciphertext' do
+        record = create(:veteran_disability_rating_result, user:)
+        record.update_column(:encrypted_result, 'synthetic corrupt ciphertext')
+        expect(VeteranDisabilityRatingResult).not_to receive(:find_by)
+        expect(presenter.veteran_status_removable?).to eq(true)
+      end
+
+      it 'reads the disability rating from the same snapshot' do
+        create(:user_consent_veteran_status, user:)
+        checked_at = Time.zone.now.change(usec: 0)
+        create(
+          :veteran_status_result,
+          user:,
+          checked_at:,
+          source: VeteranStatus::LighthouseVerificationClient::STATUS_SOURCE,
+        )
+        create(:veteran_service_history_result, user:, checked_at:)
+        create(:veteran_disability_rating_result, user:, checked_at:)
+
+        expect(presenter.veteran_disability_rating_result.combined_rating).to eq(70)
+      end
     end
 
     %w[PERSON_NOT_FOUND NOT_TITLE_38 MORE_RESEARCH_REQUIRED ERROR UNRECOGNIZED].each do |reason|

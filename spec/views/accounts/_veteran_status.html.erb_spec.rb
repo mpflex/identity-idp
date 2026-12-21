@@ -18,7 +18,7 @@ RSpec.describe 'accounts/_veteran_status.html.erb' do
     )
   end
 
-  def seed_pair(reason: nil, history_trait: nil)
+  def seed_pair(reason: nil, history_trait: nil, rating_trait: nil, rating: true)
     create(:user_consent_veteran_status, user:)
     create(
       :veteran_status_result, user:, checked_at:,
@@ -26,6 +26,9 @@ RSpec.describe 'accounts/_veteran_status.html.erb' do
                               result: { status: reason ? :not_confirmed : :confirmed, reason: }
     )
     create(:veteran_service_history_result, *[history_trait].compact, user:, checked_at:)
+    return unless rating
+
+    create(:veteran_disability_rating_result, *[rating_trait].compact, user:, checked_at:)
   end
 
   def render_card
@@ -126,6 +129,41 @@ RSpec.describe 'accounts/_veteran_status.html.erb' do
     end
   end
 
+  describe 'the disability rating' do
+    it 'shows the combined rating as text only' do
+      seed_pair
+      render_card
+      document = Nokogiri::HTML.fragment(rendered)
+      section = document.at_css('section[aria-labelledby=veteran-disability-rating-heading]')
+      expect(section.at_css('h3').text)
+        .to eq(t('account.veteran_status.disability_rating.heading'))
+      expect(section.at_css('dt').text)
+        .to eq(t('account.veteran_status.disability_rating.combined'))
+      expect(section.at_css('dd').text)
+        .to eq(t('account.veteran_status.disability_rating.percentage', rating: 70))
+      attributes = document.css('*').flat_map { |node| node.attribute_nodes.map(&:value) }
+      expect(attributes.join).not_to include('70')
+      expect(rendered).not_to include('Service Connected', 'mock-icn', '2017-04-01')
+    end
+
+    { no_rating: 'none', not_found: 'not_found' }.each do |trait, key|
+      it "distinguishes a #{trait} rating from a request failure" do
+        seed_pair(rating_trait: trait)
+        render_card
+        expect(rendered).to have_content(t("account.veteran_status.disability_rating.#{key}"))
+        expect(rendered)
+          .not_to have_css('section[aria-labelledby=veteran-disability-rating-heading] dl')
+      end
+    end
+
+    it 'leaves the section out when the snapshot has no rating' do
+      seed_pair(rating: false)
+      render_card
+      expect(rendered).to have_content('Army')
+      expect(rendered).not_to have_content(t('account.veteran_status.disability_rating.heading'))
+    end
+  end
+
   it 'does not claim a legacy status and new history are one refresh' do
     seed_pair
     user.veteran_status_result.update!(source: VeteranStatus::ConfirmationResult::SOURCE)
@@ -150,7 +188,7 @@ RSpec.describe 'accounts/_veteran_status.html.erb' do
   context 'with a locked session' do
     let(:locked) { true }
 
-    it 'offers reauthentication and removal without decrypting either result' do
+    it 'offers reauthentication and removal without decrypting any result' do
       seed_pair
       expect(VeteranStatus::StoredVerification).not_to receive(:new)
       render_card
@@ -158,6 +196,7 @@ RSpec.describe 'accounts/_veteran_status.html.erb' do
       expect(rendered).not_to have_css('input[type=checkbox]')
       expect(rendered).not_to have_css('lg-time')
       expect(rendered).not_to have_content('Army')
+      expect(rendered).not_to have_content(t('account.veteran_status.disability_rating.heading'))
       expect(rendered).to have_link(t('account.veteran_status.revoke.link'))
     end
   end

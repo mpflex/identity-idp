@@ -44,7 +44,7 @@ RSpec.describe VeteranStatus::LighthouseOauthClient do
       access_token:,
       token_type: 'Bearer',
       expires_in: 3600,
-      scope: 'openid veteran_status.read service_history.read',
+      scope: 'openid veteran_status.read service_history.read disability_rating_summary.read',
       id_token:,
     }
   end
@@ -117,7 +117,7 @@ RSpec.describe VeteranStatus::LighthouseOauthClient do
         'client_id' => client_id,
         'redirect_uri' => redirect_uri,
         'response_type' => 'code',
-        'scope' => 'openid veteran_status.read service_history.read',
+        'scope' => 'openid veteran_status.read service_history.read disability_rating_summary.read',
         'state' => authorization_request.state,
         'nonce' => authorization_request.nonce,
         'code_challenge' => authorization_request.code_challenge,
@@ -211,7 +211,11 @@ RSpec.describe VeteranStatus::LighthouseOauthClient do
 
         expect(result).to be_success
         expect(result.access_token).to eq(access_token)
-        expect(result.scopes).to eq(%w[openid veteran_status.read service_history.read])
+        expect(result.scopes).to eq(
+          %w[
+            openid veteran_status.read service_history.read disability_rating_summary.read
+          ],
+        )
       end
 
       it 'verifies the id_token against the JWKS' do
@@ -510,7 +514,9 @@ RSpec.describe VeteranStatus::LighthouseOauthClient do
         stub_revoke
       end
 
-      %w[veteran_status.read service_history.read openid].each do |scope|
+      %w[
+        veteran_status.read service_history.read disability_rating_summary.read openid
+      ].each do |scope|
         context "when the user did not grant #{scope}" do
           let(:token_body) do
             super().merge(scope: (described_class::SCOPES - [scope]).join(' '))

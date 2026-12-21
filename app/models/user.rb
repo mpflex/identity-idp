@@ -66,6 +66,8 @@ class User < ApplicationRecord
   has_one :veteran_status_result, dependent: :destroy, inverse_of: :user
   # As with status, VeteranServiceHistoryResult.record! is the only write path.
   has_one :veteran_service_history_result, dependent: :destroy, inverse_of: :user
+  # As with status, VeteranDisabilityRatingResult.record! is the only write path.
+  has_one :veteran_disability_rating_result, dependent: :destroy, inverse_of: :user
   has_many :veteran_status_consents,
            class_name: 'UserConsentVeteranStatus',
            inverse_of: :user,

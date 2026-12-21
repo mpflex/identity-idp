@@ -20,7 +20,9 @@ module VeteranStatus
   # error reasons come only from VeteranStatus::HttpErrorReason.
   class LighthouseOauthClient
     SERVICE_NAME = 'va_lighthouse_oauth'
-    SCOPES = %w[openid veteran_status.read service_history.read].freeze
+    SCOPES = %w[
+      openid veteran_status.read service_history.read disability_rating_summary.read
+    ].freeze
     ID_TOKEN_ALGORITHMS = %w[RS256].freeze
     ID_TOKEN_LEEWAY_SECONDS = 60
 

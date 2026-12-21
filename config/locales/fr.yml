@@ -140,15 +140,20 @@ account.veteran_status.check_again: 'Actualiser depuis le VA'
 account.veteran_status.checked_at_html: 'Vérifié le %{timestamp_html}'
 account.veteran_status.confirmed.badge: 'Confirmé'
 account.veteran_status.confirmed.description: 'Le VA a confirmé votre statut d’ancien combattant.'
+account.veteran_status.disability_rating.combined: 'Taux d’invalidité combiné'
+account.veteran_status.disability_rating.heading: 'Taux d’invalidité'
+account.veteran_status.disability_rating.none: 'Le VA ne dispose d’aucun taux d’invalidité.'
+account.veteran_status.disability_rating.not_found: 'Le VA n’a pas pu identifier de taux d’invalidité pour le compte que vous avez autorisé.'
+account.veteran_status.disability_rating.percentage: '%{rating} %'
 account.veteran_status.flash.consent_required: Pour confirmer votre statut d’ancien combattant, sélectionnez la case pour nous autoriser à interroger le VA.
 account.veteran_status.flash.error: Nous n’avons pas pu vérifier votre statut d’ancien combattant pour le moment. Veuillez réessayer plus tard.
 account.veteran_status.flash.rate_limited: Vous avez essayé de vérifier votre statut d’ancien combattant trop de fois. Veuillez réessayer plus tard.
 account.veteran_status.flash.revoked: 'Vous avez retiré l’autorisation de vérifier votre statut d’ancien combattant. Nous avons supprimé tout résultat enregistré.'
-account.veteran_status.flash.service_history_checked: Nous avons enregistré votre statut d’ancien combattant et vos états de service du VA.
+account.veteran_status.flash.service_history_checked: Nous avons enregistré votre statut d’ancien combattant, vos états de service et votre taux d’invalidité du VA.
 account.veteran_status.flash.va_denied: Vous n’avez pas autorisé le partage de vos informations auprès du VA, nous n’avons donc rien obtenu.
 account.veteran_status.flash.va_session_expired: Votre session a pris fin pendant que vous étiez sur le site du VA. Connectez-vous, puis réessayez.
 account.veteran_status.heading: 'Statut d’ancien combattant'
-account.veteran_status.intro: 'Continuez vers le ministère des Anciens Combattants (VA) pour vous connecter et autoriser le partage de votre statut et de vos états de service. Nous conservons une copie ponctuelle, sans accès continu.'
+account.veteran_status.intro: 'Continuez vers le ministère des Anciens Combattants (VA) pour vous connecter et autoriser le partage de votre statut, de vos états de service et de votre taux d’invalidité. Nous conservons une copie ponctuelle, sans accès continu.'
 account.veteran_status.locked.description: 'Authentifiez-vous pour consulter les informations sur votre statut d’ancien combattant et interroger le VA.'
 account.veteran_status.not_confirmed.badge: 'Non confirmé'
 account.veteran_status.not_confirmed.disclaimer: 'Cela ne signifie pas que vous n’êtes pas un ancien combattant.'
@@ -162,9 +167,9 @@ account.veteran_status.not_confirmed.person_not_found.description: 'Le VA n’a 
 account.veteran_status.not_confirmed.person_not_found.next_step: 'Vérifiez le compte utilisé pour vous connecter au VA. Contactez le VA si vous avez besoin d’aide avec votre dossier.'
 account.veteran_status.not_confirmed.unrecognized.description: 'Le VA n’a pas pu confirmer votre statut d’ancien combattant. Nous n’avons pas plus de détails.'
 account.veteran_status.not_confirmed.unrecognized.next_step: 'Réessayez plus tard. Si vous avez toujours besoin d’aide, contactez le VA.'
-account.veteran_status.retrieve_consent: 'J’autorise %{app_name} à obtenir et enregistrer mon statut d’ancien combattant et mes états de service après mon autorisation du partage auprès du VA.'
+account.veteran_status.retrieve_consent: 'J’autorise %{app_name} à obtenir et enregistrer mon statut d’ancien combattant, mes états de service et mon taux d’invalidité après mon autorisation du partage auprès du VA.'
 account.veteran_status.revoke.again: 'Vous pourrez donner à nouveau votre autorisation plus tard.'
-account.veteran_status.revoke.description: '%{app_name} cessera de récupérer votre statut d’ancien combattant et vos états de service et supprimera les copies enregistrées.'
+account.veteran_status.revoke.description: '%{app_name} cessera de récupérer votre statut d’ancien combattant, vos états de service et votre taux d’invalidité et supprimera les copies enregistrées.'
 account.veteran_status.revoke.heading: 'Retirer l’autorisation de vérifier votre statut d’ancien combattant ?'
 account.veteran_status.revoke.link: 'Retirer l’autorisation et le résultat enregistré'
 account.veteran_status.revoke.submit: 'Retirer l’autorisation et le résultat enregistré'

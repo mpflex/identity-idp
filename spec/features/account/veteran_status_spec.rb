@@ -31,13 +31,17 @@ RSpec.feature 'VA verification account card' do
       ActionController::Base.allow_forgery_protection = original
     end
 
-    it 'retrieves through VA approval, cancels removal, then deletes both saved results' do
+    it 'retrieves through VA approval, cancels removal, then deletes every saved result' do
       sign_in_live_with_2fa(user)
       visit account_path
       fetch_from_va
       expect(page).to have_content(t('account.veteran_status.confirmed.description'))
       expect(page).to have_content('Army')
       expect(page).to have_content('Air Force')
+      expect(page).to have_content(t('account.veteran_status.disability_rating.combined'))
+      expect(page).to have_content(
+        t('account.veteran_status.disability_rating.percentage', rating: 70),
+      )
       click_link t('account.veteran_status.revoke.link')
       expect(page).to have_current_path(account_veteran_status_revoke_path)
       click_link t('links.cancel')
@@ -48,6 +52,7 @@ RSpec.feature 'VA verification account card' do
       expect(page).to have_current_path(account_path)
       expect(VeteranStatusResult.exists?(user_id: user.id)).to eq(false)
       expect(VeteranServiceHistoryResult.exists?(user_id: user.id)).to eq(false)
+      expect(VeteranDisabilityRatingResult.exists?(user_id: user.id)).to eq(false)
       expect(UserConsentVeteranStatus.active.where(user:)).to be_empty
       expect(page).to have_button(t('account.veteran_status.check'))
     end

@@ -97,6 +97,71 @@ RSpec.describe VeteranStatus::VerificationRetrieval do
     end
   end
 
+  context 'when VA returns a disability rating' do
+    it 'is retrieved and stored with the same token and attempt' do
+      result = call
+
+      expect(result).to be_success
+      expect(result.disability_rating_result.combined_rating).to eq(70)
+      expect(result.disability_rating_result.checked_at).to eq(checked_at)
+      record = VeteranDisabilityRatingResult.find_by!(user:)
+      expect(record.result.combined_rating).to eq(70)
+      expect(record.checked_at).to eq(user.reload.veteran_status_result.checked_at)
+    end
+
+    it 'logs nothing about the rating' do
+      call
+
+      expect(logged_events.to_s).not_to include('70')
+    end
+  end
+
+  context 'when VA cannot identify the veteran for the disability rating' do
+    let(:code) { scenarios.code_for('not_identifiable') }
+
+    it 'stores a not_found rating snapshot' do
+      expect(call).to be_success
+      expect(VeteranDisabilityRatingResult.find_by!(user:).result.status).to eq(:not_found)
+    end
+  end
+
+  context 'when the disability rating request fails' do
+    before do
+      allow(verification_client).to receive(:disability_rating).and_return(
+        VeteranStatus::DisabilityRatingResult.error(reason: 'server_error', checked_at:),
+      )
+    end
+
+    it 'fails the whole refresh, stores nothing and still revokes the token' do
+      previous_status = create(:veteran_status_result, user:, checked_at: checked_at - 1.day)
+      attributes = previous_status.attributes
+
+      result = call
+
+      expect(result).not_to be_success
+      expect(result.error_reason).to eq('server_error')
+      expect(previous_status.reload.attributes).to eq(attributes)
+      expect(VeteranServiceHistoryResult.where(user:)).to be_empty
+      expect(VeteranDisabilityRatingResult.where(user:)).to be_empty
+      expect(oauth_client).to have_received(:revoke).once
+      expect(logged_events).to eq(
+        [{ success: false, outcome: 'error', error_reason: 'server_error' }],
+      )
+    end
+  end
+
+  context 'when the disability rating client raises' do
+    before do
+      allow(verification_client).to receive(:disability_rating).and_raise(StandardError, 'boom')
+    end
+
+    it 'fails with unexpected_error and still revokes the token' do
+      expect(call.error_reason).to eq('unexpected_error')
+      expect(oauth_client).to have_received(:revoke).once
+      expect(VeteranStatusResult.where(user:)).to be_empty
+    end
+  end
+
   context 'when the service history client raises' do
     before do
       allow(verification_client).to receive(:service_history).and_raise(StandardError, 'boom')
@@ -404,7 +469,8 @@ RSpec.describe VeteranStatus::VerificationRetrieval do
       'authorization_request_expired', 'state_mismatch', 'consent_required', 'missing_code',
       'unexpected_error',
       *VeteranStatus::OauthTokenResult::ERROR_REASONS,
-      *VeteranStatus::ServiceHistoryResult::ERROR_REASONS
+      *VeteranStatus::ServiceHistoryResult::ERROR_REASONS,
+      *VeteranStatus::DisabilityRatingResult::ERROR_REASONS
     )
   end
 end

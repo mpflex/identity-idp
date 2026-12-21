@@ -155,6 +155,127 @@ RSpec.describe VeteranStatus::LighthouseVerificationClient do
     end
   end
 
+  describe '#disability_rating' do
+    let(:disability_rating_url) { "#{base_url}/summary/disability_rating" }
+
+    def rating_fixture(name)
+      File.read(
+        Rails.root.join('spec', 'fixtures', 'va_lighthouse', 'disability_rating', "#{name}.json"),
+      )
+    end
+
+    def stub_disability_rating(status: 200, body: rating_fixture('found'),
+                               content_type: 'application/json')
+      stub_request(:get, disability_rating_url).to_return(
+        status:, headers: { 'Content-Type' => content_type }, body:,
+      )
+    end
+
+    def disability_rating
+      client.disability_rating(access_token:)
+    end
+
+    it_behaves_like 'a VA disability rating client' do
+      before { stub_disability_rating }
+    end
+
+    it 'gets the summary with the bearer token, sending nothing about the veteran' do
+      stub_disability_rating
+
+      result = disability_rating
+
+      expect(result).to be_found
+      expect(result.combined_rating).to eq(100)
+      expect(result.checked_at).to eq(checked_at)
+      expect(
+        a_request(:get, disability_rating_url).with do |request|
+          request.headers['Authorization'] == "Bearer #{access_token}" &&
+            request.headers['Accept'] == 'application/json' &&
+            request.uri.query.nil? && request.body.blank?
+        end,
+      ).to have_been_made.once
+    end
+
+    it 'never calls the full endpoint, which also returns diagnoses' do
+      stub_disability_rating
+
+      disability_rating
+
+      expect(a_request(:get, "#{base_url}/disability_rating")).not_to have_been_made
+    end
+
+    it 'returns found with no rating when every indicator is null' do
+      stub_disability_rating(body: rating_fixture('no_rating'))
+
+      result = disability_rating
+
+      expect(result).to be_found
+      expect(result.combined_rating).to be_nil
+    end
+
+    it 'returns not_found when VA cannot identify the veteran (404)' do
+      stub_disability_rating(status: 404, body: rating_fixture('not_found'))
+
+      expect(disability_rating.status).to eq(:not_found)
+    end
+
+    it 'returns a not_found error, not a not-identified veteran, for a generic 404' do
+      stub_disability_rating(status: 404, body: { errors: [{ title: 'Not Found' }] }.to_json)
+
+      result = disability_rating
+
+      expect(result.status).to eq(:error)
+      expect(result.error_reason).to eq('not_found')
+    end
+
+    {
+      401 => 'unauthorized',
+      403 => 'forbidden',
+      429 => 'rate_limited',
+      500 => 'server_error',
+      503 => 'server_error',
+    }.each do |status, reason|
+      it "returns #{reason} for #{status}" do
+        stub_disability_rating(status:, body: '{"errors":[]}')
+
+        expect(disability_rating.error_reason).to eq(reason)
+      end
+    end
+
+    it 'returns timeout on a timeout' do
+      stub_request(:get, disability_rating_url).to_timeout
+
+      expect(disability_rating.error_reason).to eq('timeout')
+    end
+
+    it 'returns unexpected_response for a 200 that is not a rating summary' do
+      stub_disability_rating(body: '<html>maintenance</html>', content_type: 'text/html')
+      expect(disability_rating.error_reason).to eq('unexpected_response')
+
+      stub_disability_rating(body: '{"data":[]}')
+      expect(disability_rating.error_reason).to eq('unexpected_response')
+    end
+
+    it 'does not request anything without a token or base URL' do
+      expect(client.disability_rating(access_token: '').error_reason).to eq('missing_token')
+      expect(described_class.new(base_url: '').disability_rating(access_token:).error_reason)
+        .to eq('not_configured')
+      expect(a_request(:any, /va\.example\.test/)).not_to have_been_made
+    end
+
+    it 'never puts the token into a result or the log' do
+      stub_disability_rating(status: 401, body: { error: access_token }.to_json)
+      log = StringIO.new
+      allow(Rails).to receive(:logger).and_return(ActiveSupport::Logger.new(log))
+
+      result = disability_rating
+
+      expect(result.inspect).not_to include(access_token)
+      expect(result.to_payload.to_json).not_to include(access_token)
+      expect(log.string).not_to include(access_token)
+    end
+  end
+
   describe '#fetch' do
     it 'gets service history with the bearer token' do
       stub_service_history

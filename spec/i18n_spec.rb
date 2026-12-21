@@ -74,6 +74,7 @@ module I18n
         { key: 'account.connected_delegation.associated_html', locales: %i[es fr zh] },
         { key: 'account.connected_delegation.description', locales: %i[es fr zh] },
         { key: 'account.connected_delegation.permission1_html', locales: %i[es fr zh] },
+        { key: 'account.veteran_status.disability_rating.percentage', locales: %i[zh] }, # Same format as English
         { key: 'account.email_language.name.en', locales: %i[es fr zh] },
         { key: 'account.email_language.name.es', locales: %i[es fr zh] },
         { key: 'account.email_language.name.fr', locales: %i[es fr zh] },

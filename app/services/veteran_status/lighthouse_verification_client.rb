@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module VeteranStatus
-  # Calls VA's OAuth-backed verification API. Both endpoints identify the veteran from
+  # Calls VA's OAuth-backed verification API. Every endpoint identifies the veteran from
   # the token's launch context, never demographics. The connection is shared, but bearer
   # headers are per-request so the client retains no token in its default headers.
   # Faraday exceptions can carry request credentials; only fixed error reasons escape.
@@ -35,6 +35,24 @@ module VeteranStatus
     end
     # Compatibility name for the original Service History client interface.
     alias_method :fetch, :service_history
+
+    # The combined rating only: the summary endpoint and its narrower scope, which unlike
+    # GET /disability_rating carry no diagnoses.
+    def disability_rating(access_token:)
+      checked_at = @clock.call
+      reason = configuration_error(access_token)
+      return DisabilityRatingResult.error(reason:, checked_at:) if reason
+
+      DisabilityRatingResult.from_response_body(
+        get('summary/disability_rating', access_token), checked_at:
+      )
+    rescue Faraday::Error => e
+      if veteran_not_identifiable?(e)
+        DisabilityRatingResult.not_found(checked_at:)
+      else
+        DisabilityRatingResult.error(reason: HttpErrorReason.for(e), checked_at:)
+      end
+    end
 
     def status(access_token:)
       checked_at = @clock.call

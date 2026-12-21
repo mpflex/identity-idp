@@ -1,0 +1,21 @@
+{
+  "data": {
+    "id": "12303",
+    "type": "disability-rating",
+    "attributes": {
+      "combined_disability_rating": 100,
+      "combined_effective_date": "2018-03-27",
+      "legal_effective_date": "2018-03-27",
+      "individual_ratings": [
+        {
+          "decision": "Service Connected",
+          "disability_rating_id": "1070379",
+          "effective_date": "2018-03-27",
+          "rating_end_date": "2022-08-27",
+          "rating_percentage": 50,
+          "static_ind": true
+        }
+      ]
+    }
+  }
+}
