@@ -61,6 +61,19 @@ RSpec.describe VeteranStatus::Mock::OauthMockClient do
       end
     end
 
+    context 'when disability rating is enabled' do
+      before do
+        allow(IdentityConfig.store).to receive(:va_lighthouse_disability_rating_enabled)
+          .and_return(true)
+      end
+
+      it 'includes the required rating scope' do
+        expect(exchange(scenarios.code_for('found')).scopes).to eq(
+          %w[openid veteran_status.read service_history.read disability_rating_summary.read],
+        )
+      end
+    end
+
     it 'returns insufficient_scope for the missing_scope scenario' do
       expect(exchange(scenarios.code_for('missing_scope')).error_reason)
         .to eq('insufficient_scope')

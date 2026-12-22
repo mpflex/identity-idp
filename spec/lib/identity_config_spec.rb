@@ -45,6 +45,18 @@ RSpec.describe IdentityConfig do
     end
   end
 
+  describe 'va_lighthouse_disability_rating_enabled' do
+    let(:key) { 'va_lighthouse_disability_rating_enabled' }
+
+    it 'is off by default and on only in the tracked development override' do
+      expect(default_yaml_config.fetch(key)).to eq(false)
+      expect(default_yaml_config.fetch('development').fetch(key)).to eq(true)
+      expect(default_yaml_config.fetch('test')).not_to have_key(key)
+      expect(default_yaml_config.fetch('production')).not_to have_key(key)
+      expect(IdentityConfig.store.va_lighthouse_disability_rating_enabled).to eq(false)
+    end
+  end
+
   describe 'idv_contact_phone_number' do
     it 'has config value for contact phone number' do
       contact_number = Identity::Hostdata.config.idv_contact_phone_number

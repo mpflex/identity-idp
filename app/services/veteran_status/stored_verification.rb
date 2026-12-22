@@ -3,8 +3,8 @@
 module VeteranStatus
   # Reads only a current, consented OAuth pair from the same attempt. Legacy status-only
   # results and mixed timestamps are not presented as a combined refresh. No PII is needed.
-  # The disability rating is optional: it is included only when it is from the same attempt,
-  # so a pair saved without one is still shown, and an older rating never is.
+  # When enabled, rating is included only from the same attempt; legacy pairs without a
+  # rating remain readable. When disabled, rating is never queried or decrypted.
   class StoredVerification
     Snapshot = RedactedStruct.new(
       :confirmation_result, :service_history_result, :disability_rating_result, :checked_at,
@@ -50,6 +50,8 @@ module VeteranStatus
 
     # A corrupt rating fails closed with the rest of the snapshot, like corrupt history.
     def disability_rating(checked_at, profile)
+      return unless IdentityConfig.store.va_lighthouse_disability_rating_enabled
+
       rating = VeteranDisabilityRatingResult.find_by(user_id: @user.id)
       return unless rating&.checked_at == checked_at && rating.current?(active_profile: profile)
 

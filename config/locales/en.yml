@@ -149,11 +149,13 @@ account.veteran_status.flash.consent_required: To confirm your veteran status, s
 account.veteran_status.flash.error: We couldn’t check your veteran status right now. Please try again later.
 account.veteran_status.flash.rate_limited: You’ve tried to check your veteran status too many times. Please try again later.
 account.veteran_status.flash.revoked: 'You removed permission to check your veteran status. We deleted any saved result.'
-account.veteran_status.flash.service_history_checked: We saved your veteran status, service history, and disability rating from the VA.
+account.veteran_status.flash.service_history_checked: We saved your veteran status and service history from the VA.
+account.veteran_status.flash.service_history_checked_with_disability_rating: We saved your veteran status, service history, and disability rating from the VA.
 account.veteran_status.flash.va_denied: You didn’t approve sharing your information at the VA, so we didn’t get anything.
 account.veteran_status.flash.va_session_expired: Your session ended while you were at the VA. Sign in, then try again.
 account.veteran_status.heading: 'Veteran status'
-account.veteran_status.intro: 'Continue to the Department of Veterans Affairs (VA) to sign in and approve sharing your veteran status, service history, and disability rating. We save a point-in-time copy, not ongoing access.'
+account.veteran_status.intro: 'Continue to the Department of Veterans Affairs (VA) to sign in and approve sharing your veteran status and service history. We save a point-in-time copy, not ongoing access.'
+account.veteran_status.intro_with_disability_rating: 'Continue to the Department of Veterans Affairs (VA) to sign in and approve sharing your veteran status, service history, and disability rating. We save a point-in-time copy, not ongoing access.'
 account.veteran_status.locked.description: 'Authenticate to view veteran status information and check with the VA.'
 account.veteran_status.not_confirmed.badge: 'Not confirmed'
 account.veteran_status.not_confirmed.disclaimer: 'This does not mean you are not a veteran.'
@@ -167,7 +169,8 @@ account.veteran_status.not_confirmed.person_not_found.description: 'The VA could
 account.veteran_status.not_confirmed.person_not_found.next_step: 'Check which account you used to sign in at the VA. Contact the VA if you need help with your records.'
 account.veteran_status.not_confirmed.unrecognized.description: 'The VA could not confirm your veteran status. We do not have more details.'
 account.veteran_status.not_confirmed.unrecognized.next_step: 'Try checking again later. If you still need help, contact the VA.'
-account.veteran_status.retrieve_consent: 'I allow %{app_name} to retrieve and save my veteran status, service history, and disability rating after I approve sharing at the VA.'
+account.veteran_status.retrieve_consent: 'I allow %{app_name} to retrieve and save my veteran status and service history after I approve sharing at the VA.'
+account.veteran_status.retrieve_consent_with_disability_rating: 'I allow %{app_name} to retrieve and save my veteran status, service history, and disability rating after I approve sharing at the VA.'
 account.veteran_status.revoke.again: 'You can give permission again later.'
 account.veteran_status.revoke.description: '%{app_name} will stop retrieving your veteran status, service history, and disability rating and delete any saved copies.'
 account.veteran_status.revoke.heading: 'Remove permission to check your veteran status?'

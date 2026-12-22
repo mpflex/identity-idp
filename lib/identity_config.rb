@@ -652,6 +652,7 @@ module IdentityConfig
     config.add(:usps_upload_sftp_password, type: :string)
     config.add(:usps_upload_sftp_timeout, type: :integer)
     config.add(:usps_upload_sftp_username, type: :string)
+    config.add(:va_lighthouse_disability_rating_enabled, type: :boolean)
     config.add(:va_lighthouse_oauth_base_url, type: :string)
     config.add(:va_lighthouse_oauth_client_id, type: :string)
     config.add(:va_lighthouse_oauth_client_secret, type: :string)

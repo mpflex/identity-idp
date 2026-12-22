@@ -23,7 +23,29 @@ RSpec.describe VeteranStatus::StoredVerification do
     expect(result.inspect).not_to include('Army', 'confirmed', checked_at.to_s)
   end
 
-  describe 'the disability rating' do
+  context 'when disability rating is disabled (the default)' do
+    it 'does not query or decrypt even a matching corrupt rating, and still reads the pair' do
+      rating = create(:veteran_disability_rating_result, user:, checked_at:)
+      rating.update_column(:encrypted_result, 'synthetic corrupt ciphertext')
+      attributes = rating.attributes
+      expect(VeteranDisabilityRatingResult).not_to receive(:find_by)
+      expect_any_instance_of(VeteranDisabilityRatingResult).not_to receive(:result)
+
+      snapshot = read
+
+      expect(snapshot.confirmation_result).to be_confirmed
+      expect(snapshot.service_history_result).to be_found
+      expect(snapshot.disability_rating_result).to be_nil
+      expect(rating.reload.attributes).to eq(attributes)
+    end
+  end
+
+  describe 'the disability rating when enabled' do
+    before do
+      allow(IdentityConfig.store).to receive(:va_lighthouse_disability_rating_enabled)
+        .and_return(true)
+    end
+
     it 'is included when it is from the same attempt, without exposing it' do
       create(:veteran_disability_rating_result, user:, checked_at:)
 
@@ -31,7 +53,7 @@ RSpec.describe VeteranStatus::StoredVerification do
       expect(read.inspect).not_to include('70')
     end
 
-    it 'is optional, so a pair saved without one is still shown' do
+    it 'keeps a legacy pair saved without a rating readable' do
       expect(read.service_history_result).to be_found
       expect(read.disability_rating_result).to be_nil
     end

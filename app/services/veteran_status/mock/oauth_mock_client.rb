@@ -50,7 +50,7 @@ module VeteranStatus
         else
           OauthTokenResult.success(
             access_token: VaScenarios.token_for(scenario),
-            scopes: LighthouseOauthClient::SCOPES,
+            scopes: LighthouseOauthClient.scopes,
           )
         end
       end

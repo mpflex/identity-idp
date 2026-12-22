@@ -44,7 +44,7 @@ RSpec.describe VeteranStatus::LighthouseOauthClient do
       access_token:,
       token_type: 'Bearer',
       expires_in: 3600,
-      scope: 'openid veteran_status.read service_history.read disability_rating_summary.read',
+      scope: 'openid veteran_status.read service_history.read',
       id_token:,
     }
   end
@@ -117,7 +117,7 @@ RSpec.describe VeteranStatus::LighthouseOauthClient do
         'client_id' => client_id,
         'redirect_uri' => redirect_uri,
         'response_type' => 'code',
-        'scope' => 'openid veteran_status.read service_history.read disability_rating_summary.read',
+        'scope' => 'openid veteran_status.read service_history.read',
         'state' => authorization_request.state,
         'nonce' => authorization_request.nonce,
         'code_challenge' => authorization_request.code_challenge,
@@ -139,6 +139,19 @@ RSpec.describe VeteranStatus::LighthouseOauthClient do
 
       expect(client.authorization_url(authorization_request))
         .to start_with("#{authorization_endpoint}?")
+    end
+
+    context 'when disability rating is enabled' do
+      before do
+        allow(IdentityConfig.store).to receive(:va_lighthouse_disability_rating_enabled)
+          .and_return(true)
+      end
+
+      it 'also requests the required disability rating scope' do
+        expect(query['scope'].split).to eq(
+          %w[openid veteran_status.read service_history.read disability_rating_summary.read],
+        )
+      end
     end
 
     context 'when not configured' do
@@ -212,9 +225,7 @@ RSpec.describe VeteranStatus::LighthouseOauthClient do
         expect(result).to be_success
         expect(result.access_token).to eq(access_token)
         expect(result.scopes).to eq(
-          %w[
-            openid veteran_status.read service_history.read disability_rating_summary.read
-          ],
+          %w[openid veteran_status.read service_history.read],
         )
       end
 
@@ -514,9 +525,7 @@ RSpec.describe VeteranStatus::LighthouseOauthClient do
         stub_revoke
       end
 
-      %w[
-        veteran_status.read service_history.read disability_rating_summary.read openid
-      ].each do |scope|
+      %w[veteran_status.read service_history.read openid].each do |scope|
         context "when the user did not grant #{scope}" do
           let(:token_body) do
             super().merge(scope: (described_class::SCOPES - [scope]).join(' '))
@@ -529,6 +538,44 @@ RSpec.describe VeteranStatus::LighthouseOauthClient do
             expect(result.access_token).to be_nil
             expect(a_request(:post, revoke_url)).to have_been_made.once
           end
+        end
+      end
+    end
+
+    context 'when disability rating is enabled' do
+      before do
+        allow(IdentityConfig.store).to receive(:va_lighthouse_disability_rating_enabled)
+          .and_return(true)
+        stub_token
+        stub_jwks
+        stub_revoke
+      end
+
+      it 'rejects and revokes a token that lacks the required rating scope' do
+        expect(exchange.error_reason).to eq('insufficient_scope')
+        expect(a_request(:post, revoke_url)).to have_been_made.once
+      end
+
+      context 'with all requested scopes granted' do
+        let(:token_body) do
+          super().merge(
+            scope: 'openid veteran_status.read service_history.read disability_rating_summary.read',
+          )
+        end
+
+        it 'accepts the token' do
+          expect(exchange).to be_success
+          expect(a_request(:post, revoke_url)).not_to have_been_made
+        end
+      end
+
+      context 'with scope omitted' do
+        let(:token_body) { super().except(:scope) }
+
+        it 'uses all requested scopes, including rating' do
+          expect(exchange.scopes).to eq(
+            %w[openid veteran_status.read service_history.read disability_rating_summary.read],
+          )
         end
       end
     end

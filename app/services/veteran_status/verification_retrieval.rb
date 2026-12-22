@@ -3,8 +3,8 @@
 module VeteranStatus
   # Completes the consent round trip using one token and one timestamp for every endpoint.
   # State and current consent are checked before exchange. Requests run outside the storage
-  # transaction; status, history and disability rating are then saved together or none is
-  # changed. Never grants consent.
+  # transaction; all requested datasets are then saved together or none is changed.
+  # Disability rating is requested only when enabled. Never grants consent.
   # Every issued token is revoked on completion, including request/storage failures. Exactly
   # one outcome event is logged, without status/reason values, history, code or token.
   class VerificationRetrieval
@@ -83,8 +83,10 @@ module VeteranStatus
       service_history_result = verification_client.service_history(access_token:)
       return failed(service_history_result.error_reason) if service_history_result.status == :error
 
-      disability_rating_result = verification_client.disability_rating(access_token:)
-      if disability_rating_result.status == :error
+      disability_rating_result = if IdentityConfig.store.va_lighthouse_disability_rating_enabled
+                                   verification_client.disability_rating(access_token:)
+                                 end
+      if disability_rating_result&.status == :error
         return failed(disability_rating_result.error_reason)
       end
 

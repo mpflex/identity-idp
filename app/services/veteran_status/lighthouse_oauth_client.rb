@@ -10,7 +10,7 @@ module VeteranStatus
   # - The client authenticates to the token and revocation endpoints with HTTP Basic.
   # - The id_token is verified against VA's JWKS (RSA signing keys only): RS256 signature,
   #   issuer, audience (with azp when there are several), expiry, required claims and nonce.
-  # - Every scope in SCOPES must be granted, since Okta lets the user deny individual scopes.
+  # - Every requested scope must be granted, since Okta lets users deny individual scopes.
   # - Once VA has issued an access token, any failure revokes it and it is not returned.
   # - Sharing is point-in-time: no offline_access, so no refresh token. Callers use the
   #   access token once, then #revoke it.
@@ -20,13 +20,19 @@ module VeteranStatus
   # error reasons come only from VeteranStatus::HttpErrorReason.
   class LighthouseOauthClient
     SERVICE_NAME = 'va_lighthouse_oauth'
-    SCOPES = %w[
-      openid veteran_status.read service_history.read disability_rating_summary.read
-    ].freeze
+    SCOPES = %w[openid veteran_status.read service_history.read].freeze
+    DISABILITY_RATING_SCOPE = 'disability_rating_summary.read'
+
     ID_TOKEN_ALGORITHMS = %w[RS256].freeze
     ID_TOKEN_LEEWAY_SECONDS = 60
 
     class NotConfiguredError < StandardError; end
+
+    def self.scopes
+      return SCOPES unless IdentityConfig.store.va_lighthouse_disability_rating_enabled
+
+      [*SCOPES, DISABILITY_RATING_SCOPE]
+    end
 
     def initialize(
       base_url: IdentityConfig.store.va_lighthouse_oauth_base_url,
@@ -42,6 +48,7 @@ module VeteranStatus
       @issuer = issuer
       @redirect_uri = redirect_uri
       @timeout = timeout
+      @scopes = self.class.scopes
     end
 
     def configured?
@@ -66,7 +73,7 @@ module VeteranStatus
         client_id: @client_id,
         redirect_uri: @redirect_uri,
         response_type: 'code',
-        scope: SCOPES.join(' '),
+        scope: @scopes.join(' '),
         state: authorization_request.state,
         nonce: authorization_request.nonce,
         code_challenge: authorization_request.code_challenge,
@@ -159,14 +166,14 @@ module VeteranStatus
       return nil unless body['token_type'].to_s.casecmp?('bearer')
 
       # RFC 6749 5.1: an omitted scope means the requested scopes were granted.
-      scopes = body.key?('scope') ? body['scope'].to_s.split : SCOPES
+      scopes = body.key?('scope') ? body['scope'].to_s.split : @scopes
       [access_token, scopes]
     end
 
     # VA has issued the access token, so every failure from here revokes it.
     def validate_issued_token(access_token:, scopes:, body:, nonce:)
       reason = id_token_error(body['id_token'], nonce:)
-      reason ||= 'insufficient_scope' unless (SCOPES - scopes).empty?
+      reason ||= 'insufficient_scope' unless (@scopes - scopes).empty?
       return OauthTokenResult.success(access_token:, scopes:) unless reason
 
       revoke(access_token:)

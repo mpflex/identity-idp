@@ -57,6 +57,39 @@ RSpec.describe VeteranStatus::VerificationRetrieval do
     end
   end
 
+  context 'when disability rating is disabled (the default)' do
+    it 'fetches and stores only status/history, with no rating client or writer dependency' do
+      expect(verification_client).not_to receive(:disability_rating)
+      expect(VeteranDisabilityRatingResult).not_to receive(:find_by)
+      expect(VeteranDisabilityRatingResult).not_to receive(:record!)
+
+      result = call
+
+      expect(result).to be_success
+      expect(result.disability_rating_result).to be_nil
+      expect(user.reload.veteran_status_result).to be_present
+      expect(user.veteran_service_history_result).to be_present
+      expect(VeteranDisabilityRatingResult.where(user:)).to be_empty
+      expect(oauth_client).to have_received(:revoke).once
+    end
+
+    it 'ignores rating endpoint errors and preserves an existing rating without decrypting it' do
+      rating = create(:veteran_disability_rating_result, user:, checked_at: checked_at + 1.day)
+      rating.update_column(:encrypted_result, 'synthetic corrupt ciphertext')
+      attributes = rating.attributes
+      expect_any_instance_of(VeteranDisabilityRatingResult).not_to receive(:result)
+      expect(verification_client).not_to receive(:disability_rating)
+
+      result = retrieval.call(
+        authorization_request:, state:, code: scenarios.code_for('disability_rating_error'), error:,
+      )
+
+      expect(result).to be_success
+      expect(rating.reload.attributes).to eq(attributes)
+      expect(oauth_client).to have_received(:revoke).once
+    end
+  end
+
   context 'when VA has no service history on record' do
     let(:code) { scenarios.code_for('no_service_history') }
 
@@ -97,99 +130,106 @@ RSpec.describe VeteranStatus::VerificationRetrieval do
     end
   end
 
-  context 'when VA returns a disability rating' do
-    it 'is retrieved and stored with the same token and attempt' do
-      result = call
-
-      expect(result).to be_success
-      expect(result.disability_rating_result.combined_rating).to eq(70)
-      expect(result.disability_rating_result.checked_at).to eq(checked_at)
-      record = VeteranDisabilityRatingResult.find_by!(user:)
-      expect(record.result.combined_rating).to eq(70)
-      expect(record.checked_at).to eq(user.reload.veteran_status_result.checked_at)
-    end
-
-    it 'logs nothing about the rating' do
-      call
-
-      expect(logged_events.to_s).not_to include('70')
-    end
-  end
-
-  context 'when VA cannot identify the veteran for the disability rating' do
-    let(:code) { scenarios.code_for('not_identifiable') }
-
-    it 'stores a not_found rating snapshot' do
-      expect(call).to be_success
-      expect(VeteranDisabilityRatingResult.find_by!(user:).result.status).to eq(:not_found)
-    end
-  end
-
-  context 'when the disability rating request fails' do
+  context 'when disability rating is enabled' do
     before do
-      allow(verification_client).to receive(:disability_rating).and_return(
-        VeteranStatus::DisabilityRatingResult.error(reason: 'server_error', checked_at:),
-      )
+      allow(IdentityConfig.store).to receive(:va_lighthouse_disability_rating_enabled)
+        .and_return(true)
     end
 
-    it 'fails the whole refresh, stores nothing and still revokes the token' do
-      previous_status = create(:veteran_status_result, user:, checked_at: checked_at - 1.day)
-      attributes = previous_status.attributes
+    context 'when VA returns a disability rating' do
+      it 'is retrieved and stored with the same token and attempt' do
+        result = call
 
-      result = call
+        expect(result).to be_success
+        expect(result.disability_rating_result.combined_rating).to eq(70)
+        expect(result.disability_rating_result.checked_at).to eq(checked_at)
+        record = VeteranDisabilityRatingResult.find_by!(user:)
+        expect(record.result.combined_rating).to eq(70)
+        expect(record.checked_at).to eq(user.reload.veteran_status_result.checked_at)
+      end
 
-      expect(result).not_to be_success
-      expect(result.error_reason).to eq('server_error')
-      expect(previous_status.reload.attributes).to eq(attributes)
-      expect(VeteranServiceHistoryResult.where(user:)).to be_empty
-      expect(VeteranDisabilityRatingResult.where(user:)).to be_empty
-      expect(oauth_client).to have_received(:revoke).once
-      expect(logged_events).to eq(
-        [{ success: false, outcome: 'error', error_reason: 'server_error' }],
-      )
-    end
-  end
+      it 'logs nothing about the rating' do
+        call
 
-  context 'when the disability rating response is missing the rating field' do
-    before do
-      allow(verification_client).to receive(:disability_rating).and_return(
-        VeteranStatus::DisabilityRatingResult.from_response_body(
-          { 'data' => { 'attributes' => {} } }, checked_at:
-        ),
-      )
+        expect(logged_events.to_s).not_to include('70')
+      end
     end
 
-    it 'preserves the previous snapshot and still revokes the token' do
-      previous = {
-        status: create(:veteran_status_result, user:, checked_at: checked_at - 1.day),
-        history: create(:veteran_service_history_result, user:, checked_at: checked_at - 1.day),
-        rating: create(:veteran_disability_rating_result, user:, checked_at: checked_at - 1.day),
-      }
-      old_attributes = previous.transform_values(&:attributes)
+    context 'when VA cannot identify the veteran for the disability rating' do
+      let(:code) { scenarios.code_for('not_identifiable') }
 
-      result = call
-
-      expect(result).not_to be_success
-      expect(result.stored).to eq(false)
-      expect(result.error_reason).to eq('unexpected_response')
-      expect(previous.transform_values { |record| record.reload.attributes }).to eq(old_attributes)
-      expect(oauth_client).to have_received(:revoke)
-        .with(access_token: scenarios.token_for('found')).once
-      expect(logged_events).to eq(
-        [{ success: false, outcome: 'error', error_reason: 'unexpected_response' }],
-      )
-    end
-  end
-
-  context 'when the disability rating client raises' do
-    before do
-      allow(verification_client).to receive(:disability_rating).and_raise(StandardError, 'boom')
+      it 'stores a not_found rating snapshot' do
+        expect(call).to be_success
+        expect(VeteranDisabilityRatingResult.find_by!(user:).result.status).to eq(:not_found)
+      end
     end
 
-    it 'fails with unexpected_error and still revokes the token' do
-      expect(call.error_reason).to eq('unexpected_error')
-      expect(oauth_client).to have_received(:revoke).once
-      expect(VeteranStatusResult.where(user:)).to be_empty
+    context 'when the disability rating request fails' do
+      before do
+        allow(verification_client).to receive(:disability_rating).and_return(
+          VeteranStatus::DisabilityRatingResult.error(reason: 'server_error', checked_at:),
+        )
+      end
+
+      it 'fails the whole refresh, stores nothing and still revokes the token' do
+        previous_status = create(:veteran_status_result, user:, checked_at: checked_at - 1.day)
+        attributes = previous_status.attributes
+
+        result = call
+
+        expect(result).not_to be_success
+        expect(result.error_reason).to eq('server_error')
+        expect(previous_status.reload.attributes).to eq(attributes)
+        expect(VeteranServiceHistoryResult.where(user:)).to be_empty
+        expect(VeteranDisabilityRatingResult.where(user:)).to be_empty
+        expect(oauth_client).to have_received(:revoke).once
+        expect(logged_events).to eq(
+          [{ success: false, outcome: 'error', error_reason: 'server_error' }],
+        )
+      end
+    end
+
+    context 'when the disability rating response is missing the rating field' do
+      before do
+        allow(verification_client).to receive(:disability_rating).and_return(
+          VeteranStatus::DisabilityRatingResult.from_response_body(
+            { 'data' => { 'attributes' => {} } }, checked_at:
+          ),
+        )
+      end
+
+      it 'preserves the previous snapshot and still revokes the token' do
+        previous = {
+          status: create(:veteran_status_result, user:, checked_at: checked_at - 1.day),
+          history: create(:veteran_service_history_result, user:, checked_at: checked_at - 1.day),
+          rating: create(:veteran_disability_rating_result, user:, checked_at: checked_at - 1.day),
+        }
+        old_attributes = previous.transform_values(&:attributes)
+
+        result = call
+
+        expect(result).not_to be_success
+        expect(result.stored).to eq(false)
+        expect(result.error_reason).to eq('unexpected_response')
+        expect(previous.transform_values { |row| row.reload.attributes }).to eq(old_attributes)
+        expect(oauth_client).to have_received(:revoke)
+          .with(access_token: scenarios.token_for('found')).once
+        expect(logged_events).to eq(
+          [{ success: false, outcome: 'error', error_reason: 'unexpected_response' }],
+        )
+      end
+    end
+
+    context 'when the disability rating client raises' do
+      before do
+        allow(verification_client).to receive(:disability_rating).and_raise(StandardError, 'boom')
+      end
+
+      it 'fails with unexpected_error and still revokes the token' do
+        expect(call.error_reason).to eq('unexpected_error')
+        expect(oauth_client).to have_received(:revoke).once
+        expect(VeteranStatusResult.where(user:)).to be_empty
+      end
     end
   end
 

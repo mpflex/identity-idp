@@ -5,17 +5,18 @@ RSpec.describe 'accounts/_veteran_status.html.erb' do
   let(:locked) { false }
   let(:nds) { false }
   let(:checked_at) { 2.hours.ago.change(usec: 0) }
+  let(:presenter) do
+    AccountShowPresenter.new(
+      user:, decrypted_pii: nil, locked_for_session: locked,
+      sp_session_request_url: nil, sp_name: nil, authn_context: nil
+    )
+  end
 
   before do
     allow(IdentityConfig.store).to receive(:va_lighthouse_verification_enabled).and_return(true)
     allow(view).to receive(:nds_layout?).and_return(nds)
     create(:profile, :active, user:, verified_at: 1.day.ago)
-    assign(
-      :presenter, AccountShowPresenter.new(
-        user:, decrypted_pii: nil, locked_for_session: locked,
-        sp_session_request_url: nil, sp_name: nil, authn_context: nil
-      )
-    )
+    assign(:presenter, presenter)
   end
 
   def seed_pair(reason: nil, history_trait: nil, rating_trait: nil, rating: true)
@@ -129,7 +130,40 @@ RSpec.describe 'accounts/_veteran_status.html.erb' do
     end
   end
 
-  describe 'the disability rating' do
+  context 'when disability rating is disabled (the default)' do
+    it 'does not call the rating presenter or display an existing corrupt matching rating' do
+      seed_pair
+      user.veteran_disability_rating_result.update_column(
+        :encrypted_result, 'synthetic corrupt ciphertext'
+      )
+      expect(presenter).not_to receive(:veteran_disability_rating_result)
+      expect(VeteranDisabilityRatingResult).not_to receive(:find_by)
+
+      render_card
+
+      expect(rendered).to have_content('Army')
+      expect(rendered).not_to have_content(t('account.veteran_status.disability_rating.heading'))
+      expect(rendered).to have_content(
+        t('account.veteran_status.retrieve_consent', app_name: APP_NAME),
+      )
+    end
+  end
+
+  describe 'the disability rating when enabled' do
+    before do
+      allow(IdentityConfig.store).to receive(:va_lighthouse_disability_rating_enabled)
+        .and_return(true)
+    end
+
+    it 'explains that rating is requested in the intro and consent' do
+      render_card
+
+      expect(rendered).to have_content(t('account.veteran_status.intro_with_disability_rating'))
+      expect(rendered).to have_content(
+        t('account.veteran_status.retrieve_consent_with_disability_rating', app_name: APP_NAME),
+      )
+    end
+
     it 'shows the combined rating as text only' do
       seed_pair
       render_card

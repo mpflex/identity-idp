@@ -816,7 +816,9 @@ RSpec.describe AccountShowPresenter do
         expect(presenter.veteran_status_removable?).to eq(true)
       end
 
-      it 'reads the disability rating from the same snapshot' do
+      it 'reads the disability rating from the same snapshot when enabled' do
+        allow(IdentityConfig.store).to receive(:va_lighthouse_disability_rating_enabled)
+          .and_return(true)
         create(:user_consent_veteran_status, user:)
         checked_at = Time.zone.now.change(usec: 0)
         create(

@@ -149,11 +149,13 @@ account.veteran_status.flash.consent_required: 要确认你的退伍军人身份
 account.veteran_status.flash.error: 我们目前无法核实你的退伍军人身份。请稍后再试。
 account.veteran_status.flash.rate_limited: 你尝试核实退伍军人身份的次数太多。请稍后再试。
 account.veteran_status.flash.revoked: '您已撤销核查退伍军人身份的许可。我们已删除所有已保存的结果。'
-account.veteran_status.flash.service_history_checked: 我们已保存 VA 提供的退伍军人身份、服役记录和残疾评级。
+account.veteran_status.flash.service_history_checked: 我们已保存 VA 提供的退伍军人身份和服役记录。
+account.veteran_status.flash.service_history_checked_with_disability_rating: 我们已保存 VA 提供的退伍军人身份、服役记录和残疾评级。
 account.veteran_status.flash.va_denied: 您没有在 VA 批准分享您的信息，所以我们没有获得任何信息。
 account.veteran_status.flash.va_session_expired: 您在 VA 期间会话已结束。请登录，然后再试一次。
 account.veteran_status.heading: '退伍军人身份'
-account.veteran_status.intro: '前往退伍军人事务部（VA）登录，并批准分享您的退伍军人身份、服役记录和残疾评级。我们仅保存当时的副本，不会持续访问。'
+account.veteran_status.intro: '前往退伍军人事务部（VA）登录，并批准分享您的退伍军人身份和服役记录。我们仅保存当时的副本，不会持续访问。'
+account.veteran_status.intro_with_disability_rating: '前往退伍军人事务部（VA）登录，并批准分享您的退伍军人身份、服役记录和残疾评级。我们仅保存当时的副本，不会持续访问。'
 account.veteran_status.locked.description: '请进行身份验证，以查看退伍军人身份信息并向 VA 核查。'
 account.veteran_status.not_confirmed.badge: '未确认'
 account.veteran_status.not_confirmed.disclaimer: '这并不意味着您不是退伍军人。'
@@ -167,7 +169,8 @@ account.veteran_status.not_confirmed.person_not_found.description: 'VA 无法识
 account.veteran_status.not_confirmed.person_not_found.next_step: '请检查您在 VA 登录时使用的账户。如需记录方面的帮助，请联系 VA。'
 account.veteran_status.not_confirmed.unrecognized.description: 'VA 无法确认您的退伍军人身份。我们没有更多详细信息。'
 account.veteran_status.not_confirmed.unrecognized.next_step: '请稍后再次核查。如果您仍需要帮助，请联系 VA。'
-account.veteran_status.retrieve_consent: '我允许 %{app_name} 在我于 VA 批准分享后获取并保存我的退伍军人身份、服役记录和残疾评级。'
+account.veteran_status.retrieve_consent: '我允许 %{app_name} 在我于 VA 批准分享后获取并保存我的退伍军人身份和服役记录。'
+account.veteran_status.retrieve_consent_with_disability_rating: '我允许 %{app_name} 在我于 VA 批准分享后获取并保存我的退伍军人身份、服役记录和残疾评级。'
 account.veteran_status.revoke.again: '您可以稍后重新授予许可。'
 account.veteran_status.revoke.description: '%{app_name} 将停止获取您的退伍军人身份、服役记录和残疾评级，并删除已保存的副本。'
 account.veteran_status.revoke.heading: '是否撤销核查您的退伍军人身份的许可？'

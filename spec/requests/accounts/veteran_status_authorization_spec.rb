@@ -254,6 +254,24 @@ RSpec.describe 'Account veteran status VA authorization', type: :request do
           expect(query['state']).to eq(stored_state)
           expect(query['redirect_uri']).to eq(IdentityConfig.store.va_lighthouse_oauth_redirect_uri)
           expect(query['code_challenge_method']).to eq('S256')
+          expect(query['scope'].split)
+            .to eq(%w[openid veteran_status.read service_history.read])
+        end
+
+        context 'when disability rating is enabled' do
+          before do
+            allow(IdentityConfig.store).to receive(:va_lighthouse_disability_rating_enabled)
+              .and_return(true)
+          end
+
+          it 'also requests the required rating scope' do
+            start
+
+            query = Rack::Utils.parse_query(URI.parse(response.location).query)
+            expect(query['scope'].split).to eq(
+              %w[openid veteran_status.read service_history.read disability_rating_summary.read],
+            )
+          end
         end
       end
     end
@@ -268,6 +286,47 @@ RSpec.describe 'Account veteran status VA authorization', type: :request do
         expect(retrieved_events).to eq([{ success: true, outcome: 'found' }])
         record = VeteranServiceHistoryResult.find_by!(user:)
         expect(record.result.episodes.map(&:branch_of_service)).to eq(['Army', 'Air Force'])
+        expect(VeteranDisabilityRatingResult.where(user:)).to be_empty
+      end
+
+      context 'when disability rating is enabled' do
+        before do
+          allow(IdentityConfig.store).to receive(:va_lighthouse_disability_rating_enabled)
+            .and_return(true)
+        end
+
+        it 'stores the rating too and confirms all requested datasets in the success copy' do
+          approve_at_mock_va('found')
+          follow_redirect!
+
+          expect(flash[:success])
+            .to eq(t('account.veteran_status.flash.service_history_checked_with_disability_rating'))
+          expect(user.reload.veteran_disability_rating_result.result.combined_rating).to eq(70)
+          expect(user.veteran_status_result.checked_at)
+            .to eq(user.veteran_service_history_result.checked_at)
+          expect(user.veteran_status_result.checked_at)
+            .to eq(user.veteran_disability_rating_result.checked_at)
+        end
+      end
+
+      [false, true].each do |rating_enabled|
+        context "with disability rating enabled=#{rating_enabled}" do
+          before do
+            allow(IdentityConfig.store).to receive(:va_lighthouse_disability_rating_enabled)
+              .and_return(rating_enabled)
+          end
+
+          it 'rejects insufficient granted scopes on the callback without storing any dataset' do
+            approve_at_mock_va('missing_scope')
+            follow_redirect!
+
+            expect(flash[:error]).to eq(t('account.veteran_status.flash.error'))
+            expect(retrieved_events.last).to include(error_reason: 'insufficient_scope')
+            expect(VeteranStatusResult.where(user:)).to be_empty
+            expect(VeteranServiceHistoryResult.where(user:)).to be_empty
+            expect(VeteranDisabilityRatingResult.where(user:)).to be_empty
+          end
+        end
       end
 
       it 'uses the authorization request once' do

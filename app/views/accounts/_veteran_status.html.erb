@@ -39,9 +39,11 @@
           ) %>
     </p>
     <%= render 'accounts/veteran_service_history', history: @presenter.veteran_service_history_result %>
-    <%= render 'accounts/veteran_disability_rating', rating: @presenter.veteran_disability_rating_result %>
+    <% if IdentityConfig.store.va_lighthouse_disability_rating_enabled %>
+      <%= render 'accounts/veteran_disability_rating', rating: @presenter.veteran_disability_rating_result %>
+    <% end %>
   <% else %>
-    <p><%= t('account.veteran_status.intro') %></p>
+    <p><%= veteran_status_requested_data_copy('intro') %></p>
   <% end %>
 
   <%= simple_form_for(:veteran_status, url: account_veteran_status_path, method: :post) do |f| %>
@@ -49,7 +51,7 @@
           form: f,
           name: :retrieve_consent,
           as: :boolean,
-          label: t('account.veteran_status.retrieve_consent', app_name: APP_NAME),
+          label: veteran_status_requested_data_copy('retrieve_consent'),
           required: true,
           checked_value: '1',
           unchecked_value: '0',

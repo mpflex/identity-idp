@@ -149,11 +149,13 @@ account.veteran_status.flash.consent_required: Para confirmar su condición de v
 account.veteran_status.flash.error: No pudimos verificar su condición de veterano en este momento. Vuelva a intentarlo más tarde.
 account.veteran_status.flash.rate_limited: Intentó verificar su condición de veterano demasiadas veces. Vuelva a intentarlo más tarde.
 account.veteran_status.flash.revoked: 'Retiró el permiso para comprobar su condición de veterano. Eliminamos cualquier resultado guardado.'
-account.veteran_status.flash.service_history_checked: Guardamos su condición de veterano, su historial de servicio y su calificación de discapacidad del VA.
+account.veteran_status.flash.service_history_checked: Guardamos su condición de veterano y su historial de servicio del VA.
+account.veteran_status.flash.service_history_checked_with_disability_rating: Guardamos su condición de veterano, su historial de servicio y su calificación de discapacidad del VA.
 account.veteran_status.flash.va_denied: No aprobó compartir su información en el VA, así que no obtuvimos nada.
 account.veteran_status.flash.va_session_expired: Su sesión finalizó mientras estaba en el VA. Inicie sesión y vuelva a intentarlo.
 account.veteran_status.heading: 'Condición de veterano'
-account.veteran_status.intro: 'Continúe al Departamento de Asuntos de los Veteranos (VA) para iniciar sesión y aprobar que se compartan su condición de veterano, su historial de servicio y su calificación de discapacidad. Guardamos una copia de ese momento, sin acceso continuo.'
+account.veteran_status.intro: 'Continúe al Departamento de Asuntos de los Veteranos (VA) para iniciar sesión y aprobar que se compartan su condición de veterano y su historial de servicio. Guardamos una copia de ese momento, sin acceso continuo.'
+account.veteran_status.intro_with_disability_rating: 'Continúe al Departamento de Asuntos de los Veteranos (VA) para iniciar sesión y aprobar que se compartan su condición de veterano, su historial de servicio y su calificación de discapacidad. Guardamos una copia de ese momento, sin acceso continuo.'
 account.veteran_status.locked.description: 'Autentíquese para ver la información sobre su condición de veterano y consultar al VA.'
 account.veteran_status.not_confirmed.badge: 'No confirmada'
 account.veteran_status.not_confirmed.disclaimer: 'Esto no significa que usted no sea veterano.'
@@ -167,7 +169,8 @@ account.veteran_status.not_confirmed.person_not_found.description: 'El VA no pud
 account.veteran_status.not_confirmed.person_not_found.next_step: 'Compruebe qué cuenta utilizó para iniciar sesión en el VA. Comuníquese con el VA si necesita ayuda con sus registros.'
 account.veteran_status.not_confirmed.unrecognized.description: 'El VA no pudo confirmar su condición de veterano. No tenemos más detalles.'
 account.veteran_status.not_confirmed.unrecognized.next_step: 'Intente comprobarla de nuevo más adelante. Si aún necesita ayuda, comuníquese con el VA.'
-account.veteran_status.retrieve_consent: 'Autorizo a %{app_name} a obtener y guardar mi condición de veterano, mi historial de servicio y mi calificación de discapacidad después de aprobar el intercambio en el VA.'
+account.veteran_status.retrieve_consent: 'Autorizo a %{app_name} a obtener y guardar mi condición de veterano y mi historial de servicio después de aprobar el intercambio en el VA.'
+account.veteran_status.retrieve_consent_with_disability_rating: 'Autorizo a %{app_name} a obtener y guardar mi condición de veterano, mi historial de servicio y mi calificación de discapacidad después de aprobar el intercambio en el VA.'
 account.veteran_status.revoke.again: 'Puede volver a dar permiso más adelante.'
 account.veteran_status.revoke.description: '%{app_name} dejará de obtener su condición de veterano, su historial de servicio y su calificación de discapacidad y eliminará las copias guardadas.'
 account.veteran_status.revoke.heading: '¿Retirar el permiso para comprobar su condición de veterano?'

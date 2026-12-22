@@ -91,7 +91,8 @@ module Accounts
 
     def result_flash(result)
       case result.status
-      when :retrieved then [:success, t('account.veteran_status.flash.service_history_checked')]
+      when :retrieved
+        [:success, helpers.veteran_status_requested_data_copy('flash.service_history_checked')]
       when :denied then [:info, t('account.veteran_status.flash.va_denied')]
       else [:error, t('account.veteran_status.flash.error')]
       end

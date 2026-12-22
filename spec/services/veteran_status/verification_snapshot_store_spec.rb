@@ -15,7 +15,59 @@ RSpec.describe VeteranStatus::VerificationSnapshotStore do
     )
   end
 
-  before { UserConsentVeteranStatus.grant_retrieve!(user:) }
+  before do
+    allow(IdentityConfig.store).to receive(:va_lighthouse_disability_rating_enabled)
+      .and_return(true)
+    UserConsentVeteranStatus.grant_retrieve!(user:)
+  end
+
+  context 'when disability rating is disabled' do
+    before do
+      allow(IdentityConfig.store).to receive(:va_lighthouse_disability_rating_enabled)
+        .and_return(false)
+    end
+
+    it 'stores a status/history pair without a rating result, query or writer' do
+      expect(VeteranDisabilityRatingResult).not_to receive(:find_by)
+      expect(VeteranDisabilityRatingResult).not_to receive(:record!)
+
+      outcome = described_class.record!(user:, confirmation_result:, service_history_result:)
+
+      expect(outcome).to be_success
+      expect(user.reload.veteran_status_result.checked_at)
+        .to eq(user.veteran_service_history_result.checked_at)
+      expect(VeteranDisabilityRatingResult.where(user:)).to be_empty
+    end
+
+    it 'ignores supplied rating data and leaves an existing newer rating untouched' do
+      rating = create(:veteran_disability_rating_result, user:, checked_at: checked_at + 1.day)
+      attributes = rating.attributes
+
+      expect(store).to be_success
+      expect(rating.reload.attributes).to eq(attributes)
+    end
+
+    it 'preserves all prior rows when a requested history write fails' do
+      previous = {
+        status: create(:veteran_status_result, user:, checked_at: checked_at - 1.day),
+        history: create(:veteran_service_history_result, user:, checked_at: checked_at - 1.day),
+        rating: create(:veteran_disability_rating_result, user:, checked_at: checked_at - 1.day),
+      }
+      attributes = previous.transform_values(&:attributes)
+      allow(VeteranServiceHistoryResult).to receive(:record!).and_return(nil)
+
+      expect(store).not_to be_success
+      expect(previous.transform_values { |record| record.reload.attributes }).to eq(attributes)
+    end
+  end
+
+  it 'requires a rating result when rating is enabled' do
+    outcome = described_class.record!(user:, confirmation_result:, service_history_result:)
+
+    expect(outcome.error_reason).to eq('not_storable')
+    expect(VeteranStatusResult.where(user:)).to be_empty
+    expect(VeteranServiceHistoryResult.where(user:)).to be_empty
+  end
 
   it 'saves every normalized result from the same attempt' do
     expect(store).to be_success

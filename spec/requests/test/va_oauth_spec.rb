@@ -127,6 +127,8 @@ RSpec.describe 'Test::VaOauth', type: :request do
   describe 'the mock round trip' do
     %w[no_disability_rating disability_rating_error].each do |scenario|
       it "carries #{scenario} from consent through token exchange to the rating client" do
+        allow(IdentityConfig.store).to receive(:va_lighthouse_disability_rating_enabled)
+          .and_return(true)
         authorization_request = VeteranStatus::OauthAuthorizationRequest.generate
         oauth_client = VeteranStatus::VaClientFactory.oauth_client
 
@@ -141,6 +143,7 @@ RSpec.describe 'Test::VaOauth', type: :request do
         expect(authorization_request.state_matches?(callback['state'])).to eq(true)
 
         token = oauth_client.exchange_code(code: callback['code'], authorization_request:)
+        expect(token.scopes).to include('disability_rating_summary.read')
         client = VeteranStatus::VaClientFactory.verification_client
         expect(client.status(access_token: token.access_token)).to be_confirmed
         expect(client.service_history(access_token: token.access_token)).to be_found
