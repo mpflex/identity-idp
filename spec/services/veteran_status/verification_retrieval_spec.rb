@@ -150,6 +150,37 @@ RSpec.describe VeteranStatus::VerificationRetrieval do
     end
   end
 
+  context 'when the disability rating response is missing the rating field' do
+    before do
+      allow(verification_client).to receive(:disability_rating).and_return(
+        VeteranStatus::DisabilityRatingResult.from_response_body(
+          { 'data' => { 'attributes' => {} } }, checked_at:
+        ),
+      )
+    end
+
+    it 'preserves the previous snapshot and still revokes the token' do
+      previous = {
+        status: create(:veteran_status_result, user:, checked_at: checked_at - 1.day),
+        history: create(:veteran_service_history_result, user:, checked_at: checked_at - 1.day),
+        rating: create(:veteran_disability_rating_result, user:, checked_at: checked_at - 1.day),
+      }
+      old_attributes = previous.transform_values(&:attributes)
+
+      result = call
+
+      expect(result).not_to be_success
+      expect(result.stored).to eq(false)
+      expect(result.error_reason).to eq('unexpected_response')
+      expect(previous.transform_values { |record| record.reload.attributes }).to eq(old_attributes)
+      expect(oauth_client).to have_received(:revoke)
+        .with(access_token: scenarios.token_for('found')).once
+      expect(logged_events).to eq(
+        [{ success: false, outcome: 'error', error_reason: 'unexpected_response' }],
+      )
+    end
+  end
+
   context 'when the disability rating client raises' do
     before do
       allow(verification_client).to receive(:disability_rating).and_raise(StandardError, 'boom')

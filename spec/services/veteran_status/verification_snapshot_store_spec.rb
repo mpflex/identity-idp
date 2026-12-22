@@ -94,6 +94,39 @@ RSpec.describe VeteranStatus::VerificationSnapshotStore do
     expect(VeteranServiceHistoryResult.where(user:)).to be_empty
   end
 
+  %i[declines raises].each do |failure|
+    it "preserves prior rows and clears cached replacements when the rating writer #{failure}" do
+      previous = {
+        veteran_status_result: create(
+          :veteran_status_result, user:, checked_at: checked_at - 1.day
+        ),
+        veteran_service_history_result: create(
+          :veteran_service_history_result, user:, checked_at: checked_at - 1.day
+        ),
+        veteran_disability_rating_result: create(
+          :veteran_disability_rating_result, user:, checked_at: checked_at - 1.day
+        ),
+      }
+      old_attributes = previous.transform_values(&:attributes)
+      previous.each_key { |association| user.public_send(association) }
+      writer = allow(VeteranDisabilityRatingResult).to receive(:record!)
+
+      if failure == :raises
+        writer.and_raise(ActiveRecord::StatementInvalid)
+        expect { store }.to raise_error(ActiveRecord::StatementInvalid)
+      else
+        writer.and_return(nil)
+        expect(store.error_reason).to eq('not_stored')
+      end
+
+      expect(previous.transform_values { |record| record.reload.attributes }).to eq(old_attributes)
+      previous.each_key do |association|
+        expect(user.association(association)).not_to be_loaded
+        expect(user.public_send(association).attributes).to eq(old_attributes[association])
+      end
+    end
+  end
+
   {
     no_rating: -> { { 'data' => { 'attributes' => { 'combined_disability_rating' => nil } } } },
     not_found: nil,

@@ -30,7 +30,7 @@ module VeteranStatus
     def self.from_response_body(body, checked_at:)
       data = body['data'] if body.is_a?(Hash)
       attributes = data['attributes'] if data.is_a?(Hash)
-      unless attributes.is_a?(Hash)
+      unless attributes.is_a?(Hash) && attributes.key?('combined_disability_rating')
         return error(reason: UNEXPECTED_RESPONSE_REASON, checked_at:)
       end
 

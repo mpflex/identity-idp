@@ -141,9 +141,26 @@ RSpec.describe 'accounts/_veteran_status.html.erb' do
         .to eq(t('account.veteran_status.disability_rating.combined'))
       expect(section.at_css('dd').text)
         .to eq(t('account.veteran_status.disability_rating.percentage', rating: 70))
-      attributes = document.css('*').flat_map { |node| node.attribute_nodes.map(&:value) }
+      attributes = section.xpath('descendant-or-self::*')
+        .flat_map { |node| node.attribute_nodes.map(&:value) }
       expect(attributes.join).not_to include('70')
       expect(rendered).not_to include('Service Connected', 'mock-icn', '2017-04-01')
+    end
+
+    it 'shows a zero rating as a percentage rather than no rating on record' do
+      seed_pair(rating: false)
+      result = VeteranStatus::DisabilityRatingResult.from_response_body(
+        { 'data' => { 'attributes' => { 'combined_disability_rating' => 0 } } }, checked_at:
+      )
+      create(:veteran_disability_rating_result, user:, checked_at:, result:)
+
+      render_card
+
+      expect(rendered).to have_css(
+        'section[aria-labelledby=veteran-disability-rating-heading] dd',
+        text: t('account.veteran_status.disability_rating.percentage', rating: 0),
+      )
+      expect(rendered).not_to have_content(t('account.veteran_status.disability_rating.none'))
     end
 
     { no_rating: 'none', not_found: 'not_found' }.each do |trait, key|

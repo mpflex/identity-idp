@@ -56,7 +56,9 @@ RSpec.describe VeteranStatus::DisabilityRatingResult do
 
     [
       nil, [], 'text', {}, { 'data' => [] }, { 'data' => {} },
-      { 'data' => { 'attributes' => nil } }, { 'data' => { 'attributes' => [] } }
+      { 'data' => { 'attributes' => nil } }, { 'data' => { 'attributes' => [] } },
+      { 'data' => { 'attributes' => {} } },
+      { 'data' => { 'attributes' => { 'combined_effective_date' => nil } } }
     ].each do |body|
       it "rejects the off-shape body #{body.inspect}" do
         expect(described_class.from_response_body(body, checked_at:).error_reason)
