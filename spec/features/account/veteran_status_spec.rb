@@ -83,20 +83,84 @@ RSpec.feature 'VA verification account card' do
       expect(page).to have_content(t('account.veteran_status.confirmed.description'))
     end
 
-    %w[status_error service_history_error].each do |scenario|
-      it "keeps the previous pair visible after #{scenario}" do
+    it 'replaces a previous rating with no rating on record, then removes the whole snapshot' do
+      sign_in_live_with_2fa(user)
+      visit account_path
+      fetch_from_va
+      old_checked_at = user.reload.veteran_disability_rating_result.checked_at
+      travel 1.minute
+      fetch_from_va('no_disability_rating', refresh: true)
+      visit account_path
+      expect(page).to have_content(t('account.veteran_status.disability_rating.none'))
+      expect(page).not_to have_content(
+        t('account.veteran_status.disability_rating.percentage', rating: 70),
+      )
+      expect(page).not_to have_content(t('account.veteran_status.disability_rating.not_found'))
+      expect(page).not_to have_content(t('account.veteran_status.flash.error'))
+      expect(page).to have_content(t('account.veteran_status.confirmed.description'))
+      expect(page).to have_content('Army')
+      rating = user.reload.veteran_disability_rating_result
+      expect(rating.checked_at).to be > old_checked_at
+      expect(rating.checked_at).to eq(user.veteran_status_result.checked_at)
+      expect(rating.checked_at).to eq(user.veteran_service_history_result.checked_at)
+
+      click_link t('account.veteran_status.revoke.link')
+      click_button t('account.veteran_status.revoke.submit')
+      expect(page).to have_current_path(account_path)
+      expect(VeteranStatusResult.exists?(user_id: user.id)).to eq(false)
+      expect(VeteranServiceHistoryResult.exists?(user_id: user.id)).to eq(false)
+      expect(VeteranDisabilityRatingResult.exists?(user_id: user.id)).to eq(false)
+      expect(UserConsentVeteranStatus.active.where(user:)).to be_empty
+      expect(page).not_to have_content(t('account.veteran_status.disability_rating.none'))
+      expect(page).to have_button(t('account.veteran_status.check'))
+    end
+
+    %w[status_error service_history_error disability_rating_error].each do |scenario|
+      it "keeps the previous snapshot visible after #{scenario} and allows removal" do
         sign_in_live_with_2fa(user)
         visit account_path
         fetch_from_va
         old_status = user.reload.veteran_status_result.attributes
         old_history = user.veteran_service_history_result.attributes
+        old_rating = user.veteran_disability_rating_result.attributes
         travel 1.minute
         fetch_from_va(scenario, refresh: true)
         expect(page).to have_content(t('account.veteran_status.flash.error'))
         expect(page).to have_content('Army')
         expect(user.reload.veteran_status_result.attributes).to eq(old_status)
         expect(user.veteran_service_history_result.attributes).to eq(old_history)
+        expect(user.veteran_disability_rating_result.attributes).to eq(old_rating)
+        visit account_path
+        expect(page).to have_content(t('account.veteran_status.confirmed.description'))
+        expect(page).to have_content('Army')
+        expect(page).to have_content(
+          t('account.veteran_status.disability_rating.percentage', rating: 70),
+        )
+        click_link t('account.veteran_status.revoke.link')
+        click_button t('account.veteran_status.revoke.submit')
+        expect(page).to have_current_path(account_path)
+        expect(VeteranStatusResult.exists?(user_id: user.id)).to eq(false)
+        expect(VeteranServiceHistoryResult.exists?(user_id: user.id)).to eq(false)
+        expect(VeteranDisabilityRatingResult.exists?(user_id: user.id)).to eq(false)
+        expect(UserConsentVeteranStatus.active.where(user:)).to be_empty
+        expect(page).to have_button(t('account.veteran_status.check'))
       end
+    end
+
+    it 'shows an initial rating error without saving a partial snapshot' do
+      sign_in_live_with_2fa(user)
+      visit account_path
+      fetch_from_va('disability_rating_error')
+      expect(page).to have_content(t('account.veteran_status.flash.error'))
+      expect(page).not_to have_content(t('account.veteran_status.disability_rating.none'))
+      expect(VeteranStatusResult.where(user:)).to be_empty
+      expect(VeteranServiceHistoryResult.where(user:)).to be_empty
+      expect(VeteranDisabilityRatingResult.where(user:)).to be_empty
+      click_link t('account.veteran_status.revoke.link')
+      click_button t('account.veteran_status.revoke.submit')
+      expect(page).to have_current_path(account_path)
+      expect(UserConsentVeteranStatus.active.where(user:)).to be_empty
+      expect(page).to have_button(t('account.veteran_status.check'))
     end
 
     it 'handles denial without fetching or saving a result' do

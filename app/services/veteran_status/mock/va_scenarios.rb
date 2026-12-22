@@ -10,6 +10,8 @@ module VeteranStatus
     module VaScenarios
       FOUND = 'found'
       NO_SERVICE_HISTORY = 'no_service_history'
+      NO_DISABILITY_RATING = 'no_disability_rating'
+      DISABILITY_RATING_ERROR = 'disability_rating_error'
       NOT_IDENTIFIABLE = 'not_identifiable'
       SERVICE_HISTORY_ERROR = 'service_history_error'
       STATUS_ERROR = 'status_error'
@@ -23,6 +25,8 @@ module VeteranStatus
       SCENARIOS = [
         FOUND,
         NO_SERVICE_HISTORY,
+        NO_DISABILITY_RATING,
+        DISABILITY_RATING_ERROR,
         NOT_IDENTIFIABLE,
         SERVICE_HISTORY_ERROR,
         STATUS_ERROR,

@@ -125,6 +125,36 @@ RSpec.describe 'Test::VaOauth', type: :request do
   end
 
   describe 'the mock round trip' do
+    %w[no_disability_rating disability_rating_error].each do |scenario|
+      it "carries #{scenario} from consent through token exchange to the rating client" do
+        authorization_request = VeteranStatus::OauthAuthorizationRequest.generate
+        oauth_client = VeteranStatus::VaClientFactory.oauth_client
+
+        get oauth_client.authorization_url(authorization_request)
+        expect(response).to have_http_status(:ok)
+        expect(response.body).to include(%(value="#{scenario}"))
+
+        post test_va_oauth_authorize_path,
+             params: { state: authorization_request.state, scenario:, decision: 'approve' }
+        expect(response).to have_http_status(:redirect)
+        callback = Rack::Utils.parse_query(URI.parse(response.location).query)
+        expect(authorization_request.state_matches?(callback['state'])).to eq(true)
+
+        token = oauth_client.exchange_code(code: callback['code'], authorization_request:)
+        client = VeteranStatus::VaClientFactory.verification_client
+        expect(client.status(access_token: token.access_token)).to be_confirmed
+        expect(client.service_history(access_token: token.access_token)).to be_found
+        rating = client.disability_rating(access_token: token.access_token)
+        if scenario == 'no_disability_rating'
+          expect(rating).to be_found
+          expect(rating.combined_rating).to be_nil
+        else
+          expect(rating.status).to eq(:error)
+          expect(rating.error_reason).to eq('server_error')
+        end
+      end
+    end
+
     it 'goes from the authorization URL through the page to a found service history' do
       authorization_request = VeteranStatus::OauthAuthorizationRequest.generate
       oauth_client = VeteranStatus::VaClientFactory.oauth_client

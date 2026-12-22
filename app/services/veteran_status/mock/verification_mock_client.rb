@@ -87,6 +87,14 @@ module VeteranStatus
         },
       }.freeze
 
+      NO_DISABILITY_RATING_BODY = {
+        'data' => {
+          'id' => 'mock-icn',
+          'type' => 'disability-rating',
+          'attributes' => { 'combined_disability_rating' => nil },
+        },
+      }.freeze
+
       def initialize(clock: -> { Time.zone.now })
         @clock = clock
       end
@@ -103,7 +111,8 @@ module VeteranStatus
 
         case VaScenarios.scenario_for_token(access_token)
         when VaScenarios::FOUND, VaScenarios::STATUS_ERROR, VaScenarios::NOT_TITLE_38,
-             VaScenarios::MORE_RESEARCH_REQUIRED, VaScenarios::NOT_CONFIRMED_ERROR
+             VaScenarios::MORE_RESEARCH_REQUIRED, VaScenarios::NOT_CONFIRMED_ERROR,
+             VaScenarios::NO_DISABILITY_RATING, VaScenarios::DISABILITY_RATING_ERROR
           ServiceHistoryResult.from_response_body(FOUND_BODY, checked_at:)
         when VaScenarios::NO_SERVICE_HISTORY
           ServiceHistoryResult.from_response_body({ 'data' => [] }, checked_at:)
@@ -133,6 +142,10 @@ module VeteranStatus
              VaScenarios::NOT_TITLE_38, VaScenarios::MORE_RESEARCH_REQUIRED,
              VaScenarios::NOT_CONFIRMED_ERROR
           DisabilityRatingResult.from_response_body(DISABILITY_RATING_BODY, checked_at:)
+        when VaScenarios::NO_DISABILITY_RATING
+          DisabilityRatingResult.from_response_body(NO_DISABILITY_RATING_BODY, checked_at:)
+        when VaScenarios::DISABILITY_RATING_ERROR
+          DisabilityRatingResult.error(reason: 'server_error', checked_at:)
         when VaScenarios::NOT_IDENTIFIABLE
           DisabilityRatingResult.not_found(checked_at:)
         else
@@ -162,7 +175,8 @@ module VeteranStatus
             source: LighthouseVerificationClient::STATUS_SOURCE, checked_at:
           )
         elsif [VaScenarios::FOUND, VaScenarios::NO_SERVICE_HISTORY,
-               VaScenarios::SERVICE_HISTORY_ERROR].include?(scenario)
+               VaScenarios::SERVICE_HISTORY_ERROR, VaScenarios::NO_DISABILITY_RATING,
+               VaScenarios::DISABILITY_RATING_ERROR].include?(scenario)
           ConfirmationResult.new(
             status: :confirmed, reason: nil,
             source: LighthouseVerificationClient::STATUS_SOURCE, checked_at:

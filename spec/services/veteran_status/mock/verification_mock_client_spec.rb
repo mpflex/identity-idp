@@ -62,8 +62,9 @@ RSpec.describe VeteranStatus::Mock::VerificationMockClient do
   end
 
   describe '#status' do
-    %w[found no_service_history service_history_error].each do |scenario|
-      it "confirms status independently of history for #{scenario}" do
+    %w[found no_service_history service_history_error no_disability_rating
+       disability_rating_error].each do |scenario|
+      it "confirms status independently of history and rating for #{scenario}" do
         result = client.status(access_token: scenarios.token_for(scenario))
 
         expect(result).to be_confirmed
@@ -126,6 +127,29 @@ RSpec.describe VeteranStatus::Mock::VerificationMockClient do
           described_class::DISABILITY_RATING_BODY, checked_at:
         ).to_payload,
       )
+    end
+
+    it 'returns a successful summary with no combined rating on record' do
+      result = disability_rating('no_disability_rating')
+
+      expect(result).to be_found
+      expect(result.combined_rating).to be_nil
+      expect(result.checked_at).to eq(checked_at)
+      expect(result.to_payload).to eq(
+        VeteranStatus::DisabilityRatingResult.from_response_body(
+          described_class::NO_DISABILITY_RATING_BODY, checked_at:
+        ).to_payload,
+      )
+      expect(fetch('no_disability_rating')).to be_found
+    end
+
+    it 'fails the rating independently of status and service history' do
+      result = disability_rating('disability_rating_error')
+
+      expect(result.status).to eq(:error)
+      expect(result.error_reason).to eq('server_error')
+      expect(result.checked_at).to eq(checked_at)
+      expect(fetch('disability_rating_error')).to be_found
     end
 
     it 'returns not_found for the not_identifiable scenario' do
