@@ -148,10 +148,24 @@ RSpec.describe VeteranStatus::VerificationRetrieval do
         expect(record.checked_at).to eq(user.reload.veteran_status_result.checked_at)
       end
 
-      it 'logs nothing about the rating' do
+      it 'logs the rating outcome but nothing about the rating itself' do
         call
 
+        expect(logged_events).to eq(
+          [{ success: true, outcome: 'found', disability_rating_outcome: 'found' }],
+        )
         expect(logged_events.to_s).not_to include('70')
+      end
+    end
+
+    context 'when VA has no disability rating on record' do
+      let(:code) { scenarios.code_for('no_disability_rating') }
+
+      it 'logs found, so the event does not reveal whether a rating exists' do
+        expect(call).to be_success
+        expect(logged_events).to eq(
+          [{ success: true, outcome: 'found', disability_rating_outcome: 'found' }],
+        )
       end
     end
 
@@ -161,6 +175,9 @@ RSpec.describe VeteranStatus::VerificationRetrieval do
       it 'stores a not_found rating snapshot' do
         expect(call).to be_success
         expect(VeteranDisabilityRatingResult.find_by!(user:).result.status).to eq(:not_found)
+        expect(logged_events).to eq(
+          [{ success: true, outcome: 'not_found', disability_rating_outcome: 'not_found' }],
+        )
       end
     end
 

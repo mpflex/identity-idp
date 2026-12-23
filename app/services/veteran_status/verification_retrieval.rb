@@ -6,7 +6,7 @@ module VeteranStatus
   # transaction; all requested datasets are then saved together or none is changed.
   # Disability rating is requested only when enabled. Never grants consent.
   # Every issued token is revoked on completion, including request/storage failures. Exactly
-  # one outcome event is logged, without status/reason values, history, code or token.
+  # one outcome event is logged, without status/reason values, history, rating, code or token.
   class VerificationRetrieval
     UNEXPECTED_ERROR_REASON = 'unexpected_error'
     ERROR_REASONS = [
@@ -128,8 +128,19 @@ module VeteranStatus
                 else 'error'
                 end
       analytics.veteran_status_service_history_retrieved(
-        success: result.success?, outcome:, error_reason: result.error_reason,
+        success: result.success?,
+        outcome:,
+        error_reason: result.error_reason,
+        disability_rating_outcome: disability_rating_outcome(result),
       )
+    end
+
+    # found or not_found only. A found summary with no rating on record is still found, so the
+    # event never reveals whether a veteran has a rating, let alone its value.
+    def disability_rating_outcome(result)
+      return unless result.status == :retrieved
+
+      result.disability_rating_result&.status&.to_s
     end
   end
 end

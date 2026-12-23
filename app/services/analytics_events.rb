@@ -9756,13 +9756,23 @@ module AnalyticsEvents
   # @param [String] outcome found, not_found, denied or error. Never carries service history data.
   # @param [String, nil] error_reason Normalized reason, only when unsuccessful. One of
   #   VeteranStatus::VerificationRetrieval::ERROR_REASONS
+  # @param [String, nil] disability_rating_outcome found or not_found, only when the refresh
+  #   succeeded with disability rating enabled. found includes no rating on record; never the
+  #   rating value.
   # A user returned from VA's consent page and their service history was requested
-  def veteran_status_service_history_retrieved(success:, outcome:, error_reason: nil, **extra)
+  def veteran_status_service_history_retrieved(
+    success:,
+    outcome:,
+    error_reason: nil,
+    disability_rating_outcome: nil,
+    **extra
+  )
     track_event(
       :veteran_status_service_history_retrieved,
       success:,
       outcome:,
       error_reason:,
+      disability_rating_outcome:,
       **extra,
     )
   end

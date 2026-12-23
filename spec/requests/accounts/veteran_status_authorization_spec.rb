@@ -301,6 +301,9 @@ RSpec.describe 'Account veteran status VA authorization', type: :request do
 
           expect(flash[:success])
             .to eq(t('account.veteran_status.flash.service_history_checked_with_disability_rating'))
+          expect(retrieved_events).to eq(
+            [{ success: true, outcome: 'found', disability_rating_outcome: 'found' }],
+          )
           expect(user.reload.veteran_disability_rating_result.result.combined_rating).to eq(70)
           expect(user.veteran_status_result.checked_at)
             .to eq(user.veteran_service_history_result.checked_at)
